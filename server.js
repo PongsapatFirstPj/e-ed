@@ -18,7 +18,7 @@ if (!siteUsername || !sitePassword) {
 
 const expectedCredentials = Buffer.from(`${siteUsername}:${sitePassword}`);
 const siteSessionCookie = 'eed_site_session';
-const siteSessionToken = crypto.randomBytes(32).toString('hex');
+const siteSessionToken = crypto.createHmac('sha256', expectedCredentials).update('e-ed-site-session').digest('hex');
 app.use((req, res, next) => {
   const session = req.headers.cookie?.split(';').map((part) => part.trim())
     .find((part) => part.startsWith(`${siteSessionCookie}=`))?.slice(siteSessionCookie.length + 1);
