@@ -17,10 +17,21 @@ if (!siteUsername || !sitePassword) {
 }
 
 const expectedCredentials = Buffer.from(`${siteUsername}:${sitePassword}`);
+const siteSessionCookie = 'eed_site_session';
+const siteSessionToken = crypto.randomBytes(32).toString('hex');
 app.use((req, res, next) => {
+  const session = req.headers.cookie?.split(';').map((part) => part.trim())
+    .find((part) => part.startsWith(`${siteSessionCookie}=`))?.slice(siteSessionCookie.length + 1);
+  const sessionBuffer = Buffer.from(session || '');
+  if (sessionBuffer.length === siteSessionToken.length && crypto.timingSafeEqual(sessionBuffer, Buffer.from(siteSessionToken))) {
+    return next();
+  }
+
   const encoded = req.get('authorization')?.match(/^Basic\s+(.+)$/i)?.[1];
   const supplied = encoded ? Buffer.from(encoded, 'base64') : Buffer.alloc(0);
   if (supplied.length === expectedCredentials.length && crypto.timingSafeEqual(supplied, expectedCredentials)) {
+    const secure = req.get('x-forwarded-proto') === 'https' ? '; Secure' : '';
+    res.set('Set-Cookie', `${siteSessionCookie}=${siteSessionToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000${secure}`);
     return next();
   }
 
