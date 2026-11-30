@@ -17,6 +17,25 @@ router.get('/courses', async (req, res) => {
   }
 });
 
+router.post('/courses/:courseId/register', async (req, res) => {
+  const token = req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const { courseId } = req.params;
+  const openId = String(req.body?.open_id || req.body?.openid || '').trim();
+  if (!openId) {
+    return res.status(400).json({ error: 'ไม่พบ open_id ของรายวิชา' });
+  }
+  if (!token || !/^\d+$/.test(courseId)) {
+    return res.status(400).json({ error: 'ข้อมูลรายวิชาหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const result = await edClient.registerCourse(courseId, openId, token);
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
 router.get('/courses/:courseId/progress', async (req, res) => {
   const token = req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
   const { recid } = req.query;

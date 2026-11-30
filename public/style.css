@@ -112,6 +112,8 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
 .course-hero::after { content: '⌁  ◇  ♧'; right: 34%; bottom: 12px; color: #fff9; font-size: 34px; letter-spacing: 16px; text-shadow: 0 1px 2px #cb9b2866; }
 .course-action { position: relative; z-index: 1; min-width: 162px; min-height: 52px; display: inline-flex; justify-content: center; align-items: center; padding: 0 24px; color: #fff; background: #087df0; border: 0; border-radius: 999px; box-shadow: 0 4px 8px #174b7540; text-decoration: none; font-size: 18px; font-weight: 700; cursor: pointer; transition: background .16s ease, transform .16s ease; }
 .course-action:hover { color: #fff; background: #006bd4; transform: translateY(-1px); }
+.course-action-register { color: #176cae; background: #fff; border: 1px solid #a9c8e4; box-shadow: none; }
+.course-action-register:hover:not(:disabled) { color: #0e548d; background: #eff7ff; border-color: #7fb0dc; transform: translateY(-1px); }
 .course-action:focus-visible { outline: 3px solid #173d63; outline-offset: 3px; }
 .course-action:disabled { cursor: not-allowed; opacity: .65; }
 .course-details { padding: 22px 24px 20px; background: #fff; }

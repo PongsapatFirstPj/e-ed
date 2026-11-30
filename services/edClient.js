@@ -33,9 +33,11 @@ async function request(url, options = {}) {
     }
 
     if (!response.ok) {
-      const message = body && typeof body === 'object' && body.error
-        ? body.error
-        : `e-ed ตอบกลับด้วยสถานะ ${response.status}`;
+      const message = body && typeof body === 'object'
+        ? body.error || body.message || `e-ed ตอบกลับด้วยสถานะ ${response.status}`
+        : typeof body === 'string' && body.trim()
+          ? body.slice(0, 300)
+          : `e-ed ตอบกลับด้วยสถานะ ${response.status}`;
       throw new UpstreamError(response.status, message);
     }
     return body;
@@ -110,6 +112,18 @@ function getCourses(idCode, token) {
   const query = new URLSearchParams({ year: YEAR, term: TERM, id_code: idCode });
   return request(`${UPSTREAM_BASE}/api/courses?${query}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+  });
+}
+
+function registerCourse(courseId, openId, token) {
+  return request(`${UPSTREAM_BASE}/api/course/${encodeURIComponent(courseId)}/register`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify({ open_id: String(openId) })
   });
 }
 
@@ -483,4 +497,4 @@ async function getQuizWithAnswers(itemId, token) {
   return { answerMap, questions };
 }
 
-module.exports = { login, getCourses, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, GEMINI_MODEL, ENABLE_FALLBACK };
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, GEMINI_MODEL, ENABLE_FALLBACK };

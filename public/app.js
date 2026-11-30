@@ -264,6 +264,38 @@ function courseEntries(data) {
   return [];
 }
 
+async function registerCourseForUser(course, openId = course.open_id || course.openid) {
+  const courseId = course.course_id || course.id;
+  if (!courseId) throw new Error('ไม่พบรหัสรายวิชา');
+  if (!String(openId || '').trim()) throw new Error('ไม่พบ open_id ของรายวิชา');
+  const response = await fetch(`/api/courses/${encodeURIComponent(courseId)}/register`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ open_id: String(openId || '') })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'ลงทะเบียนไม่สำเร็จ');
+  if (!data?.recid) throw new Error(data?.message || 'ลงทะเบียนสำเร็จแต่ไม่พบ recid ในผลตอบกลับ');
+  course.recid = data.recid;
+  return data.recid;
+}
+
+function makeCourseLink(course) {
+  const courseId = course.course_id || course.id;
+  const link = document.createElement('a');
+  link.className = 'course-action';
+  link.href = `#course/${encodeURIComponent(courseId)}`;
+  link.textContent = 'เข้าทำ';
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    openCourse(course);
+  });
+  return link;
+}
+
 function renderCourses(data) {
   const courses = courseEntries(data);
   currentCourses = courses;
@@ -282,19 +314,34 @@ function renderCourses(data) {
     hero.className = 'course-hero';
     const courseId = value('course_id', 'id');
     const recid = value('recid');
-    const action = document.createElement(courseId ? 'a' : 'button');
-    action.className = 'course-action';
-    action.textContent = 'เข้าทำ';
-    if (courseId) {
-      action.href = `#course/${encodeURIComponent(courseId)}`;
-      action.addEventListener('click', (event) => {
-        event.preventDefault();
-        openCourse(course);
-      });
+    const openId = value('open_id', 'openid');
+    const isRegistered = Boolean(recid);
+    let action;
+    if (isRegistered && courseId) {
+      action = makeCourseLink(course);
     } else {
-      action.disabled = true;
+      action = document.createElement('button');
+      action.type = 'button';
+      action.className = 'course-action course-action-register';
+      action.textContent = 'ลงทะเบียน';
+      action.disabled = !courseId;
+      action.addEventListener('click', async () => {
+        action.disabled = true;
+        action.textContent = 'กำลังลงทะเบียน…';
+        try {
+          const registeredRecid = await registerCourseForUser(course, openId);
+          const link = makeCourseLink(course);
+          action.replaceWith(link);
+          progressValue.textContent = 'กำลังโหลด…';
+          loadProgress(courseId, registeredRecid, progressValue, progressTrack, progressBar);
+        } catch (error) {
+          action.disabled = false;
+          action.textContent = 'ลองลงทะเบียนอีกครั้ง';
+          progressValue.textContent = error.message;
+        }
+      });
     }
-    action.setAttribute('aria-label', `เข้าทำ ${value('subject_th', 'name_th', 'name') || 'รายวิชา'}`);
+    action.setAttribute('aria-label', `${isRegistered ? 'เข้าทำ' : 'ลงทะเบียน'} ${value('subject_th', 'name_th', 'name') || 'รายวิชา'}`);
     hero.append(action);
 
     const details = document.createElement('div');
@@ -758,6 +805,17 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
 function openCourse(course, push = true) {
   const courseId = course.course_id || course.id;
   const recid = course.recid;
+  const openId = course.open_id || course.openid;
+  if (!recid) {
+    registerCourseForUser(course, openId).then(() => {
+      renderCourses(currentCourses);
+      openCourse(course, push);
+    }).catch((error) => {
+      console.error('Course registration error:', error);
+      window.alert(error.message || 'ลงทะเบียนไม่สำเร็จ');
+    });
+    return;
+  }
   const state = { view: 'course', courseId: String(courseId) };
   if (push) history.pushState(state, '', `#course/${encodeURIComponent(courseId)}`);
   else history.replaceState(state, '', `#course/${encodeURIComponent(courseId)}`);
