@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f6fb">
+    <title>e-ed · รายวิชาของฉัน</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="e-ed หน้าหลัก"><span class="brand-mark" aria-hidden="true">e</span><span>e-ed<span class="brand-period">.</span></span></a>
+      <span class="topbar-note">พื้นที่การเรียนรู้ของคุณ</span>
+    </header>
+
+    <main>
+      <section id="login-screen" class="screen login-screen" aria-labelledby="login-title">
+        <div class="login-copy">
+          <p class="eyebrow"><span class="eyebrow-line"></span> LEARNING PORTAL</p>
+          <h1 id="login-title">เรียนรู้ในแบบ<br><em>ที่เป็นคุณ</em></h1>
+          <p class="intro">เข้าสู่ระบบเพื่อดูรายวิชาและเตรียมพร้อมสำหรับภาคเรียนนี้</p>
+          <div class="semester-note"><span class="semester-icon" aria-hidden="true">✳</span><span><strong>ภาคเรียนที่ 2</strong><br>ปีการศึกษา 2569</span></div>
+        </div>
+        <form id="login-form" class="panel login-panel">
+          <div class="panel-heading"><p class="eyebrow">ยินดีต้อนรับกลับ</p><h2>เข้าสู่ระบบ</h2><p>ใช้บัญชี e-ed ของคุณเพื่อดำเนินการต่อ</p></div>
+          <label for="username">ชื่อผู้ใช้</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <label for="password">รหัสผ่าน</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <p id="login-message" class="message" role="alert" aria-live="polite" hidden></p>
+          <button id="login-button" class="button button-primary" type="submit"><span>เข้าสู่ระบบ</span><span aria-hidden="true">→</span></button>
+          <p class="secure-note"><span aria-hidden="true">●</span> ข้อมูลบัญชีจะอยู่ในหน้านี้เท่านั้น</p>
+        </form>
+      </section>
+
+      <section id="courses-screen" class="screen courses-screen" aria-labelledby="courses-title" hidden>
+        <div class="courses-heading">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> YOUR LEARNING</p><h1 id="courses-title">รายวิชาของฉัน</h1><p class="intro">วิชาที่พร้อมให้คุณเริ่มเรียนในเทอมนี้</p></div>
+          <button id="logout-button" class="button button-quiet" type="button">ออกจากระบบ <span aria-hidden="true">↗</span></button>
+        </div>
+        <div class="term-banner"><span class="term-symbol" aria-hidden="true">✳</span><div><span class="term-label">กำลังแสดงรายวิชา</span><strong>ภาคเรียนที่ 2 <span>·</span> ปีการศึกษา 2569</strong></div></div>
+        <div id="courses-content" class="courses-content" aria-live="polite"></div>
+      </section>
+
+      <section id="course-screen" class="screen course-screen" aria-labelledby="course-title" hidden>
+        <div class="course-page-heading">
+          <button id="course-back" class="button button-quiet" type="button"><span aria-hidden="true">←</span> กลับไปรายวิชา</button>
+          <div class="course-page-actions">
+            <button id="custom-payload-open" class="button button-quiet" type="button">ส่ง JSON</button>
+            <button id="course-logout-button" class="button button-quiet" type="button">ออกจากระบบ</button>
+          </div>
+        </div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> COURSE CONTENT</p>
+        <h1 id="course-title"></h1>
+        <p id="course-code-heading" class="course-code-heading"></p>
+        <section class="progress-summary" aria-labelledby="progress-title">
+          <h2 id="progress-title">ความก้าวหน้าในการเรียน</h2>
+          <div id="course-progress-stats" class="progress-stats" aria-live="polite"></div>
+        </section>
+        <div id="course-items-content" class="course-items-content" aria-live="polite"></div>
+      </section>
+    </main>
+    <div id="custom-payload-modal" class="modal-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="custom-payload-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="custom-payload-title">Custom JSON Payload</h2>
+          <button id="custom-payload-close" class="modal-close-button" type="button" aria-label="ปิด">✕</button>
+        </div>
+        <div class="modal-body">
+          <label for="custom-payload-input">JSON Body</label>
+          <textarea id="custom-payload-input" class="inspector-field custom-payload-input" rows="12" spellcheck="false" placeholder="วาง JSON payload ที่นี่"></textarea>
+          <pre id="custom-payload-response" class="custom-payload-response" role="status" aria-live="polite"></pre>
+        </div>
+        <div class="modal-footer">
+          <button id="custom-payload-close-btn" class="button button-quiet" type="button">Close</button>
+          <button id="custom-payload-submit" class="button button-primary" type="button">ส่ง Payload</button>
+        </div>
+      </div>
+    </div>
+    <div id="preview-modal" class="modal-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="preview-modal-title">API Payload Inspector</h2>
+          <button id="preview-modal-close" class="modal-close-button" type="button" aria-label="ปิด">✕</button>
+        </div>
+        <div class="modal-body">
+          <section class="inspector-section" aria-labelledby="inspector-endpoint-label">
+            <div class="inspector-heading"><h3 id="inspector-endpoint-label">API Endpoint</h3><button class="inspector-copy" type="button" data-copy-target="preview-modal-endpoint">Copy</button></div>
+            <input id="preview-modal-endpoint" class="inspector-field" type="text" readonly>
+          </section>
+          <section class="inspector-section" aria-labelledby="inspector-token-label">
+            <div class="inspector-heading"><h3 id="inspector-token-label">User Token</h3><button class="inspector-copy" type="button" data-copy-target="preview-modal-token">Copy</button></div>
+            <textarea id="preview-modal-token" class="inspector-field inspector-token" rows="3" readonly spellcheck="false"></textarea>
+          </section>
+          <section class="inspector-section" aria-labelledby="inspector-body-label">
+            <div class="inspector-heading"><h3 id="inspector-body-label">Body</h3><button class="inspector-copy" type="button" data-copy-target="preview-modal-content">Copy</button></div>
+            <pre id="preview-modal-content"></pre>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <button id="preview-modal-close-btn" class="button button-quiet" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+    <footer><span>e-ed learning portal</span><span>เรียนรู้ได้ทุกวัน</span></footer>
+  </body>
+</html>

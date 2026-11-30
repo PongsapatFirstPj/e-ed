@@ -1,0 +1,1097 @@
+const loginScreen = document.querySelector('#login-screen');
+const coursesScreen = document.querySelector('#courses-screen');
+const loginForm = document.querySelector('#login-form');
+const loginButton = document.querySelector('#login-button');
+const loginMessage = document.querySelector('#login-message');
+const coursesContent = document.querySelector('#courses-content');
+const courseScreen = document.querySelector('#course-screen');
+const courseItemsContent = document.querySelector('#course-items-content');
+const previewModal = document.querySelector('#preview-modal');
+const previewModalContent = document.querySelector('#preview-modal-content');
+const previewModalEndpoint = document.querySelector('#preview-modal-endpoint');
+const previewModalToken = document.querySelector('#preview-modal-token');
+const customPayloadModal = document.querySelector('#custom-payload-modal');
+const customPayloadInput = document.querySelector('#custom-payload-input');
+const customPayloadResponse = document.querySelector('#custom-payload-response');
+const customPayloadSubmit = document.querySelector('#custom-payload-submit');
+let previewReturnFocus = null;
+const AUTH_KEY = 'e-ed.auth';
+let savedAuth = null;
+try {
+  const storedAuth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null');
+  if (storedAuth && typeof storedAuth.username === 'string' && typeof storedAuth.token === 'string') savedAuth = storedAuth;
+} catch {}
+let currentCourses = [];
+const progressCache = new Map();
+let username = savedAuth?.username || '';
+let token = savedAuth?.token || '';
+
+function closePreviewModal() {
+  previewModal.hidden = true;
+  previewModal.setAttribute('aria-hidden', 'true');
+  previewModalEndpoint.value = '';
+  previewModalToken.value = '';
+  previewModalContent.textContent = '';
+  previewReturnFocus?.focus();
+}
+
+document.querySelector('#preview-modal-close').addEventListener('click', closePreviewModal);
+document.querySelector('#preview-modal-close-btn').addEventListener('click', closePreviewModal);
+previewModal.addEventListener('click', (event) => {
+  if (event.target === previewModal) closePreviewModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !previewModal.hidden) closePreviewModal();
+  if (event.key === 'Escape' && !customPayloadModal.hidden) closeCustomPayloadModal();
+});
+function closeCustomPayloadModal() {
+  customPayloadModal.hidden = true;
+  customPayloadModal.setAttribute('aria-hidden', 'true');
+  document.querySelector('#custom-payload-open').focus();
+}
+
+document.querySelector('#custom-payload-open').addEventListener('click', () => {
+  customPayloadResponse.textContent = '';
+  customPayloadModal.hidden = false;
+  customPayloadModal.setAttribute('aria-hidden', 'false');
+  customPayloadInput.focus();
+});
+document.querySelector('#custom-payload-close').addEventListener('click', closeCustomPayloadModal);
+document.querySelector('#custom-payload-close-btn').addEventListener('click', closeCustomPayloadModal);
+customPayloadModal.addEventListener('click', (event) => {
+  if (event.target === customPayloadModal) closeCustomPayloadModal();
+});
+customPayloadSubmit.addEventListener('click', async () => {
+  let parsed;
+  try {
+    parsed = JSON.parse(customPayloadInput.value);
+  } catch (error) {
+    customPayloadResponse.textContent = `JSON parse error: ${error.message}`;
+    return;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    customPayloadResponse.textContent = 'JSON body must be an object.';
+    return;
+  }
+
+  const isHeartbeat = parsed.lessonid !== undefined && parsed.lessonid !== null;
+  let endpoint = '/api/heartbeat';
+  if (!isHeartbeat) {
+    const itemId = Number(parsed.itemid);
+    if (!Number.isInteger(itemId) || itemId <= 0) {
+      customPayloadResponse.textContent = 'itemid must be a positive number.';
+      return;
+    }
+    endpoint = `/api/sync/batch/${encodeURIComponent(itemId)}`;
+  }
+
+  customPayloadSubmit.disabled = true;
+  customPayloadSubmit.textContent = 'กำลังยิง API...';
+  customPayloadResponse.textContent = 'กำลังส่งคำขอ…';
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(parsed)
+    });
+    const raw = await response.text();
+    let data;
+    try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
+    customPayloadResponse.textContent = `HTTP ${response.status}\n${typeof data === 'string' ? data : JSON.stringify(data, null, 4)}`;
+
+    if (response.ok && parsed.courseid && parsed.recid) {
+      progressCache.delete(`${parsed.courseid}:${parsed.recid}`);
+      await Promise.all([
+        loadCourseProgress(parsed.courseid, parsed.recid),
+        loadCourseItems(parsed.courseid, parsed.recid)
+      ]);
+    }
+  } catch (error) {
+    customPayloadResponse.textContent = error.message || 'ส่งคำขอไม่สำเร็จ';
+  } finally {
+    customPayloadSubmit.disabled = false;
+    customPayloadSubmit.textContent = 'ส่ง Payload';
+  }
+});
+previewModal.addEventListener('click', async (event) => {
+  const copyButton = event.target.closest('.inspector-copy');
+  if (!copyButton) return;
+  const field = document.getElementById(copyButton.dataset.copyTarget);
+  const text = field.value ?? field.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    copyButton.textContent = 'Copied';
+  } catch {
+    copyButton.textContent = 'Copy failed';
+  }
+});
+
+async function inspectQuizPayload(button, course, itemData) {
+  const itemId = String(itemData.itemid || itemData.item_id);
+  previewReturnFocus = button;
+  previewModalEndpoint.value = 'กำลังโหลดข้อมูล…';
+  previewModalToken.value = token;
+  previewModalContent.textContent = 'กำลังโหลดข้อมูล…';
+  previewModal.querySelectorAll('.inspector-copy').forEach((copyButton) => { copyButton.textContent = 'Copy'; });
+  previewModal.hidden = false;
+  previewModal.setAttribute('aria-hidden', 'false');
+  document.querySelector('#preview-modal-close').focus();
+
+  try {
+    const response = await fetch(`/api/sync/inspect/${encodeURIComponent(itemId)}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'โหลดข้อมูลแบบทดสอบไม่สำเร็จ');
+
+    previewModalEndpoint.value = data.endpointUrl || '';
+    const quizData = data.quizData;
+    const items = Array.isArray(quizData) ? quizData : [quizData?.quiz, quizData?.data?.quiz, quizData?.item?.quiz, quizData?.questions, quizData?.data]
+      .find(Array.isArray);
+    if (!items) throw new Error('ไม่พบโครงสร้างรายการคำถามใน API response');
+
+    const recid = Number(course.recid);
+    const numericItemId = Number(itemId);
+    const courseId = Number(course.course_id ?? course.id ?? items[0]?.courseid);
+    if (![recid, numericItemId, courseId].every(Number.isFinite)) {
+      throw new Error('ไม่พบ recid, itemid หรือ courseid ที่เป็นตัวเลข');
+    }
+    const openid = String(course.open_id || course.openid || '');
+    previewModalContent.textContent = `recid = ${recid}\nitemid = ${numericItemId}\n"openid": ${JSON.stringify(openid)},\n${JSON.stringify(items, null, 4)}`;
+  } catch (error) {
+    previewModalContent.textContent = error.message || 'โหลดข้อมูลไม่สำเร็จ';
+  }
+}
+
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  loginMessage.hidden = true;
+  loginButton.disabled = true;
+  loginButton.querySelector('span:first-child').textContent = 'กำลังเข้าสู่ระบบ…';
+
+  try {
+    const response = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: loginForm.elements.username.value.trim(),
+        password: loginForm.elements.password.value
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
+    username = result.username;
+    token = result.token;
+    try { sessionStorage.setItem(AUTH_KEY, JSON.stringify({ username, token })); } catch {}
+    loginForm.elements.password.value = '';
+    loginScreen.hidden = true;
+    coursesScreen.hidden = false;
+    history.replaceState({ view: 'courses' }, '', '#courses');
+    loadCourses();
+  } catch (error) {
+    loginMessage.textContent = error.message || 'เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง';
+    loginMessage.hidden = false;
+  } finally {
+    loginButton.disabled = false;
+    loginButton.querySelector('span:first-child').textContent = 'เข้าสู่ระบบ';
+  }
+});
+
+function logout() {
+  try { sessionStorage.removeItem(AUTH_KEY); } catch {}
+  username = '';
+  token = '';
+  currentCourses = [];
+  progressCache.clear();
+  coursesScreen.hidden = true;
+  courseScreen.hidden = true;
+  loginScreen.hidden = false;
+  loginMessage.hidden = true;
+  history.replaceState({ view: 'login' }, '', window.location.pathname);
+  loginForm.elements.username.focus();
+}
+
+document.querySelector('#logout-button').addEventListener('click', logout);
+document.querySelector('#course-logout-button').addEventListener('click', logout);
+
+document.querySelector('#course-back').addEventListener('click', () => {
+  if (history.state?.view === 'course') history.back();
+  else {
+    courseScreen.hidden = true;
+    coursesScreen.hidden = false;
+  }
+});
+
+window.addEventListener('popstate', () => {
+  if (!token) return;
+  if (history.state?.view === 'course') {
+    const course = currentCourses.find((item) => String(item.course_id || item.id) === String(history.state.courseId));
+    if (course) openCourse(course, false);
+  } else {
+    courseScreen.hidden = true;
+    coursesScreen.hidden = false;
+  }
+});
+
+function showState(message, { error = false, retry = false } = {}) {
+  const box = document.createElement('div');
+  box.className = `state-box${error ? ' state-error' : ''}`;
+  const text = document.createElement('p');
+  text.textContent = message;
+  box.append(text);
+  if (retry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-quiet';
+    button.textContent = 'ลองอีกครั้ง';
+    button.addEventListener('click', loadCourses);
+    box.append(button);
+  }
+  coursesContent.replaceChildren(box);
+}
+
+function courseEntries(data) {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === 'object') {
+    for (const value of Object.values(data)) {
+      if (Array.isArray(value)) return value;
+    }
+    return [data];
+  }
+  return [];
+}
+
+function renderCourses(data) {
+  const courses = courseEntries(data);
+  currentCourses = courses;
+  if (!courses.length) {
+    showState('ไม่พบรายวิชาในภาคเรียนนี้');
+    return;
+  }
+
+  const list = document.createElement('div');
+  list.className = 'course-list';
+  courses.forEach((course, index) => {
+    const card = document.createElement('article');
+    card.className = 'course-card';
+    const value = (...keys) => keys.map((key) => course?.[key]).find((item) => item != null && item !== '');
+    const hero = document.createElement('div');
+    hero.className = 'course-hero';
+    const courseId = value('course_id', 'id');
+    const recid = value('recid');
+    const action = document.createElement(courseId ? 'a' : 'button');
+    action.className = 'course-action';
+    action.textContent = 'เข้าทำ';
+    if (courseId) {
+      action.href = `#course/${encodeURIComponent(courseId)}`;
+      action.addEventListener('click', (event) => {
+        event.preventDefault();
+        openCourse(course);
+      });
+    } else {
+      action.disabled = true;
+    }
+    action.setAttribute('aria-label', `เข้าทำ ${value('subject_th', 'name_th', 'name') || 'รายวิชา'}`);
+    hero.append(action);
+
+    const details = document.createElement('div');
+    details.className = 'course-details';
+    const code = document.createElement('h2');
+    code.className = 'course-code';
+    code.textContent = value('module_code', 'code', 'course_code') || `วิชาที่ ${String(index + 1).padStart(2, '0')}`;
+    details.append(code);
+
+    const addLine = (icon, text, className = '') => {
+      if (!text) return;
+      const line = document.createElement('p');
+      line.className = `course-line ${className}`.trim();
+      const symbol = document.createElement('span');
+      symbol.className = 'course-line-icon';
+      symbol.setAttribute('aria-hidden', 'true');
+      symbol.textContent = icon;
+      const content = document.createElement('span');
+      content.textContent = text;
+      line.append(symbol, content);
+      details.append(line);
+    };
+    addLine('▤', value('subject_th', 'name_th', 'name'), 'course-title-th');
+    addLine('▤', value('subject_en', 'name_en'), 'course-title-en');
+
+    const start = value('start_date_th', 'start_date_en', 'start_date');
+    const end = value('end_date_th', 'end_date_en', 'end_date');
+    if (start || end) {
+      const dates = document.createElement('p');
+      dates.className = 'course-dates';
+      dates.textContent = `▦  ${start || '—'}  ถึง  ${end || '—'}`;
+      details.append(dates);
+    }
+    const progress = document.createElement('div');
+    progress.className = 'course-progress';
+    const progressHeading = document.createElement('div');
+    progressHeading.className = 'course-progress-heading';
+    const progressLabel = document.createElement('span');
+    progressLabel.textContent = 'ความคืบหน้า';
+    const progressValue = document.createElement('strong');
+    progressValue.textContent = recid ? 'กำลังโหลด…' : 'ยังไม่มีข้อมูล';
+    progressHeading.append(progressLabel, progressValue);
+    const progressTrack = document.createElement('div');
+    progressTrack.className = 'progress-track';
+    progressTrack.setAttribute('role', 'progressbar');
+    progressTrack.setAttribute('aria-label', `ความคืบหน้า ${value('subject_th', 'name_th', 'name') || 'รายวิชา'}`);
+    progressTrack.setAttribute('aria-valuemin', '0');
+    progressTrack.setAttribute('aria-valuemax', '100');
+    const progressBar = document.createElement('span');
+    progressBar.className = 'progress-bar';
+    progressTrack.append(progressBar);
+    progress.append(progressHeading, progressTrack);
+    details.append(progress);
+    card.append(hero, details);
+    list.append(card);
+    if (courseId && recid) loadProgress(courseId, recid, progressValue, progressTrack, progressBar);
+  });
+  coursesContent.replaceChildren(list);
+}
+
+async function loadProgress(courseId, recid, value, track, bar) {
+  try {
+    const data = await fetchProgress(courseId, recid);
+    const percent = Number(data.learn_percent);
+    if (!Number.isFinite(percent)) throw new Error('ไม่พบข้อมูลเปอร์เซ็นต์');
+    const display = Math.max(0, Math.min(100, percent));
+    value.textContent = `${Math.round(display)}%`;
+    bar.style.width = `${display}%`;
+    track.setAttribute('aria-valuenow', String(Math.round(display)));
+  } catch {
+    value.textContent = 'โหลดไม่สำเร็จ';
+    track.hidden = true;
+  }
+}
+
+async function fetchProgress(courseId, recid) {
+  const key = `${courseId}:${recid}`;
+  if (!progressCache.has(key)) {
+    const query = new URLSearchParams({ recid });
+    const request = fetch(`/api/courses/${encodeURIComponent(courseId)}/progress?${query}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    }).then(async (response) => {
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'โหลดความก้าวหน้าไม่สำเร็จ');
+      return data;
+    });
+    progressCache.set(key, request);
+  }
+  try {
+    return await progressCache.get(key);
+  } catch (error) {
+    progressCache.delete(key);
+    throw error;
+  }
+}
+
+function formatMetric(value) {
+  const number = value == null || value === '' ? NaN : Number(value);
+  return Number.isFinite(number) ? number.toLocaleString('th-TH', { maximumFractionDigits: 1 }) : '—';
+}
+
+function makeProgressCard({ title, icon, count, countLabel, percent, percentLabel }) {
+  const card = document.createElement('article');
+  card.className = 'progress-card';
+  const heading = document.createElement('h3');
+  heading.className = 'progress-card-heading';
+  const symbol = document.createElement('span');
+  symbol.setAttribute('aria-hidden', 'true');
+  symbol.textContent = icon;
+  heading.append(symbol, document.createTextNode(title));
+
+  const metrics = document.createElement('div');
+  metrics.className = 'progress-card-metrics';
+  const countMetric = document.createElement('div');
+  countMetric.className = 'progress-metric';
+  const countValue = document.createElement('strong');
+  countValue.textContent = count;
+  const countText = document.createElement('span');
+  countText.textContent = countLabel;
+  countMetric.append(countValue, countText);
+  const divider = document.createElement('span');
+  divider.className = 'progress-divider';
+  divider.setAttribute('aria-hidden', 'true');
+  const percentMetric = document.createElement('div');
+  percentMetric.className = 'progress-metric progress-metric-percent';
+  const percentValue = document.createElement('strong');
+  const percentNumber = percent == null || percent === '' ? NaN : Number(percent);
+  const normalizedPercent = Number.isFinite(percentNumber) ? Math.max(0, Math.min(100, percentNumber)) : null;
+  percentValue.textContent = normalizedPercent == null ? '—' : `${formatMetric(normalizedPercent)}%`;
+  const percentText = document.createElement('span');
+  percentText.textContent = percentLabel;
+  percentMetric.append(percentValue, percentText);
+  metrics.append(countMetric, divider, percentMetric);
+
+  const track = document.createElement('div');
+  track.className = 'stats-progress-track';
+  if (normalizedPercent != null) {
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', `${title} ${percentLabel}`);
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', String(normalizedPercent));
+    const bar = document.createElement('span');
+    bar.style.width = `${normalizedPercent}%`;
+    track.append(bar);
+  } else {
+    track.hidden = true;
+  }
+  card.append(heading, metrics, track);
+  return card;
+}
+
+async function loadCourseProgress(courseId, recid) {
+  const container = document.querySelector('#course-progress-stats');
+  container.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'progress-loading';
+  loading.textContent = 'กำลังโหลดความก้าวหน้า…';
+  container.append(loading);
+  try {
+    const data = await fetchProgress(courseId, recid);
+    const topicCount = `${formatMetric(data.topic_success)} / ${formatMetric(data.topic_total)}`;
+    const scoreCount = `${formatMetric(data.score_student)} / ${formatMetric(data.score_total)}`;
+    container.replaceChildren(
+      makeProgressCard({ title: 'หัวข้อการเรียน', icon: '▮', count: topicCount, countLabel: 'จำนวนที่สำเร็จ / ทั้งหมด', percent: data.learn_percent, percentLabel: 'ความก้าวหน้า' }),
+      makeProgressCard({ title: 'คะแนน', icon: '▥', count: scoreCount, countLabel: 'คะแนนที่ได้ / คะแนนเต็ม', percent: data.score_percent, percentLabel: 'คิดเป็น' })
+    );
+  } catch (error) {
+    const message = document.createElement('p');
+    message.className = 'progress-error';
+    message.textContent = error.message || 'โหลดความก้าวหน้าไม่สำเร็จ';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'button button-quiet';
+    retry.textContent = 'ลองอีกครั้ง';
+    retry.addEventListener('click', () => loadCourseProgress(courseId, recid));
+    container.replaceChildren(message, retry);
+  }
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function processItemSync(btn, course, itemData, itemsPayload) {
+  const courseId = Number(course.course_id || course.id);
+  const itemId = Number(itemData.itemid || itemData.item_id);
+  const recid = String(course.recid || itemsPayload?.recid || '');
+  const openid = String(
+    course.openid ||
+    course.open_id ||
+    itemsPayload?.openid ||
+    itemsPayload?.open_id ||
+    itemData.openid ||
+    itemData.open_id ||
+    ''
+  );
+
+  btn.disabled = true;
+  btn.textContent = 'กำลังโหลด...';
+
+  try {
+    const itemRes = await fetch(`/api/sync/quiz/${itemId}`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    const itemJson = await itemRes.json();
+
+    const entries =
+      (Array.isArray(itemJson) && itemJson) ||
+      itemJson?.quiz ||
+      itemJson?.data?.quiz ||
+      itemJson?.item?.quiz ||
+      itemJson?.questions ||
+      itemJson?.data ||
+      [];
+
+    if (!Array.isArray(entries) || !entries.length) {
+      throw new Error('ไม่พบข้อมูลรายการ');
+    }
+
+    // Fetch config for fallback toggle
+    const configRes = await fetch('/api/sync/config', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!configRes.ok) throw new Error(`โหลดการตั้งค่าซิงค์ไม่สำเร็จ (${configRes.status})`);
+    const configData = await configRes.json();
+    const enableFallback = configData.enableFallback === true;
+
+    // Step 2: Get AI-solved answers from Gemini via the backend
+    btn.textContent = 'กำลังขอคำตอบจาก AI...';
+    const solveRes = await fetch(`/api/sync/solve/${itemId}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    let answerMap = {};
+    if (solveRes.ok) {
+      const solveData = await solveRes.json();
+      answerMap = solveData.answerMap || {};
+    } else {
+      const errData = await solveRes.json().catch(() => ({}));
+      throw new Error(errData.error || 'ไม่สามารถขอคำตอบจาก AI ได้');
+    }
+
+    const extractScore = (obj) => {
+      if (!obj || typeof obj !== 'object') return { score: null, itemScore: null };
+      const scoreKeys = ['score', 'point', 'points', 'total_score', 'sum_score', 'user_score', 'get_score'];
+      const itemScoreKeys = ['item_score'];
+      let score = null;
+      let itemScore = null;
+
+      for (const k of scoreKeys) {
+        if (obj[k] != null && obj[k] !== '' && Number.isFinite(Number(obj[k]))) {
+          score = Number(obj[k]);
+          break;
+        }
+      }
+      for (const k of itemScoreKeys) {
+        if (obj[k] != null && obj[k] !== '' && Number.isFinite(Number(obj[k]))) {
+          itemScore = Number(obj[k]);
+          break;
+        }
+      }
+      return { score, itemScore };
+    };
+
+    const stateList = entries.map((entry) => {
+      const items = entry.choice || entry.choices || entry.option || entry.options || entry.ans || [];
+      const keys = [...new Set(
+        items
+          .map((c) => c.choice_id ?? c.id ?? c.no ?? c.value)
+          .filter((v) => v != null && v !== '')
+          .map(String)
+      )];
+      const quizid = String(entry.question_id || entry.quizid || entry.id);
+      const isMulti = /^(?:c|checkbox|multi|multiple)$/i.test(String(entry.quiz_type || entry.type || '')) ||
+                      entry.is_multiple === true ||
+                      entry.multiple === true ||
+                      Number(entry.max_ans || 1) > 1 ||
+                      (Array.isArray(answerMap[quizid]) && answerMap[quizid].length > 1);
+      const aiAnsRaw = answerMap[quizid];
+      let initialAns = [];
+      if (Array.isArray(aiAnsRaw)) {
+        initialAns = aiAnsRaw.map(String);
+      } else if (aiAnsRaw != null && aiAnsRaw !== '') {
+        initialAns = [String(aiAnsRaw)];
+      } else {
+        initialAns = keys.length ? [keys[0]] : ['1'];
+      }
+      if (!isMulti && initialAns.length > 1) {
+        initialAns = [initialAns[0]];
+      }
+      return {
+        quizid,
+        quiz_type: entry.quiz_type || (isMulti ? 'C' : 'M'),
+        is_multi: Boolean(isMulti),
+        ans: initialAns,
+        _keys: keys.length ? keys : ['1', '2', '3', '4'],
+        _locked: false
+      };
+    });
+
+    let loggedFirst = false;
+    const pushState = async () => {
+      const payload = {
+        recid,
+        itemid: itemId,
+        openid,
+        courseid: courseId,
+        ans: stateList.map(({ quizid, quiz_type, is_multi, ans }) => ({
+          quizid,
+          quiz_type,
+          ans: is_multi ? ans : (ans[0] ?? '')
+        })),
+        is_learn: true
+      };
+
+      const res = await fetch(`/api/sync/batch/${itemId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!loggedFirst) {
+        console.log('sendAnswer response:', data);
+        loggedFirst = true;
+      }
+
+      const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
+      let val = 0;
+      let maxVal = stateList.length;
+
+      for (const c of candidates) {
+        const found = extractScore(c);
+        if (found.score !== null) {
+          val = found.score;
+          if (found.itemScore !== null && found.itemScore > 0) maxVal = found.itemScore;
+          break;
+        }
+      }
+      return { val, maxVal };
+    };
+
+    // Step 4: Human-like reading delay before submission (15–25 seconds)
+    const humanDelayMs = 15000 + Math.floor(Math.random() * 10000);
+    const humanDelaySeconds = Math.ceil(humanDelayMs / 1000);
+    btn.textContent = `กำลังอ่านโจทย์... (${humanDelaySeconds}s)`;
+    await delay(humanDelayMs);
+
+    // Step 5: Single submission with AI-selected answers
+    btn.textContent = 'กำลังส่งคำตอบ...';
+    let initial = await pushState();
+    let score = Number(initial.val);
+    const itemScore = Number(initial.maxVal > 0 ? initial.maxVal : stateList.length);
+    btn.textContent = `กำลังซิงก์ (${score}/${itemScore})...`;
+
+    const fallbackEvents = [];
+    // Step 6: Hill-Climbing (Score-Guided Refinement)
+    if (enableFallback && Number(score) < Number(itemScore)) {
+      let bestScore = score;
+      let bestAnswers = stateList.map((node) => [...node.ans]);
+
+      const getCandidates = (node) => {
+        const keys = node._keys;
+        const current = node.ans;
+        const candidates = [];
+
+        if (!node.is_multi) {
+          for (const key of keys) {
+            if (!current.includes(key)) candidates.push([key]);
+          }
+        } else {
+          for (const key of keys) {
+            if (current.length !== 1 || current[0] !== key) candidates.push([key]);
+          }
+          for (let i = 0; i < keys.length; i++) {
+            for (let j = i + 1; j < keys.length; j++) {
+              const pair = [keys[i], keys[j]];
+              if (JSON.stringify(pair.sort()) !== JSON.stringify([...current].sort())) {
+                candidates.push(pair);
+              }
+            }
+          }
+          for (const key of keys) {
+            if (!current.includes(key)) candidates.push([...current, key]);
+            if (current.includes(key) && current.length > 1) {
+              candidates.push(current.filter((k) => k !== key));
+            }
+          }
+        }
+        return candidates;
+      };
+
+      for (let qIndex = 0; qIndex < stateList.length; qIndex++) {
+        if (Number(bestScore) >= Number(itemScore)) break;
+        const node = stateList[qIndex];
+        if (node._locked) continue;
+
+        const candidates = getCandidates(node);
+        for (const cand of candidates) {
+          if (Number(bestScore) >= Number(itemScore)) break;
+
+          node.ans = cand;
+          btn.textContent = `กำลังซิงก์ (${bestScore}/${itemScore})...`;
+          await delay(2500); // 2.5s delay between attempts
+
+          const next = await pushState();
+          const newScore = Number(next.val);
+
+          if (newScore > bestScore) {
+            fallbackEvents.push({
+              quizid: node.quizid,
+              status: 'hill-climbing improved',
+              ai_answer: JSON.stringify(bestAnswers[qIndex]),
+              corrected_answer: JSON.stringify(cand),
+              score_before: bestScore,
+              score_after: newScore
+            });
+            bestScore = newScore;
+            bestAnswers[qIndex] = [...cand];
+            stateList.forEach((n, idx) => { n.ans = [...bestAnswers[idx]]; });
+            if (bestScore >= Number(itemScore)) break;
+          } else {
+            node.ans = [...bestAnswers[qIndex]];
+          }
+        }
+        node._locked = true;
+      }
+      score = bestScore;
+    }
+
+    if (fallbackEvents.length) {
+      await fetch(`/api/sync/fallback-log/${itemId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ events: fallbackEvents })
+      }).catch((error) => console.warn('Could not log fallback details:', error));
+    }
+
+    const syncComplete = Number(score) >= Number(itemScore);
+    btn.disabled = false;
+    btn.textContent = syncComplete
+      ? `ได้ ${formatMetric(score)} คะแนน · เริ่มทำ`
+      : `ได้ ${formatMetric(score)}/${formatMetric(itemScore)} คะแนน · ลองใหม่`;
+    progressCache.delete(`${courseId}:${recid}`);
+  } catch (err) {
+    console.error('Sync error:', err);
+    btn.textContent = 'ลองใหม่';
+    btn.disabled = false;
+  }
+}
+
+function openCourse(course, push = true) {
+  const courseId = course.course_id || course.id;
+  const recid = course.recid;
+  const state = { view: 'course', courseId: String(courseId) };
+  if (push) history.pushState(state, '', `#course/${encodeURIComponent(courseId)}`);
+  else history.replaceState(state, '', `#course/${encodeURIComponent(courseId)}`);
+  coursesScreen.hidden = true;
+  courseScreen.hidden = false;
+  document.querySelector('#course-title').textContent = course.subject_th || course.name_th || course.name || 'เนื้อหารายวิชา';
+  document.querySelector('#course-code-heading').textContent = course.module_code || course.code || '';
+  loadCourseProgress(courseId, recid);
+  loadCourseItems(courseId, recid);
+}
+
+async function postLessonCompletion(itemId, recid, lesson) {
+  const lessonid = Number(lesson.lessonid || lesson.id || '');
+  const duration = Number(lesson.duration || 0);
+  if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
+
+  const response = await fetch(`/api/sync/lesson/${itemId}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ lessonid, recid, duration })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
+}
+
+async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText) {
+  const courseId = Number(course.course_id || course.id);
+  const itemId = Number(itemData.itemid || itemData.item_id);
+  const recid = String(course.recid || '');
+  btn.disabled = true;
+
+  try {
+    for (let i = 0; i < lessons.length; i++) {
+      btn.textContent = lessons.length > 1
+        ? `กำลังดำเนินการ (${i + 1}/${lessons.length})...`
+        : pendingText;
+      await postLessonCompletion(itemId, recid, lessons[i]);
+      if (i < lessons.length - 1) {
+        btn.textContent = `กำลังดำเนินการ (${i + 1}/${lessons.length}) - รอ 3.5s...`;
+        await delay(3500);
+      }
+    }
+    btn.textContent = successText;
+    progressCache.delete(`${courseId}:${recid}`);
+    loadCourseProgress(courseId, recid);
+    loadCourseItems(courseId, recid);
+  } catch (error) {
+    console.error('Lesson completion error:', error);
+    btn.textContent = 'ลองใหม่';
+    btn.disabled = false;
+  }
+}
+
+async function inspectHeartbeatPayload(button, course, itemData, lessons) {
+  const itemId = String(itemData.itemid || itemData.item_id);
+  const recid = String(course.recid || '');
+  previewReturnFocus = button;
+  previewModalEndpoint.value = 'กำลังโหลดข้อมูล…';
+  previewModalToken.value = token;
+  previewModalContent.textContent = 'กำลังโหลดข้อมูล…';
+  previewModal.querySelectorAll('.inspector-copy').forEach((copyButton) => { copyButton.textContent = 'Copy'; });
+  previewModal.hidden = false;
+  previewModal.setAttribute('aria-hidden', 'false');
+  document.querySelector('#preview-modal-close').focus();
+
+  const lessonList = Array.isArray(lessons) && lessons.length ? lessons : [{ lessonid: itemId, duration: 0 }];
+  const payloads = lessonList.map((lesson) => {
+    const duration = Number(lesson.duration || 0);
+    return {
+      itemid: Number(itemId),
+      lessonid: Number(lesson.lessonid || lesson.id || itemId),
+      recid: recid ? Number(recid) : '',
+      success: true,
+      view_time: duration,
+      position: duration,
+      ended: 1,
+      duration,
+      percent: 100,
+      full_time: duration,
+      item_complete: 'Y',
+      count_lesson: 1,
+      complete_lesson: 1,
+      skipped: true
+    };
+  });
+
+  previewModalEndpoint.value = 'https://e-ed.e-tech.ac.th/heartbeat';
+  previewModalContent.textContent = JSON.stringify(payloads.length > 1 ? payloads : payloads[0], null, 4);
+}
+
+function itemEntries(data) {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}
+
+async function renderCourseItems(data, courseId, course) {
+  const units = itemEntries(data);
+  const courseContext = course || currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+  if (!units.length) {
+    showItemsState('ยังไม่มีเนื้อหาในรายวิชานี้');
+    return;
+  }
+
+  const recid = String(courseContext?.recid || '');
+  const lessonCache = new Map();
+
+  const fetchTasks = [];
+  units.forEach((unit) => {
+    const items = Array.isArray(unit.child) ? unit.child : Array.isArray(unit.children) ? unit.children : [];
+    items.forEach((item) => {
+      if (item && typeof item === 'object') {
+        const itemId = item.itemid || item.item_id;
+        const quizType = String(item.item_type || '').toUpperCase() === 'Q';
+        if (!quizType && itemId && courseId) {
+          fetchTasks.push(() =>
+            fetch(`/api/item/${encodeURIComponent(itemId)}/lessons?${new URLSearchParams({ recid })}`, {
+              headers: { Authorization: `Bearer ${token}` }
+            })
+              .then(async (res) => {
+                if (!res.ok) throw new Error(`โหลดรายการบทเรียนไม่สำเร็จ (${res.status})`);
+                const lessons = await res.json();
+                lessonCache.set(String(itemId), Array.isArray(lessons) ? lessons : Array.isArray(lessons?.lessons) ? lessons.lessons : null);
+              })
+              .catch(() => lessonCache.set(String(itemId), null))
+          );
+        }
+      }
+    });
+  });
+  for (let i = 0; i < fetchTasks.length; i += 3) {
+    await Promise.all(fetchTasks.slice(i, i + 3).map((fetchTask) => fetchTask()));
+    if (i + 3 < fetchTasks.length) await delay(200);
+  }
+
+  const isVideoLink = (link) => {
+    const url = String(link || '').toLowerCase();
+    return /youtube\.com|youtu\.be/.test(url) ||
+      /\.(mp4|webm|ogg|m3u8|mpd|flv|avi|mov)(\?|#|$)/i.test(url) ||
+      /stream/i.test(url);
+  };
+
+  const list = document.createElement('div');
+  list.className = 'unit-list';
+  for (const [unitIndex, unit] of units.entries()) {
+    const card = document.createElement('article');
+    card.className = 'unit-card';
+    const heading = document.createElement('h2');
+    heading.className = 'unit-heading';
+    heading.textContent = unit.title || unit.name || `หน่วยที่ ${unitIndex + 1}`;
+    card.append(heading);
+
+    const items = Array.isArray(unit.child) ? unit.child : Array.isArray(unit.children) ? unit.children : [];
+    const itemList = document.createElement('ul');
+    itemList.className = 'unit-item-list';
+    for (const item of items) {
+      const row = document.createElement('li');
+      row.className = 'unit-item';
+      const icon = document.createElement('span');
+      icon.className = 'unit-item-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const type = String(item.item_type || item.lesson_type || '').toLowerCase();
+      icon.textContent = type === 'q' ? '?' : type.includes('video') || type === 'v' ? '▶' : '▤';
+      const title = document.createElement('span');
+      title.className = 'unit-item-title';
+      title.textContent = typeof item === 'string' ? item : item.title || item.name || 'ไม่ตั้งชื่อ';
+      row.append(icon, title);
+      const itemData = item && typeof item === 'object' ? item : {};
+      const itemId = itemData.itemid || itemData.item_id;
+      const quizType = String(itemData.item_type || '').toUpperCase() === 'Q';
+      const unavailable = itemData.can_view === 'N' || itemData.can_view === false;
+      const canOpen = itemId && courseId && !unavailable;
+      const action = document.createElement(canOpen ? 'a' : 'button');
+      action.className = 'unit-item-action';
+      action.textContent = unavailable ? 'ล็อก' : canOpen ? 'เปิด' : 'ไม่พร้อม';
+      action.setAttribute('aria-label', `${canOpen ? 'เปิด' : 'รายการนี้ยังเปิดไม่ได้'}: ${title.textContent}`);
+      if (canOpen) {
+        const courseUrl = `https://e-ed.e-tech.ac.th/subject/${encodeURIComponent(courseId)}`;
+        const itemUrl = quizType
+          ? `${courseUrl}/${String(itemData.type_quiz).toUpperCase() === 'FINAL' ? 'test-final' : 'quiz'}/${encodeURIComponent(itemId)}`
+          : `${courseUrl}/topic/${encodeURIComponent(itemId)}/lesson`;
+        action.href = itemUrl;
+        action.target = '_blank';
+        action.rel = 'noopener noreferrer';
+      } else {
+        action.disabled = true;
+      }
+      if (quizType) {
+        if (itemId && courseContext) {
+          const alreadySynced = itemData.view_success === 'Y' || itemData.view_success === true;
+          const syncBtn = document.createElement('button');
+          syncBtn.type = 'button';
+          syncBtn.className = 'unit-item-action unit-item-sync';
+          syncBtn.textContent = alreadySynced
+            ? `ได้ ${formatMetric(itemData.stu_score)} คะแนน · เริ่มทำ`
+            : 'เริ่มทำ';
+          syncBtn.setAttribute('aria-label', alreadySynced
+            ? `ได้ ${formatMetric(itemData.stu_score)} คะแนน เริ่มทำอีกครั้ง: ${title.textContent}`
+            : `เริ่มทำรายการ: ${title.textContent}`);
+          syncBtn.addEventListener('click', (event) => {
+            event.preventDefault();
+            processItemSync(syncBtn, courseContext, itemData, data);
+          });
+          const inspectBtn = document.createElement('button');
+          inspectBtn.type = 'button';
+          inspectBtn.className = 'unit-item-action unit-item-inspect';
+          inspectBtn.textContent = 'ดู Body';
+          inspectBtn.setAttribute('aria-label', `ดู API payload: ${title.textContent}`);
+          inspectBtn.addEventListener('click', () => inspectQuizPayload(inspectBtn, courseContext, itemData));
+          row.append(syncBtn, inspectBtn);
+        }
+      } else {
+        if (!courseContext || !itemId) continue;
+        const lessons = lessonCache.get(String(itemId));
+        if (!Array.isArray(lessons)) {
+          const unavailableBtn = document.createElement('button');
+          unavailableBtn.type = 'button';
+          unavailableBtn.className = 'unit-item-action unit-item-sync';
+          unavailableBtn.disabled = true;
+          unavailableBtn.textContent = 'โหลดรายการไม่สำเร็จ';
+          row.append(unavailableBtn);
+          itemList.append(row);
+          continue;
+        }
+
+        const inspectBtn = document.createElement('button');
+        inspectBtn.type = 'button';
+        inspectBtn.className = 'unit-item-action unit-item-inspect';
+        inspectBtn.textContent = 'ดู Body';
+        inspectBtn.setAttribute('aria-label', `ดู API payload: ${title.textContent}`);
+        inspectBtn.addEventListener('click', () => inspectHeartbeatPayload(inspectBtn, courseContext, itemData, lessons));
+
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.className = `unit-item-action ${lessons.some((lesson) => isVideoLink(lesson.lesson_link)) ? 'unit-item-video' : 'unit-item-sync'}`;
+        actionBtn.disabled = !canOpen;
+        if (lessons.length > 1) {
+          const videoCount = lessons.filter((lesson) => isVideoLink(lesson.lesson_link)).length;
+          actionBtn.textContent = videoCount === lessons.length
+            ? `ดูทั้งหมด (${lessons.length} คลิป)`
+            : videoCount ? `ดูคลิป (${lessons.length})` : `เริ่มทำ (${lessons.length} รายการ)`;
+          actionBtn.setAttribute('aria-label', `${actionBtn.textContent}: ${title.textContent}`);
+          actionBtn.addEventListener('click', () => processLessonSequence(actionBtn, courseContext, itemData, lessons, '', 'ทำครบแล้ว'));
+        } else {
+          const lesson = lessons[0] || { lessonid: itemId, duration: 0 };
+          const isVideo = lessons.length === 1 && isVideoLink(lesson.lesson_link);
+          actionBtn.textContent = isVideo ? 'ดูคลิป' : 'เริ่มทำ';
+          actionBtn.setAttribute('aria-label', `${actionBtn.textContent}: ${title.textContent}`);
+          actionBtn.addEventListener('click', () => processLessonSequence(
+            actionBtn,
+            courseContext,
+            itemData,
+            [lesson],
+            isVideo ? 'กำลังอัปเดตความคืบหน้า...' : 'กำลังเริ่มทำ...',
+            isVideo ? 'ดูคลิปแล้ว' : 'เรียนจบแล้ว'
+          ));
+        }
+        row.append(actionBtn, inspectBtn);
+      }
+      itemList.append(row);
+    }
+    if (!items.length) {
+      const empty = document.createElement('li');
+      empty.className = 'unit-item unit-item-empty';
+      empty.textContent = 'ยังไม่มีรายการในหน่วยนี้';
+      itemList.append(empty);
+    }
+    card.append(itemList);
+    list.append(card);
+  }
+  courseItemsContent.replaceChildren(list);
+}
+
+function showItemsState(message, { error = false, retry = false, course } = {}) {
+  const box = document.createElement('div');
+  box.className = `state-box${error ? ' state-error' : ''}`;
+  const text = document.createElement('p');
+  text.textContent = message;
+  box.append(text);
+  if (retry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-quiet';
+    button.textContent = 'ลองอีกครั้ง';
+    button.addEventListener('click', () => loadCourseItems(course.course_id || course.id, course.recid));
+    box.append(button);
+  }
+  courseItemsContent.replaceChildren(box);
+}
+
+async function loadCourseItems(courseId, recid) {
+  showItemsState('กำลังโหลดเนื้อหารายวิชา…');
+  if (!courseId || !recid) {
+    showItemsState('ไม่พบข้อมูลรายวิชาสำหรับโหลดเนื้อหา');
+    return;
+  }
+  const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+  try {
+    const query = new URLSearchParams({ recid });
+    const response = await fetch(`/api/courses/${encodeURIComponent(courseId)}/items?${query}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'โหลดเนื้อหารายวิชาไม่สำเร็จ');
+    await renderCourseItems(data, courseId, course);
+  } catch (error) {
+    const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+    showItemsState(error.message || 'โหลดเนื้อหารายวิชาไม่สำเร็จ', { error: true, retry: Boolean(course), course });
+  }
+}
+
+async function loadCourses() {
+  showState('กำลังโหลดรายวิชา…');
+  try {
+    const params = new URLSearchParams({ username, token });
+    const response = await fetch(`/api/courses?${params}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'โหลดรายวิชาไม่สำเร็จ');
+    renderCourses(data);
+  } catch (error) {
+    showState(error.message || 'เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง', { error: true, retry: true });
+  }
+}
+
+if (username && token) {
+  loginScreen.hidden = true;
+  coursesScreen.hidden = false;
+  loadCourses().then(() => {
+    const courseId = window.location.hash.match(/^#course\/(\d+)$/)?.[1];
+    const course = currentCourses.find((item) => String(item.course_id || item.id) === courseId);
+    if (course) openCourse(course, false);
+  });
+}

@@ -1,0 +1,144 @@
+const express = require('express');
+const edClient = require('../services/edClient');
+
+const router = express.Router();
+
+function tokenFromRequest(req) {
+  return req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+}
+
+router.get('/sync/config', async (_req, res) => {
+  return res.status(200).json({ enableFallback: edClient.ENABLE_FALLBACK === true });
+});
+
+router.get('/sync/quiz/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  if (!token || !/^\d+$/.test(String(itemId || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const data = await edClient.getQuiz(itemId, token);
+    return res.status(200).json(data);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.get('/item/:itemId/lessons', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  const { recid } = req.query;
+  if (!token || !/^\d+$/.test(String(itemId || '')) || !/^\d+$/.test(String(recid || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const lessons = await edClient.getItemLessons(itemId, recid, token);
+    return res.status(200).json(lessons);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.post('/heartbeat', async (req, res) => {
+  const token = tokenFromRequest(req);
+  if (!token) {
+    return res.status(400).json({ error: 'การเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const data = await edClient.sendHeartbeat(req.body || {}, token);
+    return res.status(200).json(data);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.get('/sync/inspect/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  if (!token || !/^\d+$/.test(String(itemId || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const quizData = await edClient.getQuiz(itemId, token);
+    return res.status(200).json({ endpointUrl: edClient.getQuizAnswerEndpoint(itemId), quizData });
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.post('/sync/lesson/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  const { lessonid, recid, duration } = req.body || {};
+  const videoDuration = Number(duration ?? 0);
+  if (!token || !/^\d+$/.test(String(itemId || '')) || !/^\d+$/.test(String(lessonid || '')) || !/^\d+$/.test(String(recid || '')) || !Number.isFinite(videoDuration) || videoDuration < 0) {
+    return res.status(400).json({ error: 'ข้อมูลบทเรียนหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const data = await edClient.completeLesson(lessonid, itemId, recid, videoDuration, token);
+    return res.status(200).json(data);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.post('/sync/solve/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  if (!token || !/^\d+$/.test(String(itemId || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const result = await edClient.getQuizWithAnswers(itemId, token);
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error(`[/api/sync/solve/${itemId}] HTTP ${error.status || 502}: ${error.message}`);
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.post('/sync/fallback-log/:itemId', (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  const events = req.body?.events;
+  if (!token || !/^\d+$/.test(String(itemId || '')) || !Array.isArray(events)) {
+    return res.status(400).json({ error: 'ข้อมูลบันทึกการลองคำตอบไม่ถูกต้อง' });
+  }
+
+  const safeEvents = events.slice(0, 100).map((event) => ({
+    quizid: String(event?.quizid || '').slice(0, 100),
+    status: String(event?.status || '').slice(0, 120),
+    ai_answer: String(event?.ai_answer || '').slice(0, 100),
+    corrected_answer: event?.corrected_answer == null ? undefined : String(event.corrected_answer).slice(0, 100),
+    tested_answer: event?.tested_answer == null ? undefined : String(event.tested_answer).slice(0, 100),
+    score_before: Number.isFinite(Number(event?.score_before)) ? Number(event.score_before) : undefined,
+    score_after: Number.isFinite(Number(event?.score_after)) ? Number(event.score_after) : undefined,
+    score: Number.isFinite(Number(event?.score)) ? Number(event.score) : undefined
+  }));
+  console.log(`[Quiz fallback item ${itemId}] ${JSON.stringify(safeEvents)}`);
+  return res.status(204).end();
+});
+
+router.post('/sync/batch/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  if (!token || !/^\d+$/.test(String(itemId || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+
+  try {
+    const data = await edClient.sendQuizAnswer(itemId, req.body || {}, token);
+    return res.status(200).json(data);
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+module.exports = router;
