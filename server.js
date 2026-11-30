@@ -1,6 +1,7 @@
 require('dotenv').config({ override: true });
 
 const express = require('express');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const authRoutes = require('./routes/auth');
 const courseRoutes = require('./routes/courses');
@@ -8,6 +9,24 @@ const syncRoutes = require('./routes/sync');
 const edClient = require('./services/edClient');
 
 const app = express();
+const siteUsername = process.env.SITE_USERNAME;
+const sitePassword = process.env.SITE_PASSWORD;
+
+if (!siteUsername || !sitePassword) {
+  throw new Error('SITE_USERNAME and SITE_PASSWORD must be configured');
+}
+
+const expectedCredentials = Buffer.from(`${siteUsername}:${sitePassword}`);
+app.use((req, res, next) => {
+  const encoded = req.get('authorization')?.match(/^Basic\s+(.+)$/i)?.[1];
+  const supplied = encoded ? Buffer.from(encoded, 'base64') : Buffer.alloc(0);
+  if (supplied.length === expectedCredentials.length && crypto.timingSafeEqual(supplied, expectedCredentials)) {
+    return next();
+  }
+
+  res.set('WWW-Authenticate', 'Basic realm="e-ed", charset="UTF-8"').sendStatus(401);
+});
+
 app.use(express.json());
 app.use('/api', authRoutes);
 app.use('/api', courseRoutes);
