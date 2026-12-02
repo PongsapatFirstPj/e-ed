@@ -67,6 +67,10 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
 .message { margin: 16px 0 0; color: var(--danger); font-size: 13px; line-height: 1.6; }
 .courses-screen { padding-top: clamp(48px, 8vh, 84px); }
 .courses-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.courses-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.all-courses-batch-status { max-height: 220px; overflow: auto; margin: -8px 0 20px; padding: 14px 18px; color: var(--green); background: var(--sage); border: 1px solid var(--line); border-radius: 10px; line-height: 1.6; white-space: pre-line; }
+.all-courses-batch-status.global-batch-banner { position: fixed; z-index: 1100; top: 76px; left: 24px; right: 190px; margin: 0; white-space: pre-line; box-shadow: 0 8px 28px #14253a24; }
+.global-batch-stop { position: fixed; z-index: 1101; top: 84px; right: 24px; }
 .courses-heading h1 { font-size: clamp(38px, 4.5vw, 56px); }
 .courses-heading .intro { margin-bottom: 0; }
 .term-banner { display: flex; align-items: center; gap: 16px; margin: 42px 0 28px; padding: 20px 24px; background: var(--sage); border-left: 3px solid var(--green); }
@@ -91,11 +95,15 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
   .panel { padding: 26px 22px; }
   .courses-heading { align-items: flex-start; }
   .courses-heading .button { min-height: 42px; padding: 0 12px; font-size: 12px; }
+  .courses-heading-actions { justify-content: flex-start; }
+  .all-courses-batch-status.global-batch-banner { top: 72px; left: 16px; right: 128px; padding: 10px 12px; font-size: 12px; }
+  .global-batch-stop { top: 78px; right: 16px; min-height: 40px; padding: 0 12px; font-size: 12px; }
 }
 @media (max-width: 420px) {
   .topbar-note { font-size: 11px; }
   .courses-heading { flex-direction: column; }
-  .courses-heading .button { align-self: flex-end; }
+  .courses-heading-actions { width: 100%; justify-content: flex-start; }
+  .courses-heading .button { align-self: auto; }
   footer { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }

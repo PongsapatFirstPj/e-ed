@@ -38,9 +38,14 @@
       <section id="courses-screen" class="screen courses-screen" aria-labelledby="courses-title" hidden>
         <div class="courses-heading">
           <div><p class="eyebrow"><span class="eyebrow-line"></span> YOUR LEARNING</p><h1 id="courses-title">รายวิชาของฉัน</h1><p class="intro">วิชาที่พร้อมให้คุณเริ่มเรียนในเทอมนี้</p></div>
-          <button id="logout-button" class="button button-quiet" type="button">ออกจากระบบ <span aria-hidden="true">↗</span></button>
+          <div class="courses-heading-actions">
+            <button id="run-all-courses-btn" class="button button-quiet" type="button">รันทุกวิชาตามลำดับ</button>
+            <button id="stop-all-courses-btn" class="button button-quiet" type="button" hidden>หยุดทั้งหมด</button>
+            <button id="logout-button" class="button button-quiet" type="button">ออกจากระบบ <span aria-hidden="true">↗</span></button>
+          </div>
         </div>
         <div class="term-banner"><span class="term-symbol" aria-hidden="true">✳</span><div><span class="term-label">กำลังแสดงรายวิชา</span><strong>ภาคเรียนที่ 2 <span>·</span> ปีการศึกษา 2569</strong></div></div>
+        <div id="all-courses-batch-status" class="all-courses-batch-status" role="status" aria-live="polite" hidden></div>
         <div id="courses-content" class="courses-content" aria-live="polite"></div>
       </section>
 

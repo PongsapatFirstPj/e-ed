@@ -17,6 +17,10 @@ const customPayloadSubmit = document.querySelector('#custom-payload-submit');
 const runAllCourseButton = document.querySelector('#run-all-course-btn');
 const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
 const courseBatchStatus = document.querySelector('#course-batch-status');
+const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
+const stopAllCoursesButton = document.querySelector('#stop-all-courses-btn');
+const allCoursesBatchStatus = document.querySelector('#all-courses-batch-status');
+const coursesHeadingActions = document.querySelector('.courses-heading-actions');
 let previewReturnFocus = null;
 const AUTH_KEY = 'e-ed.auth';
 let savedAuth = null;
@@ -29,6 +33,7 @@ let activeCourse = null;
 let batchAbortRequested = false;
 let batchCancelWait = null;
 let batchRunning = false;
+let allCoursesAbortRequested = false;
 const progressCache = new Map();
 let username = savedAuth?.username || '';
 let token = savedAuth?.token || '';
@@ -236,7 +241,10 @@ window.addEventListener('popstate', () => {
   if (!token) return;
   if (history.state?.view === 'course') {
     const course = currentCourses.find((item) => String(item.course_id || item.id) === String(history.state.courseId));
-    if (course) openCourse(course, false);
+    if (course) openCourse(course, false).catch((error) => {
+      console.error('Course opening error:', error);
+      window.alert(error.message || 'เปิดรายวิชาไม่สำเร็จ');
+    });
   } else {
     courseScreen.hidden = true;
     coursesScreen.hidden = false;
@@ -290,15 +298,21 @@ async function registerCourseForUser(course, openId = course.open_id || course.o
   return data.recid;
 }
 
-function makeCourseLink(course) {
+function makeCourseLink(course, openCourseAction = () => openCourse(course)) {
   const courseId = course.course_id || course.id;
   const link = document.createElement('a');
   link.className = 'course-action';
   link.href = `#course/${encodeURIComponent(courseId)}`;
   link.textContent = 'เข้าทำ';
-  link.addEventListener('click', (event) => {
+  link.openCourseAction = openCourseAction;
+  link.addEventListener('click', async (event) => {
     event.preventDefault();
-    openCourse(course);
+    try {
+      await link.openCourseAction();
+    } catch (error) {
+      console.error('Course opening error:', error);
+      window.alert(error.message || 'เปิดรายวิชาไม่สำเร็จ');
+    }
   });
   return link;
 }
@@ -316,6 +330,8 @@ function renderCourses(data) {
   courses.forEach((course, index) => {
     const card = document.createElement('article');
     card.className = 'course-card';
+    card.courseData = course;
+    card.openCourseAction = (options) => openCourse(course, true, options);
     const value = (...keys) => keys.map((key) => course?.[key]).find((item) => item != null && item !== '');
     const hero = document.createElement('div');
     hero.className = 'course-hero';
@@ -325,7 +341,7 @@ function renderCourses(data) {
     const isRegistered = Boolean(recid);
     let action;
     if (isRegistered && courseId) {
-      action = makeCourseLink(course);
+      action = makeCourseLink(course, card.openCourseAction);
     } else {
       action = document.createElement('button');
       action.type = 'button';
@@ -389,6 +405,7 @@ function renderCourses(data) {
     const progressLabel = document.createElement('span');
     progressLabel.textContent = 'ความคืบหน้า';
     const progressValue = document.createElement('strong');
+    card.progressValue = progressValue;
     progressValue.textContent = recid ? 'กำลังโหลด…' : 'ยังไม่มีข้อมูล';
     progressHeading.append(progressLabel, progressValue);
     const progressTrack = document.createElement('div');
@@ -404,7 +421,7 @@ function renderCourses(data) {
     details.append(progress);
     card.append(hero, details);
     list.append(card);
-    if (courseId && recid) loadProgress(courseId, recid, progressValue, progressTrack, progressBar);
+    if (courseId && recid) card.progressPromise = loadProgress(courseId, recid, progressValue, progressTrack, progressBar);
   });
   coursesContent.replaceChildren(list);
 }
@@ -412,9 +429,14 @@ function renderCourses(data) {
 async function loadProgress(courseId, recid, value, track, bar) {
   try {
     const data = await fetchProgress(courseId, recid);
+    if (activeCourse && String(activeCourse.course_id || activeCourse.id) === String(courseId)) {
+      activeCourse.percent = Number(data.learn_percent);
+    }
     const percent = Number(data.learn_percent);
     if (!Number.isFinite(percent)) throw new Error('ไม่พบข้อมูลเปอร์เซ็นต์');
     const display = Math.max(0, Math.min(100, percent));
+    const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+    if (course) course.percent = display;
     value.textContent = `${Math.round(display)}%`;
     bar.style.width = `${display}%`;
     track.setAttribute('aria-valuenow', String(Math.round(display)));
@@ -546,33 +568,33 @@ stopAllCourseButton.addEventListener('click', () => {
   courseBatchStatus.textContent = 'กำลังหยุดหลังรายการปัจจุบัน…';
 });
 
-runAllCourseButton.addEventListener('click', async () => {
+stopAllCoursesButton.addEventListener('click', () => {
+  allCoursesAbortRequested = true;
+  batchAbortRequested = true;
+  batchCancelWait?.();
+  stopAllCoursesButton.disabled = true;
+  allCoursesBatchStatus.textContent = 'กำลังหยุดหลังรายการปัจจุบัน…';
+});
+
+async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
   const courseId = activeCourse?.course_id || activeCourse?.id;
   const recid = activeCourse?.recid;
-  if (!courseId || !recid) return;
+  const result = { completedCount: 0, skippedCount: 0, failedCount: 0 };
+  if (!courseId || !recid) return result;
 
   const renderedRows = [...document.querySelectorAll('#course-items-list .unit-item')]
     .map((row) => ({ row, button: row.actionButton }));
   const rows = renderedRows;
-  if (!rows.length) {
-    courseBatchStatus.textContent = 'ไม่มีรายการในหน้านี้';
-    courseBatchStatus.hidden = false;
-    return;
-  }
-
-  batchAbortRequested = false;
   batchRunning = true;
-  runAllCourseButton.disabled = true;
-  stopAllCourseButton.disabled = false;
-  stopAllCourseButton.hidden = false;
-  courseBatchStatus.hidden = false;
-  let failedCount = 0;
-  let executedCount = 0;
   try {
     for (let i = 0; i < rows.length; i++) {
-      if (batchAbortRequested) break;
+      if (isCancelled() || batchAbortRequested) break;
       const { row, button } = rows[i];
-      if (isRowCompleted(row, button)) continue;
+      if (isRowCompleted(row, button)) {
+        result.skippedCount++;
+        courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (เสร็จแล้ว)`;
+        continue;
+      }
       courseBatchStatus.textContent = `กำลังดำเนินการรายการที่ ${i + 1}/${rows.length}...`;
       row.scrollIntoView({ behavior: 'smooth', block: 'center' });
       try {
@@ -582,8 +604,8 @@ runAllCourseButton.addEventListener('click', async () => {
           button.textContent = 'ลองใหม่';
           button.disabled = false;
           button.classList.remove('is-complete');
-          failedCount++;
-        } else executedCount++;
+          result.failedCount++;
+        } else result.completedCount++;
       } catch (error) {
         console.error('Batch item error:', error);
         if (button) {
@@ -591,9 +613,9 @@ runAllCourseButton.addEventListener('click', async () => {
           button.disabled = false;
           button.classList.remove('is-complete');
         }
-        failedCount++;
+        result.failedCount++;
       }
-      if (!batchAbortRequested && i < rows.length - 1) {
+      if (!isCancelled() && !batchAbortRequested && i < rows.length - 1) {
         await new Promise((resolve) => {
           const timer = setTimeout(() => {
             batchCancelWait = null;
@@ -608,17 +630,133 @@ runAllCourseButton.addEventListener('click', async () => {
       }
     }
   } finally {
+    batchRunning = false;
+  }
+  return result;
+}
+
+runAllCourseButton.addEventListener('click', async () => {
+  const courseId = activeCourse?.course_id || activeCourse?.id;
+  const recid = activeCourse?.recid;
+  if (!courseId || !recid) return;
+
+  batchAbortRequested = false;
+  runAllCourseButton.disabled = true;
+  stopAllCourseButton.disabled = false;
+  stopAllCourseButton.hidden = false;
+  courseBatchStatus.hidden = false;
+  let result = { completedCount: 0, skippedCount: 0, failedCount: 0 };
+  try {
+    result = await runCurrentCourseQueue({ isCancelled: () => batchAbortRequested });
+  } finally {
     const stopped = batchAbortRequested;
     batchAbortRequested = false;
-    batchRunning = false;
     batchCancelWait = null;
     runAllCourseButton.disabled = false;
     stopAllCourseButton.disabled = false;
     stopAllCourseButton.hidden = true;
-    courseBatchStatus.textContent = stopped ? 'หยุดตามคำขอแล้ว' : `ดำเนินการตามลำดับเสร็จแล้ว · สำเร็จ ${executedCount} · ไม่สำเร็จ ${failedCount}`;
+    courseBatchStatus.textContent = stopped ? 'หยุดตามคำขอแล้ว' : `คิวรายวิชาเสร็จแล้ว · สำเร็จ ${result.completedCount} · ข้ามแล้ว ${result.skippedCount} · ไม่สำเร็จ ${result.failedCount}`;
     progressCache.delete(`${courseId}:${recid}`);
     loadCourseProgress(courseId, recid);
     loadCourseItems(courseId, recid);
+  }
+});
+
+runAllCoursesButton.addEventListener('click', async () => {
+  const cards = [...coursesContent.querySelectorAll('.course-card')];
+  if (!cards.length) {
+    allCoursesBatchStatus.textContent = 'ไม่มีรายวิชาให้ดำเนินการ';
+    allCoursesBatchStatus.hidden = false;
+    return;
+  }
+
+  allCoursesAbortRequested = false;
+  batchAbortRequested = false;
+  runAllCoursesButton.disabled = true;
+  runAllCourseButton.disabled = true;
+  stopAllCoursesButton.disabled = false;
+  stopAllCoursesButton.hidden = false;
+  stopAllCourseButton.hidden = true;
+  allCoursesBatchStatus.hidden = false;
+  document.body.append(stopAllCoursesButton, allCoursesBatchStatus);
+  stopAllCoursesButton.classList.add('global-batch-stop');
+  allCoursesBatchStatus.classList.add('global-batch-banner');
+
+  let completedCourses = 0;
+  const skippedCourses = [];
+  try {
+    for (let c = 0; c < cards.length; c++) {
+      if (allCoursesAbortRequested) break;
+      const card = cards[c];
+      const course = card.courseData;
+      const code = course?.module_code || course?.code || course?.course_code || `วิชาที่ ${c + 1}`;
+      const title = course?.subject_th || course?.name_th || course?.name || '';
+      const label = `${code}${title ? ` ${title}` : ''}`;
+      if (card.progressPromise) await card.progressPromise;
+      if (allCoursesAbortRequested) break;
+      const progressText = card.progressValue?.textContent || '';
+      const percent = Number(course?.percent);
+      const alreadyComplete = percent >= 100 || /(?:^|\D)100(?:\.0+)?%/.test(progressText);
+      if (alreadyComplete) {
+        const note = `ข้ามวิชา ${code} (เสร็จแล้ว)`;
+        skippedCourses.push(`${label} (เสร็จแล้ว)`);
+        allCoursesBatchStatus.textContent = note;
+        console.info(note);
+        continue;
+      }
+
+      allCoursesBatchStatus.textContent = `กำลังดำเนินการวิชาที่ ${c + 1}/${cards.length}: ${label}...`;
+      try {
+        await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
+        if (allCoursesAbortRequested) break;
+        const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested });
+        if (result.failedCount) {
+          skippedCourses.push(`${label} (มี ${result.failedCount} รายการไม่สำเร็จ)`);
+          allCoursesBatchStatus.textContent = `วิชา ${label}: มี ${result.failedCount} รายการไม่สำเร็จ กำลังไปวิชาถัดไป...`;
+        } else {
+          completedCourses++;
+        }
+      } catch (error) {
+        skippedCourses.push(`${label} (${error.message || 'ดำเนินการไม่สำเร็จ'})`);
+        allCoursesBatchStatus.textContent = `ข้ามวิชา ${label}: ${error.message || 'ดำเนินการไม่สำเร็จ'}`;
+        console.error('Course batch error:', error);
+      }
+
+      if (!allCoursesAbortRequested && c < cards.length - 1) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            batchCancelWait = null;
+            resolve();
+          }, 2000);
+          batchCancelWait = () => {
+            clearTimeout(timer);
+            batchCancelWait = null;
+            resolve();
+          };
+        });
+      }
+    }
+  } finally {
+    const stopped = allCoursesAbortRequested;
+    allCoursesAbortRequested = false;
+    batchAbortRequested = false;
+    batchCancelWait = null;
+    courseScreen.hidden = true;
+    coursesScreen.hidden = false;
+    history.replaceState({ view: 'courses' }, '', window.location.pathname + window.location.search);
+    coursesHeadingActions.insertBefore(stopAllCoursesButton, document.querySelector('#logout-button'));
+    coursesScreen.insertBefore(allCoursesBatchStatus, coursesContent);
+    stopAllCoursesButton.classList.remove('global-batch-stop');
+    allCoursesBatchStatus.classList.remove('global-batch-banner');
+    runAllCoursesButton.disabled = false;
+    runAllCourseButton.disabled = false;
+    stopAllCoursesButton.disabled = false;
+    stopAllCoursesButton.hidden = true;
+    await loadCourses();
+    const summary = `เสร็จสิ้น${stopped ? ' (หยุดตามคำขอ)' : ''} · ทำครบ ${completedCourses} วิชา · ข้าม ${skippedCourses.length} วิชา`;
+    allCoursesBatchStatus.textContent = skippedCourses.length
+      ? `${summary}\n${skippedCourses.join('\n')}`
+      : summary;
   }
 });
 
@@ -909,20 +1047,15 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
   }
 }
 
-function openCourse(course, push = true) {
+async function openCourse(course, push = true, { isCancelled = () => false } = {}) {
   activeCourse = course;
   const courseId = course.course_id || course.id;
   const recid = course.recid;
   const openId = course.open_id || course.openid;
   if (!recid) {
-    registerCourseForUser(course, openId).then(() => {
-      renderCourses(currentCourses);
-      openCourse(course, push);
-    }).catch((error) => {
-      console.error('Course registration error:', error);
-      window.alert(error.message || 'ลงทะเบียนไม่สำเร็จ');
-    });
-    return;
+    await registerCourseForUser(course, openId);
+    if (isCancelled()) return;
+    renderCourses(currentCourses);
   }
   const state = { view: 'course', courseId: String(courseId) };
   if (push) history.pushState(state, '', `#course/${encodeURIComponent(courseId)}`);
@@ -931,8 +1064,11 @@ function openCourse(course, push = true) {
   courseScreen.hidden = false;
   document.querySelector('#course-title').textContent = course.subject_th || course.name_th || course.name || 'เนื้อหารายวิชา';
   document.querySelector('#course-code-heading').textContent = course.module_code || course.code || '';
-  loadCourseProgress(courseId, recid);
-  loadCourseItems(courseId, recid);
+  const [, itemsLoaded] = await Promise.all([
+    loadCourseProgress(courseId, course.recid),
+    loadCourseItems(courseId, course.recid)
+  ]);
+  if (!itemsLoaded) throw new Error('โหลดเนื้อหารายวิชาไม่สำเร็จ');
 }
 
 async function postLessonCompletion(itemId, recid, lesson) {
@@ -1294,9 +1430,11 @@ async function loadCourseItems(courseId, recid) {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'โหลดเนื้อหารายวิชาไม่สำเร็จ');
     await renderCourseItems(data, courseId, course);
+    return true;
   } catch (error) {
     const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
     showItemsState(error.message || 'โหลดเนื้อหารายวิชาไม่สำเร็จ', { error: true, retry: Boolean(course), course });
+    return false;
   }
 }
 
@@ -1319,6 +1457,9 @@ if (username && token) {
   loadCourses().then(() => {
     const courseId = window.location.hash.match(/^#course\/(\d+)$/)?.[1];
     const course = currentCourses.find((item) => String(item.course_id || item.id) === courseId);
-    if (course) openCourse(course, false);
+    if (course) return openCourse(course, false);
+  }).catch((error) => {
+    console.error('Course opening error:', error);
+    window.alert(error.message || 'เปิดรายวิชาไม่สำเร็จ');
   });
 }
