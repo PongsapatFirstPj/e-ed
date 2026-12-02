@@ -14,6 +14,9 @@ const customPayloadModal = document.querySelector('#custom-payload-modal');
 const customPayloadInput = document.querySelector('#custom-payload-input');
 const customPayloadResponse = document.querySelector('#custom-payload-response');
 const customPayloadSubmit = document.querySelector('#custom-payload-submit');
+const runAllCourseButton = document.querySelector('#run-all-course-btn');
+const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
+const courseBatchStatus = document.querySelector('#course-batch-status');
 let previewReturnFocus = null;
 const AUTH_KEY = 'e-ed.auth';
 let savedAuth = null;
@@ -22,6 +25,10 @@ try {
   if (storedAuth && typeof storedAuth.username === 'string' && typeof storedAuth.token === 'string') savedAuth = storedAuth;
 } catch {}
 let currentCourses = [];
+let activeCourse = null;
+let batchAbortRequested = false;
+let batchCancelWait = null;
+let batchRunning = false;
 const progressCache = new Map();
 let username = savedAuth?.username || '';
 let token = savedAuth?.token || '';
@@ -524,6 +531,97 @@ async function loadCourseProgress(courseId, recid) {
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function isRowCompleted(row, button = row.actionButton) {
+  if (!button) return false;
+  const text = button.textContent.trim();
+  if (/ได้\s*\d+\s*คะแนน/.test(text)) return true;
+  if (/ดูคลิป|เริ่มทำ|ลองใหม่/.test(text)) return false;
+  return /เสร็จสิ้น|ดูแล้ว|สำเร็จ/.test(text);
+}
+
+stopAllCourseButton.addEventListener('click', () => {
+  batchAbortRequested = true;
+  batchCancelWait?.();
+  stopAllCourseButton.disabled = true;
+  courseBatchStatus.textContent = 'กำลังหยุดหลังรายการปัจจุบัน…';
+});
+
+runAllCourseButton.addEventListener('click', async () => {
+  const courseId = activeCourse?.course_id || activeCourse?.id;
+  const recid = activeCourse?.recid;
+  if (!courseId || !recid) return;
+
+  const renderedRows = [...document.querySelectorAll('#course-items-list .unit-item')]
+    .map((row) => ({ row, button: row.actionButton }));
+  const rows = renderedRows;
+  if (!rows.length) {
+    courseBatchStatus.textContent = 'ไม่มีรายการในหน้านี้';
+    courseBatchStatus.hidden = false;
+    return;
+  }
+
+  batchAbortRequested = false;
+  batchRunning = true;
+  runAllCourseButton.disabled = true;
+  stopAllCourseButton.disabled = false;
+  stopAllCourseButton.hidden = false;
+  courseBatchStatus.hidden = false;
+  let failedCount = 0;
+  let executedCount = 0;
+  try {
+    for (let i = 0; i < rows.length; i++) {
+      if (batchAbortRequested) break;
+      const { row, button } = rows[i];
+      if (isRowCompleted(row, button)) continue;
+      courseBatchStatus.textContent = `กำลังดำเนินการรายการที่ ${i + 1}/${rows.length}...`;
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      try {
+        if (typeof row.executeAction !== 'function') throw new Error('ไม่พบตัวดำเนินการของรายการ');
+        const completed = await row.executeAction();
+        if (!completed && button) {
+          button.textContent = 'ลองใหม่';
+          button.disabled = false;
+          button.classList.remove('is-complete');
+          failedCount++;
+        } else executedCount++;
+      } catch (error) {
+        console.error('Batch item error:', error);
+        if (button) {
+          button.textContent = 'ลองใหม่';
+          button.disabled = false;
+          button.classList.remove('is-complete');
+        }
+        failedCount++;
+      }
+      if (!batchAbortRequested && i < rows.length - 1) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            batchCancelWait = null;
+            resolve();
+          }, 1200);
+          batchCancelWait = () => {
+            clearTimeout(timer);
+            batchCancelWait = null;
+            resolve();
+          };
+        });
+      }
+    }
+  } finally {
+    const stopped = batchAbortRequested;
+    batchAbortRequested = false;
+    batchRunning = false;
+    batchCancelWait = null;
+    runAllCourseButton.disabled = false;
+    stopAllCourseButton.disabled = false;
+    stopAllCourseButton.hidden = true;
+    courseBatchStatus.textContent = stopped ? 'หยุดตามคำขอแล้ว' : `ดำเนินการตามลำดับเสร็จแล้ว · สำเร็จ ${executedCount} · ไม่สำเร็จ ${failedCount}`;
+    progressCache.delete(`${courseId}:${recid}`);
+    loadCourseProgress(courseId, recid);
+    loadCourseItems(courseId, recid);
+  }
+});
+
 async function processItemSync(btn, course, itemData, itemsPayload) {
   const courseId = Number(course.course_id || course.id);
   const itemId = Number(itemData.itemid || itemData.item_id);
@@ -566,25 +664,27 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
     });
     if (!configRes.ok) throw new Error(`โหลดการตั้งค่าซิงค์ไม่สำเร็จ (${configRes.status})`);
     const configData = await configRes.json();
+    const aiEnabled = configData.aiEnabled === true;
     const enableFallback = configData.enableFallback === true;
-
-    // Step 2: Get AI-solved answers from Gemini via the backend
-    btn.textContent = 'กำลังขอคำตอบจาก AI...';
-    const solveRes = await fetch(`/api/sync/solve/${itemId}`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
-    });
+    const quizProbeDelay = Number(configData.quizProbeDelayMs) || 700;
 
     let answerMap = {};
-    if (solveRes.ok) {
-      const solveData = await solveRes.json();
-      answerMap = solveData.answerMap || {};
-    } else {
-      const errData = await solveRes.json().catch(() => ({}));
-      throw new Error(errData.error || 'ไม่สามารถขอคำตอบจาก AI ได้');
+    if (aiEnabled) {
+      btn.textContent = 'กำลังขอคำตอบจาก AI...';
+      const solveRes = await fetch(`/api/sync/solve/${itemId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      if (solveRes.ok) {
+        const solveData = await solveRes.json();
+        answerMap = solveData.answerMap || {};
+      } else {
+        const errData = await solveRes.json().catch(() => ({}));
+        throw new Error(errData.error || 'ไม่สามารถขอคำตอบจาก AI ได้');
+      }
     }
 
     const extractScore = (obj) => {
@@ -618,10 +718,12 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
           .map(String)
       )];
       const quizid = String(entry.question_id || entry.quizid || entry.id);
+      const rawQuestionScore = Number(entry.quiz_score ?? entry.score ?? entry.points ?? entry.point ?? 1);
       const isMulti = /^(?:c|checkbox|multi|multiple)$/i.test(String(entry.quiz_type || entry.type || '')) ||
                       entry.is_multiple === true ||
                       entry.multiple === true ||
                       Number(entry.max_ans || 1) > 1 ||
+                      (Number.isFinite(rawQuestionScore) && !Number.isInteger(rawQuestionScore) && rawQuestionScore > 0) ||
                       (Array.isArray(answerMap[quizid]) && answerMap[quizid].length > 1);
       const aiAnsRaw = answerMap[quizid];
       let initialAns = [];
@@ -670,6 +772,7 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
       });
 
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `ส่งคำตอบไม่สำเร็จ (${res.status})`);
       if (!loggedFirst) {
         console.log('sendAnswer response:', data);
         loggedFirst = true;
@@ -690,14 +793,14 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
       return { val, maxVal };
     };
 
-    // Step 4: Human-like reading delay before submission (15–25 seconds)
-    const humanDelayMs = 15000 + Math.floor(Math.random() * 10000);
-    const humanDelaySeconds = Math.ceil(humanDelayMs / 1000);
-    btn.textContent = `กำลังอ่านโจทย์... (${humanDelaySeconds}s)`;
-    await delay(humanDelayMs);
+    if (aiEnabled) {
+      const humanDelayMs = 15000 + Math.floor(Math.random() * 10000);
+      const humanDelaySeconds = Math.ceil(humanDelayMs / 1000);
+      btn.textContent = `กำลังอ่านโจทย์... (${humanDelaySeconds}s)`;
+      await delay(humanDelayMs);
+    }
 
-    // Step 5: Single submission with AI-selected answers
-    btn.textContent = 'กำลังส่งคำตอบ...';
+    btn.textContent = aiEnabled ? 'กำลังส่งคำตอบจาก AI...' : 'กำลังส่งคำตอบตั้งต้น...';
     let initial = await pushState();
     let score = Number(initial.val);
     const itemScore = Number(initial.maxVal > 0 ? initial.maxVal : stateList.length);
@@ -751,7 +854,7 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
 
           node.ans = cand;
           btn.textContent = `กำลังซิงก์ (${bestScore}/${itemScore})...`;
-          await delay(2500); // 2.5s delay between attempts
+          await delay(quizProbeDelay);
 
           const next = await pushState();
           const newScore = Number(next.val);
@@ -791,18 +894,23 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
 
     const syncComplete = Number(score) >= Number(itemScore);
     btn.disabled = false;
+    btn.classList.toggle('is-complete', syncComplete);
     btn.textContent = syncComplete
       ? `ได้ ${formatMetric(score)} คะแนน · เริ่มทำ`
       : `ได้ ${formatMetric(score)}/${formatMetric(itemScore)} คะแนน · ลองใหม่`;
     progressCache.delete(`${courseId}:${recid}`);
+    return syncComplete;
   } catch (err) {
     console.error('Sync error:', err);
     btn.textContent = 'ลองใหม่';
     btn.disabled = false;
+    btn.classList.remove('is-complete');
+    return false;
   }
 }
 
 function openCourse(course, push = true) {
+  activeCourse = course;
   const courseId = course.course_id || course.id;
   const recid = course.recid;
   const openId = course.open_id || course.openid;
@@ -842,6 +950,7 @@ async function postLessonCompletion(itemId, recid, lesson) {
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
+  if (data?.success === false) throw new Error(data.message || 'e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
 }
 
 async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText) {
@@ -856,19 +965,22 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
         ? `กำลังดำเนินการ (${i + 1}/${lessons.length})...`
         : pendingText;
       await postLessonCompletion(itemId, recid, lessons[i]);
-      if (i < lessons.length - 1) {
-        btn.textContent = `กำลังดำเนินการ (${i + 1}/${lessons.length}) - รอ 3.5s...`;
-        await delay(3500);
-      }
+      if (i < lessons.length - 1) await delay(1000);
     }
-    btn.textContent = successText;
+    btn.textContent = 'เสร็จสิ้น';
+    btn.classList.add('is-complete');
     progressCache.delete(`${courseId}:${recid}`);
-    loadCourseProgress(courseId, recid);
-    loadCourseItems(courseId, recid);
+    if (!batchRunning) {
+      loadCourseProgress(courseId, recid);
+      loadCourseItems(courseId, recid);
+    }
+    return true;
   } catch (error) {
     console.error('Lesson completion error:', error);
     btn.textContent = 'ลองใหม่';
     btn.disabled = false;
+    btn.classList.remove('is-complete');
+    return false;
   }
 }
 
@@ -884,7 +996,7 @@ async function inspectHeartbeatPayload(button, course, itemData, lessons) {
   previewModal.setAttribute('aria-hidden', 'false');
   document.querySelector('#preview-modal-close').focus();
 
-  const lessonList = Array.isArray(lessons) && lessons.length ? lessons : [{ lessonid: itemId, duration: 0 }];
+  const lessonList = Array.isArray(lessons) ? lessons : [];
   const payloads = lessonList.map((lesson) => {
     const duration = Number(lesson.duration || 0);
     return {
@@ -906,7 +1018,7 @@ async function inspectHeartbeatPayload(button, course, itemData, lessons) {
   });
 
   previewModalEndpoint.value = 'https://e-ed.e-tech.ac.th/heartbeat';
-  previewModalContent.textContent = JSON.stringify(payloads.length > 1 ? payloads : payloads[0], null, 4);
+  previewModalContent.textContent = JSON.stringify(payloads.length > 1 ? payloads : payloads[0] ?? [], null, 4);
 }
 
 function itemEntries(data) {
@@ -914,6 +1026,31 @@ function itemEntries(data) {
   if (Array.isArray(data?.items)) return data.items;
   if (Array.isArray(data?.data)) return data.data;
   return [];
+}
+
+function lessonEntries(data) {
+  if (Array.isArray(data)) return data;
+  for (const key of ['lessons', 'lesson', 'data', 'items', 'result']) {
+    const value = data?.[key];
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === 'object') {
+      const lessons = lessonEntries(value);
+      if (lessons) return lessons;
+    }
+  }
+  return null;
+}
+
+async function fetchItemLessons(itemId, recid) {
+  const query = new URLSearchParams({ recid });
+  const response = await fetch(`/api/item/${encodeURIComponent(itemId)}/lessons?${query}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `โหลดรายการบทเรียนไม่สำเร็จ (${response.status})`);
+  const lessons = lessonEntries(data);
+  if (!lessons) throw new Error('รูปแบบรายการบทเรียนไม่ถูกต้อง');
+  return lessons;
 }
 
 async function renderCourseItems(data, courseId, course) {
@@ -935,24 +1072,16 @@ async function renderCourseItems(data, courseId, course) {
         const itemId = item.itemid || item.item_id;
         const quizType = String(item.item_type || '').toUpperCase() === 'Q';
         if (!quizType && itemId && courseId) {
-          fetchTasks.push(() =>
-            fetch(`/api/item/${encodeURIComponent(itemId)}/lessons?${new URLSearchParams({ recid })}`, {
-              headers: { Authorization: `Bearer ${token}` }
-            })
-              .then(async (res) => {
-                if (!res.ok) throw new Error(`โหลดรายการบทเรียนไม่สำเร็จ (${res.status})`);
-                const lessons = await res.json();
-                lessonCache.set(String(itemId), Array.isArray(lessons) ? lessons : Array.isArray(lessons?.lessons) ? lessons.lessons : null);
-              })
-              .catch(() => lessonCache.set(String(itemId), null))
-          );
+          fetchTasks.push(() => fetchItemLessons(itemId, recid)
+            .then((lessons) => lessonCache.set(String(itemId), lessons))
+            .catch(() => lessonCache.set(String(itemId), null)));
         }
       }
     });
   });
   for (let i = 0; i < fetchTasks.length; i += 3) {
     await Promise.all(fetchTasks.slice(i, i + 3).map((fetchTask) => fetchTask()));
-    if (i + 3 < fetchTasks.length) await delay(200);
+    if (i + 3 < fetchTasks.length) await delay(50);
   }
 
   const isVideoLink = (link) => {
@@ -964,6 +1093,7 @@ async function renderCourseItems(data, courseId, course) {
 
   const list = document.createElement('div');
   list.className = 'unit-list';
+  list.id = 'course-items-list';
   for (const [unitIndex, unit] of units.entries()) {
     const card = document.createElement('article');
     card.className = 'unit-card';
@@ -988,10 +1118,13 @@ async function renderCourseItems(data, courseId, course) {
       title.textContent = typeof item === 'string' ? item : item.title || item.name || 'ไม่ตั้งชื่อ';
       row.append(icon, title);
       const itemData = item && typeof item === 'object' ? item : {};
+      row.itemData = itemData;
       const itemId = itemData.itemid || itemData.item_id;
       const quizType = String(itemData.item_type || '').toUpperCase() === 'Q';
+      row.isQuiz = quizType;
       const unavailable = itemData.can_view === 'N' || itemData.can_view === false;
       const canOpen = itemId && courseId && !unavailable;
+      row.canOpen = Boolean(canOpen);
       const action = document.createElement(canOpen ? 'a' : 'button');
       action.className = 'unit-item-action';
       action.textContent = unavailable ? 'ล็อก' : canOpen ? 'เปิด' : 'ไม่พร้อม';
@@ -1010,18 +1143,26 @@ async function renderCourseItems(data, courseId, course) {
       if (quizType) {
         if (itemId && courseContext) {
           const alreadySynced = itemData.view_success === 'Y' || itemData.view_success === true;
+          const score = Number(itemData.stu_score);
+          const itemScore = Number(itemData.item_score);
+          const hasFullScore = alreadySynced && itemScore > 0 && Number.isFinite(score) && score >= itemScore;
           const syncBtn = document.createElement('button');
           syncBtn.type = 'button';
           syncBtn.className = 'unit-item-action unit-item-sync';
-          syncBtn.textContent = alreadySynced
-            ? `ได้ ${formatMetric(itemData.stu_score)} คะแนน · เริ่มทำ`
-            : 'เริ่มทำ';
+          syncBtn.textContent = hasFullScore
+            ? `ได้ ${formatMetric(score)} คะแนน · เริ่มทำ`
+            : alreadySynced && itemScore > 0
+              ? `ได้ ${formatMetric(score)}/${formatMetric(itemScore)} คะแนน · ลองใหม่`
+              : 'เริ่มทำ';
           syncBtn.setAttribute('aria-label', alreadySynced
             ? `ได้ ${formatMetric(itemData.stu_score)} คะแนน เริ่มทำอีกครั้ง: ${title.textContent}`
             : `เริ่มทำรายการ: ${title.textContent}`);
+          syncBtn.runItemAction = () => processItemSync(syncBtn, courseContext, itemData, data);
+          row.actionButton = syncBtn;
+          row.executeAction = () => syncBtn.runItemAction();
           syncBtn.addEventListener('click', (event) => {
             event.preventDefault();
-            processItemSync(syncBtn, courseContext, itemData, data);
+            return row.executeAction();
           });
           const inspectBtn = document.createElement('button');
           inspectBtn.type = 'button';
@@ -1034,49 +1175,77 @@ async function renderCourseItems(data, courseId, course) {
       } else {
         if (!courseContext || !itemId) continue;
         const lessons = lessonCache.get(String(itemId));
-        if (!Array.isArray(lessons)) {
-          const unavailableBtn = document.createElement('button');
-          unavailableBtn.type = 'button';
-          unavailableBtn.className = 'unit-item-action unit-item-sync';
-          unavailableBtn.disabled = true;
-          unavailableBtn.textContent = 'โหลดรายการไม่สำเร็จ';
-          row.append(unavailableBtn);
-          itemList.append(row);
-          continue;
-        }
-
         const inspectBtn = document.createElement('button');
         inspectBtn.type = 'button';
         inspectBtn.className = 'unit-item-action unit-item-inspect';
         inspectBtn.textContent = 'ดู Body';
         inspectBtn.setAttribute('aria-label', `ดู API payload: ${title.textContent}`);
-        inspectBtn.addEventListener('click', () => inspectHeartbeatPayload(inspectBtn, courseContext, itemData, lessons));
+        inspectBtn.addEventListener('click', () => inspectHeartbeatPayload(inspectBtn, courseContext, itemData, row.lessons || []));
 
         const actionBtn = document.createElement('button');
         actionBtn.type = 'button';
-        actionBtn.className = `unit-item-action ${lessons.some((lesson) => isVideoLink(lesson.lesson_link)) ? 'unit-item-video' : 'unit-item-sync'}`;
-        actionBtn.disabled = !canOpen;
-        if (lessons.length > 1) {
-          const videoCount = lessons.filter((lesson) => isVideoLink(lesson.lesson_link)).length;
-          actionBtn.textContent = videoCount === lessons.length
-            ? `ดูทั้งหมด (${lessons.length} คลิป)`
-            : videoCount ? `ดูคลิป (${lessons.length})` : `เริ่มทำ (${lessons.length} รายการ)`;
+        row.actionButton = actionBtn;
+        row.lessons = Array.isArray(lessons) ? lessons : null;
+        row.loadLessons = () => fetchItemLessons(itemId, recid);
+        row.initializeLessons = (loadedLessons) => {
+          if (!Array.isArray(loadedLessons) || !loadedLessons.length) throw new Error('ไม่พบรายการบทเรียน');
+          row.lessons = loadedLessons;
+          actionBtn.disabled = !canOpen;
+          actionBtn.className = `unit-item-action ${loadedLessons.some((lesson) => isVideoLink(lesson.lesson_link)) ? 'unit-item-video' : 'unit-item-sync'}`;
+          const lessonCount = Number(itemData.count_lesson);
+          const completedLessons = Number(itemData.complete_lesson);
+          const lessonMetadataComplete = itemData.item_complete === 'Y' && lessonCount > 0 && completedLessons >= lessonCount;
+          if (loadedLessons.length > 1) {
+            const videoCount = loadedLessons.filter((lesson) => isVideoLink(lesson.lesson_link)).length;
+            actionBtn.textContent = videoCount === loadedLessons.length
+              ? `ดูทั้งหมด (${loadedLessons.length} คลิป)`
+              : videoCount ? `ดูคลิป (${loadedLessons.length})` : `เริ่มทำ (${loadedLessons.length} รายการ)`;
+            actionBtn.runItemAction = () => processLessonSequence(actionBtn, courseContext, itemData, loadedLessons, '', 'ทำครบแล้ว');
+          } else {
+            const lesson = loadedLessons[0];
+            const isVideo = isVideoLink(lesson.lesson_link);
+            actionBtn.textContent = isVideo ? 'ดูคลิป' : 'เริ่มทำ';
+            actionBtn.runItemAction = () => processLessonSequence(
+              actionBtn,
+              courseContext,
+              itemData,
+              [lesson],
+              isVideo ? 'กำลังอัปเดตความคืบหน้า...' : 'กำลังเริ่มทำ...',
+              isVideo ? 'ดูคลิปแล้ว' : 'เรียนจบแล้ว'
+            );
+          }
+          if (lessonMetadataComplete) {
+            actionBtn.textContent = 'เสร็จสิ้น';
+            actionBtn.classList.add('is-complete');
+          } else {
+            actionBtn.classList.remove('is-complete');
+          }
           actionBtn.setAttribute('aria-label', `${actionBtn.textContent}: ${title.textContent}`);
-          actionBtn.addEventListener('click', () => processLessonSequence(actionBtn, courseContext, itemData, lessons, '', 'ทำครบแล้ว'));
+        };
+        row.executeAction = async () => {
+          if (!Array.isArray(row.lessons) || !row.lessons.length) {
+            row.initializeLessons(await row.loadLessons());
+          }
+          if (typeof actionBtn.runItemAction !== 'function') throw new Error('ไม่พบตัวดำเนินการของบทเรียน');
+          return actionBtn.runItemAction();
+        };
+        if (Array.isArray(row.lessons) && row.lessons.length) {
+          row.initializeLessons(row.lessons);
         } else {
-          const lesson = lessons[0] || { lessonid: itemId, duration: 0 };
-          const isVideo = lessons.length === 1 && isVideoLink(lesson.lesson_link);
-          actionBtn.textContent = isVideo ? 'ดูคลิป' : 'เริ่มทำ';
-          actionBtn.setAttribute('aria-label', `${actionBtn.textContent}: ${title.textContent}`);
-          actionBtn.addEventListener('click', () => processLessonSequence(
-            actionBtn,
-            courseContext,
-            itemData,
-            [lesson],
-            isVideo ? 'กำลังอัปเดตความคืบหน้า...' : 'กำลังเริ่มทำ...',
-            isVideo ? 'ดูคลิปแล้ว' : 'เรียนจบแล้ว'
-          ));
+          actionBtn.className = 'unit-item-action unit-item-sync';
+          actionBtn.disabled = !canOpen;
+          actionBtn.textContent = !canOpen ? 'ไม่พร้อม' : Array.isArray(row.lessons) ? 'ไม่พบบทเรียน' : 'โหลดรายการไม่สำเร็จ';
         }
+        actionBtn.addEventListener('click', async () => {
+          try {
+            await row.executeAction();
+          } catch (error) {
+            console.error('Lesson load error:', error);
+            actionBtn.disabled = false;
+            actionBtn.textContent = 'ลองใหม่';
+            actionBtn.classList.remove('is-complete');
+          }
+        });
         row.append(actionBtn, inspectBtn);
       }
       itemList.append(row);

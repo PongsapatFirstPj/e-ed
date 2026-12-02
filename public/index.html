@@ -48,6 +48,8 @@
         <div class="course-page-heading">
           <button id="course-back" class="button button-quiet" type="button"><span aria-hidden="true">←</span> กลับไปรายวิชา</button>
           <div class="course-page-actions">
+            <button id="run-all-course-btn" class="button button-quiet" type="button">รันตามลำดับทั้งหน้า</button>
+            <button id="stop-all-course-btn" class="button button-quiet" type="button" hidden>หยุด</button>
             <button id="custom-payload-open" class="button button-quiet" type="button">ส่ง JSON</button>
             <button id="course-logout-button" class="button button-quiet" type="button">ออกจากระบบ</button>
           </div>
@@ -59,6 +61,7 @@
           <h2 id="progress-title">ความก้าวหน้าในการเรียน</h2>
           <div id="course-progress-stats" class="progress-stats" aria-live="polite"></div>
         </section>
+        <div id="course-batch-status" class="course-batch-status" role="status" aria-live="polite" hidden></div>
         <div id="course-items-content" class="course-items-content" aria-live="polite"></div>
       </section>
     </main>

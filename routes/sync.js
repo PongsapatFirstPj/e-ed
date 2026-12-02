@@ -8,7 +8,11 @@ function tokenFromRequest(req) {
 }
 
 router.get('/sync/config', async (_req, res) => {
-  return res.status(200).json({ enableFallback: edClient.ENABLE_FALLBACK === true });
+  return res.status(200).json({
+    aiEnabled: edClient.ENABLE_AI_SOLVER === true,
+    enableFallback: edClient.ENABLE_FALLBACK === true,
+    quizProbeDelayMs: edClient.QUIZ_PROBE_DELAY_MS
+  });
 });
 
 router.get('/sync/quiz/:itemId', async (req, res) => {

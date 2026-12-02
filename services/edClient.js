@@ -8,7 +8,9 @@ const TERM = 2;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
-const ENABLE_FALLBACK = String(process.env.ENABLE_FALLBACK || '').trim() === 'true';
+const ENABLE_AI_SOLVER = String(process.env.ENABLE_AI_SOLVER || 'false').trim().toLowerCase() === 'true';
+const ENABLE_FALLBACK = String(process.env.ENABLE_FALLBACK ?? 'true').trim().toLowerCase() === 'true';
+const QUIZ_PROBE_DELAY_MS = Math.max(0, Number(process.env.QUIZ_PROBE_DELAY_MS) || 700);
 
 class UpstreamError extends Error {
   constructor(status, message) {
@@ -18,12 +20,19 @@ class UpstreamError extends Error {
   }
 }
 
-async function request(url, options = {}) {
+async function request(url, options = {}, { max429Retries = 0 } = {}) {
   try {
-    const response = await fetch(url, {
-      ...options,
-      headers: { 'User-Agent': USER_AGENT, ...options.headers }
-    });
+    let response;
+    for (let retry = 0; ; retry++) {
+      response = await fetch(url, {
+        ...options,
+        headers: { 'User-Agent': USER_AGENT, ...options.headers }
+      });
+      if (response.status !== 429 || retry >= max429Retries) break;
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      const seconds = Number.isFinite(retryAfter) && retryAfter >= 0 ? Math.min(retryAfter, 15) : 5;
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    }
     const raw = await response.text();
     let body;
     try {
@@ -255,7 +264,7 @@ async function postHeartbeat(payload, token) {
 async function completeLesson(lessonId, itemId, recid, duration, token) {
   const videoDuration = Number(duration) || 0;
   return postHeartbeat({
-    itemid: Number(itemId),
+    itemid: String(itemId),
     lessonid: Number(lessonId),
     recid: Number(recid),
     success: true,
@@ -315,7 +324,7 @@ async function sendQuizAnswer(itemId, payload, token) {
       Accept: 'application/json'
     },
     body: JSON.stringify(payload)
-  });
+  }, { max429Retries: 2 });
 }
 
 async function callGemini(parts, itemId) {
@@ -480,6 +489,7 @@ async function solveQuizWithGemini(questions, itemId) {
 }
 
 async function getQuizWithAnswers(itemId, token) {
+  if (!ENABLE_AI_SOLVER) throw new UpstreamError(403, 'AI quiz solver is disabled');
   const quizData = await getQuiz(itemId, token);
   const questions = extractQuizQuestions(quizData);
   const answers = await solveQuizWithGemini(questions, itemId);
@@ -497,4 +507,4 @@ async function getQuizWithAnswers(itemId, token) {
   return { answerMap, questions };
 }
 
-module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, GEMINI_MODEL, ENABLE_FALLBACK };
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };

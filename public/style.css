@@ -131,7 +131,8 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
 .progress-track { height: 8px; overflow: hidden; background: #e8edf4; border-radius: 999px; }
 .progress-bar { display: block; width: 0; height: 100%; background: #087df0; border-radius: inherit; transition: width .25s ease; }
 .course-page-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 26px; }
-.course-page-actions { display: flex; align-items: center; gap: 10px; }
+.course-page-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.course-batch-status { margin: -16px 3px 18px; padding: 11px 14px; color: #176cae; background: #eff7ff; border: 1px solid #c8def2; border-radius: 9px; font-size: 14px; }
 .course-screen > .eyebrow { margin-bottom: 10px; }
 .course-screen > h1 { margin-bottom: 4px; font-size: clamp(30px, 3.5vw, 42px); }
 .course-code-heading { margin-bottom: 24px; color: var(--muted); font-size: 14px; }
