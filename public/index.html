@@ -12,7 +12,10 @@
   <body>
     <header class="topbar">
       <a class="brand" href="/" aria-label="e-ed หน้าหลัก"><span class="brand-mark" aria-hidden="true">e</span><span>e-ed<span class="brand-period">.</span></span></a>
-      <span class="topbar-note">พื้นที่การเรียนรู้ของคุณ</span>
+      <div class="topbar-actions">
+        <span class="topbar-note">พื้นที่การเรียนรู้ของคุณ</span>
+        <button id="manage-accounts-open" class="button button-quiet" type="button">จัดการหลายบัญชี (Dashboard)</button>
+      </div>
     </header>
 
     <main>
@@ -31,7 +34,7 @@
           <input id="password" name="password" type="password" autocomplete="current-password" required>
           <p id="login-message" class="message" role="alert" aria-live="polite" hidden></p>
           <button id="login-button" class="button button-primary" type="submit"><span>เข้าสู่ระบบ</span><span aria-hidden="true">→</span></button>
-          <p class="secure-note"><span aria-hidden="true">●</span> ข้อมูลบัญชีจะอยู่ในหน้านี้เท่านั้น</p>
+          <p class="secure-note"><span aria-hidden="true">●</span> บัญชีที่บันทึกใน Dashboard จะเข้ารหัสก่อนจัดเก็บ</p>
         </form>
       </section>
 
@@ -70,6 +73,41 @@
         <div id="course-items-content" class="course-items-content" aria-live="polite"></div>
       </section>
     </main>
+    <div id="accounts-modal" class="modal-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="accounts-modal-title">
+      <div class="modal-card accounts-modal-card">
+        <div class="modal-header">
+          <h2 id="accounts-modal-title">จัดการหลายบัญชี</h2>
+          <button id="accounts-modal-close" class="modal-close-button" type="button" aria-label="ปิด">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="accounts-forms">
+            <form id="account-single-form" class="accounts-form">
+              <h3>เพิ่มบัญชี</h3>
+              <label for="account-label">ชื่อเรียก/หมายเหตุ</label>
+              <input id="account-label" name="label" maxlength="100" autocomplete="off">
+              <label for="account-username">รหัสผู้ใช้</label>
+              <input id="account-username" name="username" maxlength="128" autocomplete="off" required>
+              <label for="account-password">รหัสผ่าน</label>
+              <input id="account-password" name="password" type="password" maxlength="512" autocomplete="new-password" required>
+              <button class="button button-primary" type="submit">เพิ่มบัญชี</button>
+            </form>
+            <form id="account-bulk-form" class="accounts-form">
+              <h3>เพิ่มหลายรหัสพร้อมกัน</h3>
+              <p class="accounts-help">หนึ่งบัญชีต่อบรรทัด: username:password, username password หรือ username|password|label</p>
+              <label for="accounts-bulk-input">วางรายการบัญชี</label>
+              <textarea id="accounts-bulk-input" rows="9" spellcheck="false" autocomplete="off"></textarea>
+              <button class="button button-quiet" type="submit">บันทึกทั้งหมด</button>
+            </form>
+          </div>
+          <p id="accounts-message" class="message" role="status" aria-live="polite" hidden></p>
+          <h3 class="saved-accounts-title">บัญชีที่บันทึกไว้</h3>
+          <div id="saved-accounts-list" class="saved-accounts-list" aria-live="polite"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="accounts-modal-close-btn" class="button button-quiet" type="button">ปิด</button>
+        </div>
+      </div>
+    </div>
     <div id="custom-payload-modal" class="modal-overlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="custom-payload-title">
       <div class="modal-card">
         <div class="modal-header">

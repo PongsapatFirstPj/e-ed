@@ -4,6 +4,7 @@ const express = require('express');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const authRoutes = require('./routes/auth');
+const accountsRoutes = require('./routes/accounts');
 const courseRoutes = require('./routes/courses');
 const syncRoutes = require('./routes/sync');
 const edClient = require('./services/edClient');
@@ -40,6 +41,7 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 app.use('/api', authRoutes);
+app.use('/api', accountsRoutes);
 app.use('/api', courseRoutes);
 app.use('/api', syncRoutes);
 app.use(express.static(path.join(__dirname, 'public')));

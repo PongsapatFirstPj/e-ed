@@ -35,6 +35,7 @@ button, input { font: inherit; }
 .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; color: var(--surface); background: var(--green); border-radius: 50%; font-family: var(--serif); font-style: italic; font-size: 20px; }
 .brand-period { color: var(--gold); }
 .topbar-note { color: var(--muted); font-size: 13px; }
+.topbar-actions { display: flex; align-items: center; gap: 14px; }
 main { min-height: calc(100vh - 132px); }
 .screen { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: clamp(56px, 9vh, 104px) 0; }
 .login-screen { display: grid; grid-template-columns: 1fr minmax(340px, 440px); gap: clamp(48px, 9vw, 132px); align-items: center; }
@@ -96,8 +97,13 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
   .courses-heading { align-items: flex-start; }
   .courses-heading .button { min-height: 42px; padding: 0 12px; font-size: 12px; }
   .courses-heading-actions { justify-content: flex-start; }
+  .topbar { padding: 0 16px; }
+  .topbar-actions { gap: 8px; }
+  .topbar-note { display: none; }
+  .topbar-actions .button { min-height: 40px; padding: 0 10px; font-size: 11px; }
   .all-courses-batch-status.global-batch-banner { top: 72px; left: 16px; right: 128px; padding: 10px 12px; font-size: 12px; }
   .global-batch-stop { top: 78px; right: 16px; min-height: 40px; padding: 0 12px; font-size: 12px; }
+  .accounts-forms, .saved-accounts-list { grid-template-columns: 1fr; }
 }
 @media (max-width: 420px) {
   .topbar-note { font-size: 11px; }
@@ -183,6 +189,7 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
 .unit-item-empty { color: #718198; }
 .modal-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: #14203399; }
 .modal-card { width: min(900px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px #14203340; }
+.accounts-modal-card { width: min(1040px, 100%); }
 .modal-header, .modal-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; }
 .modal-header { border-bottom: 1px solid var(--line); }
 .modal-header h2 { margin: 0; font-size: 18px; }
@@ -198,6 +205,24 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
 .inspector-token { display: block; resize: vertical; overflow-wrap: anywhere; }
 .modal-body pre { min-height: 180px; margin: 0; padding: 16px; overflow: auto; color: var(--ink); background: #f5f7fa; border: 1px solid var(--line); border-radius: 8px; font: 12px/1.6 Consolas, 'Courier New', monospace; white-space: pre; }
 .modal-footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+.accounts-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.accounts-form { min-width: 0; padding: 18px; background: #f7f9fc; border: 1px solid var(--line); border-radius: 12px; }
+.accounts-form h3, .saved-accounts-title { margin: 0 0 12px; font-size: 16px; }
+.accounts-form label { margin: 12px 0 6px; }
+.accounts-form input, .accounts-form textarea { width: 100%; padding: 10px 12px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.accounts-form textarea { resize: vertical; font: 13px/1.5 Consolas, 'Courier New', monospace; }
+.accounts-form .button { margin-top: 14px; }
+.accounts-form .button-primary { width: auto; }
+.accounts-help { margin: 0 0 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.saved-accounts-title { margin-top: 22px; }
+.saved-accounts-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.saved-account-card { min-width: 0; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.saved-account-heading, .saved-account-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.saved-account-heading strong { overflow-wrap: anywhere; }
+.saved-account-meta { margin: 7px 0 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.saved-account-badge { padding: 4px 8px; color: var(--green); background: var(--sage); border-radius: 999px; font-size: 11px; white-space: nowrap; }
+.saved-account-actions .button { min-height: 38px; padding: 0 12px; font-size: 12px; }
+.saved-account-error { margin: 8px 0 0; color: var(--danger); font-size: 12px; }
 @media (max-width: 1050px) {
   .course-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 }

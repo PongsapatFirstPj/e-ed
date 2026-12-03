@@ -21,6 +21,11 @@ const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
 const stopAllCoursesButton = document.querySelector('#stop-all-courses-btn');
 const allCoursesBatchStatus = document.querySelector('#all-courses-batch-status');
 const coursesHeadingActions = document.querySelector('.courses-heading-actions');
+const accountsModal = document.querySelector('#accounts-modal');
+const accountsList = document.querySelector('#saved-accounts-list');
+const accountsMessage = document.querySelector('#accounts-message');
+const accountSingleForm = document.querySelector('#account-single-form');
+const accountBulkForm = document.querySelector('#account-bulk-form');
 let previewReturnFocus = null;
 const AUTH_KEY = 'e-ed.auth';
 let savedAuth = null;
@@ -67,6 +72,26 @@ document.querySelector('#custom-payload-open').addEventListener('click', () => {
   customPayloadModal.hidden = false;
   customPayloadModal.setAttribute('aria-hidden', 'false');
   customPayloadInput.focus();
+});
+document.querySelector('#manage-accounts-open').addEventListener('click', async () => {
+  accountsMessage.hidden = true;
+  accountsModal.hidden = false;
+  accountsModal.setAttribute('aria-hidden', 'false');
+  document.querySelector('#accounts-modal-close').focus();
+  await loadAccounts();
+});
+function closeAccountsModal() {
+  accountsModal.hidden = true;
+  accountsModal.setAttribute('aria-hidden', 'true');
+  document.querySelector('#manage-accounts-open').focus();
+}
+document.querySelector('#accounts-modal-close').addEventListener('click', closeAccountsModal);
+document.querySelector('#accounts-modal-close-btn').addEventListener('click', closeAccountsModal);
+accountsModal.addEventListener('click', (event) => {
+  if (event.target === accountsModal) closeAccountsModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !accountsModal.hidden) closeAccountsModal();
 });
 document.querySelector('#custom-payload-close').addEventListener('click', closeCustomPayloadModal);
 document.querySelector('#custom-payload-close-btn').addEventListener('click', closeCustomPayloadModal);
@@ -178,6 +203,147 @@ async function inspectQuizPayload(button, course, itemData) {
   }
 }
 
+async function activateSession(result) {
+  if (!result?.username || !result?.token) throw new Error('รูปแบบข้อมูลเข้าสู่ระบบไม่ถูกต้อง');
+  username = result.username;
+  token = result.token;
+  currentCourses = [];
+  activeCourse = null;
+  progressCache.clear();
+  try { sessionStorage.setItem(AUTH_KEY, JSON.stringify({ username, token })); } catch {}
+  loginScreen.hidden = true;
+  courseScreen.hidden = true;
+  coursesScreen.hidden = false;
+  history.replaceState({ view: 'courses' }, '', '#courses');
+  await loadCourses();
+}
+
+async function loadAccounts() {
+  accountsList.textContent = 'กำลังโหลดบัญชี…';
+  try {
+    const query = new URLSearchParams({ activeUsername: username });
+    const response = await fetch(`/api/accounts?${query}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'โหลดบัญชีไม่สำเร็จ');
+    renderSavedAccounts(data.accounts || []);
+  } catch (error) {
+    accountsList.textContent = '';
+    accountsMessage.textContent = error.message || 'โหลดบัญชีไม่สำเร็จ';
+    accountsMessage.hidden = false;
+  }
+}
+
+function renderSavedAccounts(accounts) {
+  accountsList.replaceChildren();
+  if (!accounts.length) {
+    accountsList.textContent = 'ยังไม่มีบัญชีที่บันทึกไว้';
+    return;
+  }
+  for (const account of accounts) {
+    const card = document.createElement('article');
+    card.className = 'saved-account-card';
+    card.dataset.accountId = account.id;
+    const heading = document.createElement('div');
+    heading.className = 'saved-account-heading';
+    const label = document.createElement('strong');
+    label.textContent = account.label || account.username;
+    heading.append(label);
+    if (account.active) {
+      const badge = document.createElement('span');
+      badge.className = 'saved-account-badge';
+      badge.textContent = 'กำลังใช้งานอยู่';
+      heading.append(badge);
+    }
+    const metadata = document.createElement('p');
+    metadata.className = 'saved-account-meta';
+    const lastActive = account.lastActiveAt ? new Date(account.lastActiveAt).toLocaleString('th-TH') : 'ยังไม่เคยเข้าใช้';
+    metadata.textContent = `ผู้ใช้: ${account.username} · รหัสผ่าน: ${account.maskedPassword || '••••••'} · ใช้ล่าสุด: ${lastActive}`;
+    const actions = document.createElement('div');
+    actions.className = 'saved-account-actions';
+    const login = document.createElement('button');
+    login.type = 'button';
+    login.className = 'button button-primary';
+    login.dataset.accountAction = 'login';
+    login.textContent = 'เข้าใช้งานทันที';
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'button button-quiet';
+    remove.dataset.accountAction = 'delete';
+    remove.textContent = 'ลบ';
+    const error = document.createElement('p');
+    error.className = 'saved-account-error';
+    error.hidden = true;
+    actions.append(login, remove);
+    card.append(heading, metadata, actions, error);
+    accountsList.append(card);
+  }
+}
+
+async function saveAccounts(payload, form) {
+  accountsMessage.hidden = true;
+  try {
+    const response = await fetch('/api/accounts/bulk', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, activeUsername: username })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'บันทึกบัญชีไม่สำเร็จ');
+    form.reset();
+    await loadAccounts();
+    accountsMessage.textContent = `บันทึกแล้ว ${data.added} บัญชี · อัปเดต ${data.updated} บัญชี`;
+    accountsMessage.hidden = false;
+  } catch (error) {
+    accountsMessage.textContent = error.message || 'บันทึกบัญชีไม่สำเร็จ';
+    accountsMessage.hidden = false;
+  }
+}
+
+accountSingleForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  saveAccounts({
+    label: accountSingleForm.elements.label.value,
+    username: accountSingleForm.elements.username.value,
+    password: accountSingleForm.elements.password.value
+  }, accountSingleForm);
+});
+accountBulkForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  saveAccounts({ bulkText: document.querySelector('#accounts-bulk-input').value }, accountBulkForm);
+});
+
+accountsList.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-account-action]');
+  if (!button) return;
+  const card = button.closest('.saved-account-card');
+  const error = card.querySelector('.saved-account-error');
+  error.hidden = true;
+  button.disabled = true;
+  try {
+    if (button.dataset.accountAction === 'delete') {
+      const response = await fetch(`/api/accounts/${encodeURIComponent(card.dataset.accountId)}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'ลบบัญชีไม่สำเร็จ');
+      }
+      await loadAccounts();
+      return;
+    }
+    button.textContent = 'กำลังเข้าสู่ระบบ…';
+    const response = await fetch(`/api/accounts/${encodeURIComponent(card.dataset.accountId)}/login`, { method: 'POST' });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'เข้าสู่ระบบไม่สำเร็จ');
+    closeAccountsModal();
+    await activateSession(result);
+  } catch (requestError) {
+    error.textContent = requestError.message || 'ดำเนินการไม่สำเร็จ';
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+    if (button.dataset.accountAction === 'login') button.textContent = 'เข้าใช้งานทันที';
+  }
+});
+
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   loginMessage.hidden = true;
@@ -195,14 +361,8 @@ loginForm.addEventListener('submit', async (event) => {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้ง');
-    username = result.username;
-    token = result.token;
-    try { sessionStorage.setItem(AUTH_KEY, JSON.stringify({ username, token })); } catch {}
+    await activateSession(result);
     loginForm.elements.password.value = '';
-    loginScreen.hidden = true;
-    coursesScreen.hidden = false;
-    history.replaceState({ view: 'courses' }, '', '#courses');
-    loadCourses();
   } catch (error) {
     loginMessage.textContent = error.message || 'เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง';
     loginMessage.hidden = false;
