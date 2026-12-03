@@ -26,9 +26,9 @@ function buildRecordTemplate({ recid, itemid, openid, courseid, ans } = {}) {
     ? (/^\d{4}$/.test(fallbackCourse) ? Number(fallbackCourse) : fallbackCourse)
     : courseid;
   return {
-    recid: String(recid ?? ''),
+    recid: '',
     itemid,
-    openid: String(openid ?? ''),
+    openid: '',
     courseid: resolvedCourse,
     ans: (Array.isArray(ans) ? ans : []).map((entry) => ({
       quizid: String(entry?.quizid ?? ''),
