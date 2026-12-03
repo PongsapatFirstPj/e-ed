@@ -1,0 +1,386 @@
+{
+  "852289": {
+    "recid": "2354513",
+    "itemid": "852289",
+    "openid": "57186921000",
+    "courseid": 5718,
+    "ans": [
+      {
+        "quizid": "179971",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179935",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "180017",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179919",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "180001",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "180016",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "180014",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179942",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179913",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179963",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179899",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179966",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179961",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179997",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179980",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "180003",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179918",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179973",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179949",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179977",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "180008",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179923",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179994",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180009",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179981",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179940",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179911",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179959",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179956",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "180011",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179944",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179933",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179925",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179996",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179984",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179946",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179948",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179964",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179937",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179991",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179941",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179987",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180000",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179909",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179947",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "180018",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179998",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "180004",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179903",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179921",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179995",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179983",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "180013",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179986",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179945",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179943",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179952",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "180005",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "180012",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "179928",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180007",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179927",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179968",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179993",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180010",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "179970",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180006",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179975",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179989",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179931",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "179999",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "179939",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180015",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "180002",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "179906",
+        "quiz_type": "M",
+        "ans": "3"
+      }
+    ],
+    "is_learn": true
+  }
+}
