@@ -1,5 +1,6 @@
 const express = require('express');
 const edClient = require('../services/edClient');
+const kvStore = require('../services/kvStore');
 
 const router = express.Router();
 
@@ -130,6 +131,28 @@ router.post('/sync/fallback-log/:itemId', (req, res) => {
   return res.status(204).end();
 });
 
+router.post('/sync/record/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  const { recid, openid } = req.body || {};
+  if (!token || !/^\d+$/.test(String(itemId || '')) || recid == null || String(recid).trim() === '') {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+  try {
+    const cachedPayload = kvStore.loadRecord(itemId, { recid, openid });
+    if (!cachedPayload) return res.status(200).json({ found: false });
+    const data = await edClient.sendQuizAnswer(itemId, cachedPayload, token);
+    const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
+    const complete = candidates.some((entry) => entry && typeof entry === 'object' && (
+      entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
+    ));
+    if (complete) kvStore.saveRecord(itemId, cachedPayload);
+    return res.status(200).json({ found: true, complete, data });
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
 router.post('/sync/batch/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
@@ -139,6 +162,10 @@ router.post('/sync/batch/:itemId', async (req, res) => {
 
   try {
     const data = await edClient.sendQuizAnswer(itemId, req.body || {}, token);
+    const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
+    if (candidates.some((entry) => entry && typeof entry === 'object' && (
+      entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
+    ))) kvStore.saveRecord(itemId, req.body || {});
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });

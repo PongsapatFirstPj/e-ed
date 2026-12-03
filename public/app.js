@@ -949,17 +949,13 @@ runAllCoursesButton.addEventListener('click', async () => {
   }
 });
 
-async function processItemSync(btn, course, itemData, itemsPayload) {
+async function processItemSync(btn, course, itemData) {
   const courseId = Number(course.course_id || course.id);
   const itemId = Number(itemData.itemid || itemData.item_id);
-  const recid = String(course.recid || itemsPayload?.recid || '');
+  const recid = String(course.recid || '');
   const openid = String(
     course.openid ||
     course.open_id ||
-    itemsPayload?.openid ||
-    itemsPayload?.open_id ||
-    itemData.openid ||
-    itemData.open_id ||
     ''
   );
 
@@ -1124,6 +1120,25 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
       }
       return { val, maxVal };
     };
+
+    const recordRes = await fetch(`/api/sync/record/${itemId}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ recid, openid, courseid: courseId })
+    });
+    const recordResult = await recordRes.json();
+    if (!recordRes.ok) throw new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
+    if (recordResult.complete) {
+      const cachedScore = extractScore(recordResult.data);
+      btn.disabled = false;
+      btn.classList.add('is-complete');
+      btn.textContent = `ได้ ${formatMetric(cachedScore.score ?? cachedScore.itemScore ?? stateList.length)} คะแนน · เริ่มทำ`;
+      progressCache.delete(`${courseId}:${recid}`);
+      return true;
+    }
 
     if (aiEnabled) {
       const humanDelayMs = 15000 + Math.floor(Math.random() * 10000);
@@ -1535,7 +1550,7 @@ async function renderCourseItems(data, courseId, course) {
           syncBtn.setAttribute('aria-label', alreadySynced
             ? `ได้ ${formatMetric(itemData.stu_score)} คะแนน เริ่มทำอีกครั้ง: ${title.textContent}`
             : `เริ่มทำรายการ: ${title.textContent}`);
-          syncBtn.runItemAction = () => processItemSync(syncBtn, courseContext, itemData, data);
+          syncBtn.runItemAction = () => processItemSync(syncBtn, courseContext, itemData);
           row.actionButton = syncBtn;
           row.executeAction = () => syncBtn.runItemAction();
           syncBtn.addEventListener('click', (event) => {

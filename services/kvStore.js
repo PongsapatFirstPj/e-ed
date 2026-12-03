@@ -20,6 +20,46 @@ function writeStore(store) {
   fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
 }
 
+function buildRecordTemplate({ recid, itemid, openid, courseid, ans } = {}) {
+  const fallbackCourse = String(openid ?? '').slice(0, 4);
+  const resolvedCourse = courseid == null || courseid === ''
+    ? (/^\d{4}$/.test(fallbackCourse) ? Number(fallbackCourse) : fallbackCourse)
+    : courseid;
+  return {
+    recid: String(recid ?? ''),
+    itemid,
+    openid: String(openid ?? ''),
+    courseid: resolvedCourse,
+    ans: (Array.isArray(ans) ? ans : []).map((entry) => ({
+      quizid: String(entry?.quizid ?? ''),
+      quiz_type: entry?.quiz_type || 'M',
+      ans: String(entry?.ans ?? '')
+    })),
+    is_learn: true
+  };
+}
+
+function saveRecord(itemid, recordObj = {}) {
+  const store = loadStore();
+  const record = buildRecordTemplate({ ...recordObj, itemid });
+  store[String(itemid)] = record;
+  writeStore(store);
+  return record;
+}
+
+function loadRecord(itemid, overrides = {}) {
+  const record = loadStore()[String(itemid)];
+  if (!record) return null;
+  const copy = JSON.parse(JSON.stringify(record));
+  copy.recid = String(overrides.recid ?? '');
+  copy.openid = String(overrides.openid ?? '');
+  if (copy.courseid == null || copy.courseid === '') {
+    const prefix = String(copy.openid ?? '').slice(0, 4);
+    copy.courseid = /^\d{4}$/.test(prefix) ? Number(prefix) : prefix;
+  }
+  return copy;
+}
+
 function normalizeText(str) {
   return String(str || '')
     .replace(/<[^>]*>/g, ' ')
@@ -68,4 +108,4 @@ function saveCachedPair(promptText, optionText) {
   }
 }
 
-module.exports = { normalizeText, findCachedId, saveCachedPair, loadStore, writeStore, STORE_PATH };
+module.exports = { buildRecordTemplate, saveRecord, loadRecord, normalizeText, findCachedId, saveCachedPair, loadStore, writeStore, STORE_PATH };
