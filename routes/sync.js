@@ -145,4 +145,30 @@ router.post('/sync/batch/:itemId', async (req, res) => {
   }
 });
 
+router.post('/sync/kv/lookup', async (req, res) => {
+  const { prompt, candidates } = req.body || {};
+  if (!prompt || !Array.isArray(candidates)) {
+    return res.status(400).json({ error: 'ข้อมูลคำถามหรือตัวเลือกไม่ถูกต้อง' });
+  }
+  try {
+    const id = edClient.kvFindCachedId(prompt, candidates);
+    return res.status(200).json({ id });
+  } catch (error) {
+    return res.status(502).json({ error: error.message });
+  }
+});
+
+router.post('/sync/kv/save', async (req, res) => {
+  const { prompt, option } = req.body || {};
+  if (!prompt || !option) {
+    return res.status(400).json({ error: 'ข้อมูลคำถามหรือตัวเลือกไม่ถูกต้อง' });
+  }
+  try {
+    edClient.kvSaveCachedPair(prompt, option);
+    return res.status(204).end();
+  } catch (error) {
+    return res.status(502).json({ error: error.message });
+  }
+});
+
 module.exports = router;

@@ -1,5 +1,6 @@
 const http = require('node:http');
 const https = require('node:https');
+const kvStore = require('./kvStore');
 
 const UPSTREAM_BASE = (process.env.UPSTREAM_BASE || 'https://e-ed.e-tech.ac.th').replace(/\/$/, '');
 const USER_AGENT = process.env.USER_AGENT || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -132,7 +133,7 @@ function registerCourse(courseId, openId, token) {
       'Content-Type': 'application/json',
       Accept: 'application/json'
     },
-    body: JSON.stringify({ open_id: String(openId) })
+    body: JSON.stringify({ open_id: String(openId), courseid: Number(courseId) })
   });
 }
 
@@ -507,4 +508,12 @@ async function getQuizWithAnswers(itemId, token) {
   return { answerMap, questions };
 }
 
-module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
+function kvFindCachedId(promptText, candidates) {
+  return kvStore.findCachedId(promptText, candidates);
+}
+
+function kvSaveCachedPair(promptText, optionText) {
+  kvStore.saveCachedPair(promptText, optionText);
+}
+
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };

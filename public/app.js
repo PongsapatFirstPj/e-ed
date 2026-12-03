@@ -553,6 +553,35 @@ async function loadCourseProgress(courseId, recid) {
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function fetchKvLookup(prompt, candidates) {
+  const response = await fetch('/api/sync/kv/lookup', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ prompt, candidates })
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data?.id || null;
+}
+
+async function fetchKvSave(prompt, option) {
+  try {
+    await fetch('/api/sync/kv/save', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ prompt, option })
+    });
+  } catch {
+    // Cache write failures are non-fatal
+  }
+}
+
 function isRowCompleted(row, button = row.actionButton) {
   if (!button) return false;
   const text = button.textContent.trim();
@@ -881,7 +910,12 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
         is_multi: Boolean(isMulti),
         ans: initialAns,
         _keys: keys.length ? keys : ['1', '2', '3', '4'],
-        _locked: false
+        _locked: false,
+        _prompt: String(entry.question ?? entry.question_text ?? entry.text ?? entry.title ?? `คำถามที่ ${entries.indexOf(entry) + 1}`),
+        _choices: items.map((c) => ({
+          id: String(c.choice_id ?? c.id ?? c.no ?? c.value ?? ''),
+          text: String(c.text ?? c.content ?? c.label ?? c.value ?? '')
+        }))
       };
     });
 
@@ -944,6 +978,48 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
     const itemScore = Number(initial.maxVal > 0 ? initial.maxVal : stateList.length);
     btn.textContent = `กำลังซิงก์ (${score}/${itemScore})...`;
 
+    if (Number(score) >= Number(itemScore) && stateList.length > 0) {
+      for (let qIndex = 0; qIndex < stateList.length; qIndex++) {
+        const node = stateList[qIndex];
+        const selectedTexts = node.ans.map((choiceId) => {
+          const choice = node._choices.find((c) => c.id === String(choiceId));
+          return choice ? choice.text : String(choiceId);
+        }).join(' / ');
+        await fetchKvSave(node._prompt, selectedTexts);
+      }
+    }
+
+    // Cache pre-fill: check KV store for already-known answers
+    if (enableFallback && Number(score) < Number(itemScore)) {
+      btn.textContent = `กำลังตรวจสอบแคช... (${score}/${itemScore})`;
+      let allCached = true;
+      for (let qIndex = 0; qIndex < stateList.length; qIndex++) {
+        const node = stateList[qIndex];
+        if (node._locked) continue;
+        const cachedId = await fetchKvLookup(node._prompt, node._choices);
+        if (cachedId) {
+          node.ans = [cachedId];
+          node._locked = true;
+          console.log(`[KV] Cached hit for question ${node.quizid}: ${cachedId}`);
+        } else {
+          allCached = false;
+        }
+      }
+
+      if (allCached && stateList.length > 0) {
+        const cached = await pushState();
+        const cachedScore = Number(cached.val);
+        score = cachedScore;
+        btn.textContent = `กำลังซิงก์ (${score}/${itemScore})...`;
+        if (Number(score) >= Number(itemScore)) {
+          btn.disabled = false;
+          btn.textContent = `ได้ ${formatMetric(score)} คะแนน · เริ่มทำ`;
+          progressCache.delete(`${courseId}:${recid}`);
+          return;
+        }
+      }
+    }
+
     const fallbackEvents = [];
     // Step 6: Hill-Climbing (Score-Guided Refinement)
     if (enableFallback && Number(score) < Number(itemScore)) {
@@ -998,6 +1074,12 @@ async function processItemSync(btn, course, itemData, itemsPayload) {
           const newScore = Number(next.val);
 
           if (newScore > bestScore) {
+            const selectedTexts = cand.map((choiceId) => {
+              const choice = node._choices.find((c) => c.id === String(choiceId));
+              return choice ? choice.text : String(choiceId);
+            }).join(' / ');
+            await fetchKvSave(node._prompt, selectedTexts);
+
             fallbackEvents.push({
               quizid: node.quizid,
               status: 'hill-climbing improved',
