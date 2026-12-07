@@ -29,6 +29,20 @@ requestIntervalInput.value = '1.2';
 requestIntervalInput.style.cssText = 'width:84px;min-height:36px;padding:0 8px;';
 requestIntervalLabel.append(requestIntervalInput);
 document.querySelector('.course-page-actions').prepend(requestIntervalLabel);
+const reviewDelayLabel = document.createElement('label');
+reviewDelayLabel.textContent = 'Review pace (seconds/question)';
+reviewDelayLabel.style.cssText = 'display:flex;align-items:center;gap:6px;margin:0;font-size:12px;';
+reviewDelayLabel.htmlFor = 'review-delay-seconds';
+const reviewDelayInput = document.createElement('input');
+reviewDelayInput.id = 'review-delay-seconds';
+reviewDelayInput.type = 'number';
+reviewDelayInput.min = '1';
+reviewDelayInput.max = '30';
+reviewDelayInput.step = '0.5';
+reviewDelayInput.value = '3';
+reviewDelayInput.style.cssText = 'width:84px;min-height:36px;padding:0 8px;';
+reviewDelayLabel.append(reviewDelayInput);
+document.querySelector('.course-page-actions').prepend(reviewDelayLabel);
 const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
 const courseBatchStatus = document.querySelector('#course-batch-status');
 const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
@@ -804,10 +818,10 @@ async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
       try {
         if (typeof row.executeAction !== 'function') throw new Error('ไม่พบตัวดำเนินการของรายการ');
         const completed = await row.executeAction();
-        if (completed === 'needs-review-403') {
+        if (completed?.needsReview) {
           needsReview = true;
           result.skippedCount++;
-          courseBatchStatus.textContent = `รายการที่ ${i + 1} ต้องตรวจสอบ (403) · กำลังไปต่อ`;
+          courseBatchStatus.textContent = `รายการที่ ${i + 1} ต้องตรวจสอบ (${completed.status}) · กำลังไปต่อ`;
         } else if (!completed && button) {
           button.textContent = 'ลองใหม่';
           button.disabled = false;
@@ -1101,6 +1115,19 @@ async function processItemSync(btn, course, itemData) {
       };
     });
 
+    const questionCount = stateList.length;
+    const perQuestionSeconds = Math.max(1, Number(reviewDelayInput.value) || 3);
+    const totalDelayMs = Math.round(questionCount * perQuestionSeconds * 1000 * (0.95 + Math.random() * 0.1));
+    const reviewEndsAt = Date.now() + totalDelayMs;
+    const updateReviewCountdown = () => {
+      const secondsLeft = Math.max(0, Math.ceil((reviewEndsAt - Date.now()) / 1000));
+      btn.textContent = `Reviewing ${questionCount} questions... submitting in ${secondsLeft}s`;
+    };
+    updateReviewCountdown();
+    const reviewCountdown = setInterval(updateReviewCountdown, 1000);
+    await delay(totalDelayMs);
+    clearInterval(reviewCountdown);
+
     let loggedFirst = false;
     const pushState = async () => {
       const payload = {
@@ -1174,13 +1201,6 @@ async function processItemSync(btn, course, itemData) {
       btn.textContent = `ได้ ${formatMetric(cachedScore.score ?? cachedScore.itemScore ?? stateList.length)} คะแนน · เริ่มทำ`;
       progressCache.delete(`${courseId}:${recid}`);
       return true;
-    }
-
-    if (aiEnabled) {
-      const humanDelayMs = 15000 + Math.floor(Math.random() * 10000);
-      const humanDelaySeconds = Math.ceil(humanDelayMs / 1000);
-      btn.textContent = `กำลังอ่านโจทย์... (${humanDelaySeconds}s)`;
-      await delay(humanDelayMs);
     }
 
     btn.textContent = aiEnabled ? 'กำลังส่งคำตอบจาก AI...' : 'กำลังส่งคำตอบตั้งต้น...';
@@ -1333,11 +1353,11 @@ async function processItemSync(btn, course, itemData) {
     return syncComplete;
   } catch (err) {
     console.error('Sync error:', err);
-    if (err.status === 403) {
-      btn.textContent = 'Needs Review (403)';
+    if (err.status === 400 || err.status === 403) {
+      btn.textContent = `Needs Review (${err.status})`;
       btn.disabled = false;
       btn.classList.remove('is-complete');
-      return 'needs-review-403';
+      return { needsReview: true, status: err.status };
     }
     btn.textContent = 'ลองใหม่';
     btn.disabled = false;
