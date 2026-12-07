@@ -15,6 +15,20 @@ const customPayloadInput = document.querySelector('#custom-payload-input');
 const customPayloadResponse = document.querySelector('#custom-payload-response');
 const customPayloadSubmit = document.querySelector('#custom-payload-submit');
 const runAllCourseButton = document.querySelector('#run-all-course-btn');
+const requestIntervalLabel = document.createElement('label');
+requestIntervalLabel.textContent = 'Request Interval (seconds)';
+requestIntervalLabel.style.cssText = 'display:flex;align-items:center;gap:6px;margin:0;font-size:12px;';
+requestIntervalLabel.htmlFor = 'request-interval-seconds';
+const requestIntervalInput = document.createElement('input');
+requestIntervalInput.id = 'request-interval-seconds';
+requestIntervalInput.type = 'number';
+requestIntervalInput.min = '0';
+requestIntervalInput.max = '60';
+requestIntervalInput.step = '0.1';
+requestIntervalInput.value = '1.2';
+requestIntervalInput.style.cssText = 'width:84px;min-height:36px;padding:0 8px;';
+requestIntervalLabel.append(requestIntervalInput);
+document.querySelector('.course-page-actions').prepend(requestIntervalLabel);
 const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
 const courseBatchStatus = document.querySelector('#course-batch-status');
 const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
@@ -779,6 +793,7 @@ async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
     for (let i = 0; i < rows.length; i++) {
       if (isCancelled() || batchAbortRequested) break;
       const { row, button } = rows[i];
+      let needsReview = false;
       if (isRowCompleted(row, button)) {
         result.skippedCount++;
         courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (เสร็จแล้ว)`;
@@ -789,7 +804,11 @@ async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
       try {
         if (typeof row.executeAction !== 'function') throw new Error('ไม่พบตัวดำเนินการของรายการ');
         const completed = await row.executeAction();
-        if (!completed && button) {
+        if (completed === 'needs-review-403') {
+          needsReview = true;
+          result.skippedCount++;
+          courseBatchStatus.textContent = `รายการที่ ${i + 1} ต้องตรวจสอบ (403) · กำลังไปต่อ`;
+        } else if (!completed && button) {
           button.textContent = 'ลองใหม่';
           button.disabled = false;
           button.classList.remove('is-complete');
@@ -804,7 +823,7 @@ async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
         }
         result.failedCount++;
       }
-      if (!isCancelled() && !batchAbortRequested && i < rows.length - 1) {
+      if (!needsReview && !isCancelled() && !batchAbortRequested && i < rows.length - 1) {
         await new Promise((resolve) => {
           const timer = setTimeout(() => {
             batchCancelWait = null;
@@ -967,6 +986,11 @@ async function processItemSync(btn, course, itemData) {
       headers: { 'Authorization': `Bearer ${token}` }
     });
     const itemJson = await itemRes.json();
+    if (!itemRes.ok) {
+      const error = new Error(itemJson.error || `โหลดรายการไม่สำเร็จ (${itemRes.status})`);
+      error.status = itemRes.status;
+      throw error;
+    }
 
     const entries =
       (Array.isArray(itemJson) && itemJson) ||
@@ -1006,7 +1030,9 @@ async function processItemSync(btn, course, itemData) {
         answerMap = solveData.answerMap || {};
       } else {
         const errData = await solveRes.json().catch(() => ({}));
-        throw new Error(errData.error || 'ไม่สามารถขอคำตอบจาก AI ได้');
+        const error = new Error(errData.error || 'ไม่สามารถขอคำตอบจาก AI ได้');
+        error.status = solveRes.status;
+        throw error;
       }
     }
 
@@ -1094,13 +1120,18 @@ async function processItemSync(btn, course, itemData) {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
+          'X-Request-Interval-Seconds': requestIntervalInput.value,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(payload)
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `ส่งคำตอบไม่สำเร็จ (${res.status})`);
+      if (!res.ok) {
+        const error = new Error(data.error || `ส่งคำตอบไม่สำเร็จ (${res.status})`);
+        error.status = res.status;
+        throw error;
+      }
       if (!loggedFirst) {
         console.log('sendAnswer response:', data);
         loggedFirst = true;
@@ -1125,12 +1156,17 @@ async function processItemSync(btn, course, itemData) {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
+        'X-Request-Interval-Seconds': requestIntervalInput.value,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({ recid, openid, courseid: courseId })
     });
     const recordResult = await recordRes.json();
-    if (!recordRes.ok) throw new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
+    if (!recordRes.ok) {
+      const error = new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
+      error.status = recordRes.status;
+      throw error;
+    }
     if (recordResult.complete) {
       const cachedScore = extractScore(recordResult.data);
       btn.disabled = false;
@@ -1297,6 +1333,12 @@ async function processItemSync(btn, course, itemData) {
     return syncComplete;
   } catch (err) {
     console.error('Sync error:', err);
+    if (err.status === 403) {
+      btn.textContent = 'Needs Review (403)';
+      btn.disabled = false;
+      btn.classList.remove('is-complete');
+      return 'needs-review-403';
+    }
     btn.textContent = 'ลองใหม่';
     btn.disabled = false;
     btn.classList.remove('is-complete');

@@ -3,6 +3,34 @@ const edClient = require('../services/edClient');
 const kvStore = require('../services/kvStore');
 
 const router = express.Router();
+const lastRequestAt = new Map();
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function requestInterval(req, res) {
+  const raw = req.get('X-Request-Interval-Seconds');
+  const seconds = raw == null ? 0 : Number(raw);
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > 60) {
+    res.status(400).json({ error: 'ช่วงเวลาคำขอไม่ถูกต้อง' });
+    return null;
+  }
+  return seconds;
+}
+
+async function waitForRequestInterval(token, seconds) {
+  const now = Date.now();
+  const waitMs = Math.max(0, (lastRequestAt.get(token) || 0) + seconds * 1000 - now);
+  if (waitMs) await sleep(waitMs);
+}
+
+async function sendQuizAnswerWithInterval(itemId, payload, token, seconds) {
+  await waitForRequestInterval(token, seconds);
+  try {
+    return await edClient.sendQuizAnswer(itemId, payload, token);
+  } finally {
+    lastRequestAt.set(token, Date.now());
+  }
+}
 
 function tokenFromRequest(req) {
   return req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
@@ -138,10 +166,12 @@ router.post('/sync/record/:itemId', async (req, res) => {
   if (!token || !/^\d+$/.test(String(itemId || '')) || recid == null || String(recid).trim() === '') {
     return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
   }
+  const interval = requestInterval(req, res);
+  if (interval == null) return;
   try {
     const cachedPayload = kvStore.loadRecord(itemId, { recid, openid });
     if (!cachedPayload) return res.status(200).json({ found: false });
-    const data = await edClient.sendQuizAnswer(itemId, cachedPayload, token);
+    const data = await sendQuizAnswerWithInterval(itemId, cachedPayload, token, interval);
     const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
     const complete = candidates.some((entry) => entry && typeof entry === 'object' && (
       entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
@@ -160,12 +190,15 @@ router.post('/sync/batch/:itemId', async (req, res) => {
     return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
   }
 
+  const interval = requestInterval(req, res);
+  if (interval == null) return;
   try {
-    const data = await edClient.sendQuizAnswer(itemId, req.body || {}, token);
+    const payload = req.body || {};
+    const data = await sendQuizAnswerWithInterval(itemId, payload, token, interval);
     const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
     if (candidates.some((entry) => entry && typeof entry === 'object' && (
       entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
-    ))) kvStore.saveRecord(itemId, req.body || {});
+    ))) kvStore.saveRecord(itemId, payload);
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });

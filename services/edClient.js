@@ -25,9 +25,14 @@ async function request(url, options = {}, { max429Retries = 0 } = {}) {
   try {
     let response;
     for (let retry = 0; ; retry++) {
+      const token = options.headers?.Authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
+      const sessionHeaders = token ? await getWebSessionHeaders(token) : {
+        'User-Agent': USER_AGENT,
+        Referer: `${UPSTREAM_BASE}/`
+      };
       response = await fetch(url, {
         ...options,
-        headers: { 'User-Agent': USER_AGENT, ...options.headers }
+        headers: { ...sessionHeaders, ...options.headers }
       });
       if (response.status !== 429 || retry >= max429Retries) break;
       const retryAfter = Number(response.headers.get('Retry-After'));
@@ -180,7 +185,11 @@ async function getWebSessionHeaders(token) {
   if (!session || session.expiresAt <= Date.now()) {
     const handshakeHeaders = {
       'User-Agent': USER_AGENT,
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      Origin: UPSTREAM_BASE,
+      Referer: `${UPSTREAM_BASE}/`,
+      'X-Requested-With': 'XMLHttpRequest'
     };
     let response = await fetch(`${UPSTREAM_BASE}/sanctum/csrf-cookie`, { headers: handshakeHeaders });
     let setCookies = response.headers.getSetCookie();
