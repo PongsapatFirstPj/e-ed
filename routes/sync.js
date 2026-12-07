@@ -5,7 +5,7 @@ const kvStore = require('../services/kvStore');
 const router = express.Router();
 const lastRequestAt = new Map();
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));
 
 function requestInterval(req, res) {
   const raw = req.get('X-Request-Interval-Seconds');
@@ -168,8 +168,15 @@ router.post('/sync/record/:itemId', async (req, res) => {
   }
   const interval = requestInterval(req, res);
   if (interval == null) return;
+  // shortcut: review waits cap at five minutes; raise with the frontend cap for longer quizzes.
+  const delayMs = Number(req.body?.delayMs ?? 30000);
+  if (!Number.isInteger(delayMs) || delayMs < 0 || delayMs > 300000) {
+    return res.status(400).json({ error: 'ช่วงเวลาทบทวนไม่ถูกต้อง' });
+  }
   try {
     const cachedPayload = kvStore.loadRecord(itemId, { recid, openid });
+    await edClient.getQuiz(itemId, token);
+    await sleep(delayMs);
     if (!cachedPayload) return res.status(200).json({ found: false });
     const data = await sendQuizAnswerWithInterval(itemId, cachedPayload, token, interval);
     const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];

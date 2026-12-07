@@ -1117,17 +1117,7 @@ async function processItemSync(btn, course, itemData) {
 
     const questionCount = stateList.length;
     const perQuestionSeconds = Math.max(1, Number(reviewDelayInput.value) || 3);
-    const totalDelayMs = Math.round(questionCount * perQuestionSeconds * 1000 * (0.95 + Math.random() * 0.1));
-    const reviewEndsAt = Date.now() + totalDelayMs;
-    const updateReviewCountdown = () => {
-      const secondsLeft = Math.max(0, Math.ceil((reviewEndsAt - Date.now()) / 1000));
-      btn.textContent = `Reviewing ${questionCount} questions... submitting in ${secondsLeft}s`;
-    };
-    updateReviewCountdown();
-    const reviewCountdown = setInterval(updateReviewCountdown, 1000);
-    await delay(totalDelayMs);
-    clearInterval(reviewCountdown);
-
+    const totalDelayMs = Math.min(300000, Math.round(questionCount * perQuestionSeconds * 1000 * (0.95 + Math.random() * 0.1)));
     let loggedFirst = false;
     const pushState = async () => {
       const payload = {
@@ -1179,16 +1169,29 @@ async function processItemSync(btn, course, itemData) {
       return { val, maxVal };
     };
 
-    const recordRes = await fetch(`/api/sync/record/${itemId}`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'X-Request-Interval-Seconds': requestIntervalInput.value,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ recid, openid, courseid: courseId })
-    });
-    const recordResult = await recordRes.json();
+    const reviewEndsAt = Date.now() + totalDelayMs;
+    const updateReviewCountdown = () => {
+      const secondsLeft = Math.max(0, Math.ceil((reviewEndsAt - Date.now()) / 1000));
+      btn.textContent = `Reviewing ${questionCount} questions... submitting in ${secondsLeft}s`;
+    };
+    updateReviewCountdown();
+    const reviewCountdown = setInterval(updateReviewCountdown, 1000);
+    let recordRes;
+    let recordResult;
+    try {
+      recordRes = await fetch(`/api/sync/record/${itemId}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Request-Interval-Seconds': requestIntervalInput.value,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ recid, openid, courseid: courseId, delayMs: totalDelayMs })
+      });
+      recordResult = await recordRes.json();
+    } finally {
+      clearInterval(reviewCountdown);
+    }
     if (!recordRes.ok) {
       const error = new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
       error.status = recordRes.status;
