@@ -52,7 +52,11 @@ router.get('/sync/quiz/:itemId', async (req, res) => {
   }
 
   try {
-    const data = await edClient.getQuiz(itemId, token, req.query);
+    let data = kvStore.loadQuizTemplate(itemId);
+    if (!data) {
+      data = await edClient.getQuiz(itemId, token, req.query);
+      kvStore.saveQuizTemplate(itemId, data);
+    }
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
@@ -130,7 +134,8 @@ router.post('/sync/solve/:itemId', async (req, res) => {
 
   try {
     const { recid, openid, courseid } = req.body || {};
-    const result = await edClient.getQuizWithAnswers(itemId, token, { recid, openid, courseid });
+    const quizData = kvStore.loadQuizTemplate(itemId);
+    const result = await edClient.getQuizWithAnswers(itemId, token, { recid, openid, courseid }, quizData);
     return res.status(200).json(result);
   } catch (error) {
     console.error(`[/api/sync/solve/${itemId}] HTTP ${error.status || 502}: ${error.message}`);
@@ -164,7 +169,7 @@ router.post('/sync/record/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
   const { recid, openid, courseid } = req.body || {};
-  if (!token || !/^\d+$/.test(String(itemId || '')) || recid == null || String(recid).trim() === '') {
+  if (!token || !/^\d+$/.test(String(itemId || '')) || recid == null || String(recid).trim() === '' || openid == null || String(openid).trim() === '') {
     return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
   }
   const interval = requestInterval(req, res);
@@ -175,13 +180,13 @@ router.post('/sync/record/:itemId', async (req, res) => {
     return res.status(400).json({ error: 'ช่วงเวลาทบทวนไม่ถูกต้อง' });
   }
   try {
-    const cachedPayload = kvStore.loadRecord(itemId, { recid, openid });
-    const activeOpenid = String(openid ?? cachedPayload?.openid ?? '');
+    const activeOpenid = String(openid);
     const coursePrefix = activeOpenid.slice(0, 4);
     const activeCourseid = courseid == null || courseid === ''
       ? (/^\d{4}$/.test(coursePrefix) ? Number(coursePrefix) : coursePrefix)
       : courseid;
     const quizSession = { recid: String(recid), openid: activeOpenid, courseid: activeCourseid };
+    const cachedPayload = kvStore.loadRecord(itemId, quizSession);
     if (cachedPayload) Object.assign(cachedPayload, { itemid: String(itemId), ...quizSession });
     await edClient.getQuiz(itemId, token, quizSession);
     await sleep(delayMs);

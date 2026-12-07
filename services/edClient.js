@@ -156,13 +156,19 @@ function getCourseItems(courseId, recid, token) {
   });
 }
 
-function getQuiz(itemId, token, { recid, openid, courseid } = {}) {
-  const query = new URLSearchParams();
-  for (const [key, value] of [['recid', recid], ['itemid', itemId], ['openid', openid], ['courseid', courseid]]) {
-    if (value != null && value !== '') query.set(key, String(value));
-  }
-  return request(`${UPSTREAM_BASE}/api/quiz/${encodeURIComponent(itemId)}?${query}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+function quizReferer(courseid, itemId) {
+  return courseid == null || courseid === ''
+    ? `${UPSTREAM_BASE}/`
+    : `${UPSTREAM_BASE}/subject/${encodeURIComponent(courseid)}/quiz/${encodeURIComponent(itemId)}`;
+}
+
+function getQuiz(itemId, token, { courseid } = {}) {
+  return request(`${UPSTREAM_BASE}/api/quiz/${encodeURIComponent(itemId)}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json, text/plain, */*',
+      Referer: quizReferer(courseid, itemId)
+    }
   });
 }
 
@@ -217,14 +223,13 @@ async function getWebSessionHeaders(token) {
 
   return {
     'User-Agent': USER_AGENT,
-    Accept: 'application/json',
-    'Content-Type': 'application/json',
+    Accept: 'application/json, text/plain, */*',
     'X-Requested-With': 'XMLHttpRequest',
     Authorization: `Bearer ${token}`,
     Origin: UPSTREAM_BASE,
     Referer: `${UPSTREAM_BASE}/`,
     ...(session.cookieHeader ? { Cookie: session.cookieHeader } : {}),
-    ...(session.xsrfToken ? { 'X-XSRF-TOKEN': session.xsrfToken } : {})
+    ...(session.xsrfToken ? { 'X-XSRF-TOKEN': session.xsrfToken, 'X-CSRF-TOKEN': session.xsrfToken } : {})
   };
 }
 
@@ -236,7 +241,7 @@ async function postHeartbeat(payload, token) {
     while (true) {
       const response = await fetch(`${UPSTREAM_BASE}/heartbeat`, {
         method: 'POST',
-        headers,
+        headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
       const raw = await response.text();
@@ -335,7 +340,8 @@ async function sendQuizAnswer(itemId, payload, token) {
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
-      Accept: 'application/json'
+      Accept: 'application/json, text/plain, */*',
+      Referer: quizReferer(payload.courseid, itemId)
     },
     body: JSON.stringify(payload)
   }, { max429Retries: 2 });
@@ -502,9 +508,9 @@ async function solveQuizWithGemini(questions, itemId) {
   }
 }
 
-async function getQuizWithAnswers(itemId, token, session) {
+async function getQuizWithAnswers(itemId, token, session, quizData) {
   if (!ENABLE_AI_SOLVER) throw new UpstreamError(403, 'AI quiz solver is disabled');
-  const quizData = await getQuiz(itemId, token, session);
+  quizData ||= await getQuiz(itemId, token, session);
   const questions = extractQuizQuestions(quizData);
   const answers = await solveQuizWithGemini(questions, itemId);
   const answerMap = {};

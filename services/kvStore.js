@@ -53,11 +53,58 @@ function loadRecord(itemid, overrides = {}) {
   const copy = JSON.parse(JSON.stringify(record));
   copy.recid = String(overrides.recid ?? '');
   copy.openid = String(overrides.openid ?? '');
-  if (copy.courseid == null || copy.courseid === '') {
-    const prefix = String(copy.openid ?? '').slice(0, 4);
-    copy.courseid = /^\d{4}$/.test(prefix) ? Number(prefix) : prefix;
-  }
+  const prefix = copy.openid.slice(0, 4);
+  copy.courseid = overrides.courseid != null && overrides.courseid !== ''
+    ? overrides.courseid
+    : (/^\d{4}$/.test(prefix) ? Number(prefix) : prefix);
   return copy;
+}
+
+function normalizeQuizTemplate(itemid, quizData) {
+  const entries =
+    (Array.isArray(quizData) && quizData) || quizData?.quiz || quizData?.data?.quiz ||
+    quizData?.item?.quiz || quizData?.questions || quizData?.data || [];
+  if (!Array.isArray(entries) || !entries.length) return null;
+
+  return {
+    itemid: String(itemid),
+    quiz: entries.map((entry, index) => {
+      const question = entry && typeof entry === 'object' ? entry : {};
+      const options = question.choice || question.choices || question.option || question.options || question.ans || [];
+      const quizid = String(question.question_id ?? question.quizid ?? question.id ?? `q${index}`);
+      const inferredType = /^(?:c|checkbox|multi|multiple)$/i.test(String(question.type || '')) ||
+        question.is_multiple === true || question.multiple === true || Number(question.max_ans || 1) > 1
+        ? 'C'
+        : 'M';
+      return {
+        ...Object.fromEntries(Object.entries(question).filter(([key]) => !/^(choice|choices|option|options|ans)$/i.test(key))),
+        question_id: quizid,
+        quizid,
+        quiz_type: question.quiz_type || inferredType,
+        choice: (Array.isArray(options) ? options : []).map((option) => {
+          const choice = option && typeof option === 'object' ? option : { text: option };
+          return {
+            ...choice,
+            choice_id: String(choice.choice_id ?? choice.id ?? choice.no ?? choice.value ?? ''),
+            text: String(choice.text ?? choice.content ?? choice.label ?? choice.value ?? '')
+          };
+        })
+      };
+    })
+  };
+}
+
+function saveQuizTemplate(itemid, quizData) {
+  const template = normalizeQuizTemplate(itemid, quizData);
+  if (!template) return null;
+  const store = loadStore();
+  store[`quiz-template:${itemid}`] = template;
+  writeStore(store);
+  return template;
+}
+
+function loadQuizTemplate(itemid) {
+  return loadStore()[`quiz-template:${itemid}`] || null;
 }
 
 function normalizeText(str) {
@@ -108,4 +155,4 @@ function saveCachedPair(promptText, optionText) {
   }
 }
 
-module.exports = { buildRecordTemplate, saveRecord, loadRecord, normalizeText, findCachedId, saveCachedPair, loadStore, writeStore, STORE_PATH };
+module.exports = { buildRecordTemplate, saveRecord, loadRecord, normalizeQuizTemplate, saveQuizTemplate, loadQuizTemplate, normalizeText, findCachedId, saveCachedPair, loadStore, writeStore, STORE_PATH };
