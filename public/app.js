@@ -158,6 +158,7 @@ customPayloadSubmit.addEventListener('click', async () => {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
+        'X-EED-Token': token,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify(parsed)
@@ -213,7 +214,7 @@ async function inspectQuizPayload(button, course, itemData) {
       courseid: String(course.course_id || course.id || '')
     });
     const response = await fetch(`/api/sync/inspect/${encodeURIComponent(itemId)}?${quizQuery}`, {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'โหลดข้อมูลแบบทดสอบไม่สำเร็จ');
@@ -481,6 +482,7 @@ async function registerCourseForUser(course, openId = course.open_id || course.o
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
+        'X-EED-Token': token,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ open_id: String(openId || '') })
@@ -645,7 +647,7 @@ async function fetchProgress(courseId, recid) {
   if (!progressCache.has(key)) {
     const query = new URLSearchParams({ recid });
     const request = fetch(`/api/courses/${encodeURIComponent(courseId)}/progress?${query}`, {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
     }).then(async (response) => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'โหลดความก้าวหน้าไม่สำเร็จ');
@@ -752,6 +754,7 @@ async function fetchKvLookup(prompt, candidates) {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
+        'X-EED-Token': token,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ prompt, candidates })
@@ -767,6 +770,7 @@ async function fetchKvSave(prompt, option) {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
+        'X-EED-Token': token,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({ prompt, option })
@@ -1004,7 +1008,7 @@ async function processItemSync(btn, course, itemData) {
   try {
     const quizQuery = new URLSearchParams({ recid, itemid: String(itemId), openid, courseid: String(courseId) });
     const itemRes = await fetch(`/api/sync/quiz/${itemId}?${quizQuery}`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { 'Authorization': `Bearer ${token}`, 'X-EED-Token': token }
     });
     const itemJson = await itemRes.json();
     if (!itemRes.ok) {
@@ -1028,7 +1032,7 @@ async function processItemSync(btn, course, itemData) {
 
     // Fetch config for fallback toggle
     const configRes = await fetch('/api/sync/config', {
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: { 'Authorization': `Bearer ${token}`, 'X-EED-Token': token }
     });
     if (!configRes.ok) throw new Error(`โหลดการตั้งค่าซิงค์ไม่สำเร็จ (${configRes.status})`);
     const configData = await configRes.json();
@@ -1043,6 +1047,7 @@ async function processItemSync(btn, course, itemData) {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
+          'X-EED-Token': token,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ recid, openid, courseid: courseId })
@@ -1145,6 +1150,7 @@ async function processItemSync(btn, course, itemData) {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
+          'X-EED-Token': token,
           'X-Request-Interval-Seconds': requestIntervalInput.value,
           'Content-Type': 'application/json'
         },
@@ -1191,6 +1197,7 @@ async function processItemSync(btn, course, itemData) {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
+          'X-EED-Token': token,
           'X-Request-Interval-Seconds': requestIntervalInput.value,
           'Content-Type': 'application/json'
         },
@@ -1348,6 +1355,7 @@ async function processItemSync(btn, course, itemData) {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
+          'X-EED-Token': token,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ events: fallbackEvents })
@@ -1410,6 +1418,7 @@ async function postLessonCompletion(itemId, recid, lesson) {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
+        'X-EED-Token': token,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ lessonid, recid, duration })
@@ -1510,7 +1519,7 @@ function lessonEntries(data) {
 async function fetchItemLessons(itemId, recid) {
   const query = new URLSearchParams({ recid });
   const response = await fetch(`/api/item/${encodeURIComponent(itemId)}/lessons?${query}`, {
-    headers: { Authorization: `Bearer ${token}` }
+    headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
   });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || `โหลดรายการบทเรียนไม่สำเร็จ (${response.status})`);
@@ -1755,7 +1764,7 @@ async function loadCourseItems(courseId, recid) {
   try {
     const query = new URLSearchParams({ recid });
     const response = await fetch(`/api/courses/${encodeURIComponent(courseId)}/items?${query}`, {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'โหลดเนื้อหารายวิชาไม่สำเร็จ');

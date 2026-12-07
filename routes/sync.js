@@ -33,7 +33,9 @@ async function sendQuizAnswerWithInterval(itemId, payload, token, seconds) {
 }
 
 function tokenFromRequest(req) {
-  return req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+  return req.headers['x-eed-token']
+    || req.body?.token
+    || req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
 }
 
 router.get('/sync/config', async (_req, res) => {
