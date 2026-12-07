@@ -156,8 +156,12 @@ function getCourseItems(courseId, recid, token) {
   });
 }
 
-function getQuiz(itemId, token) {
-  return request(`${UPSTREAM_BASE}/api/quiz/${encodeURIComponent(itemId)}`, {
+function getQuiz(itemId, token, { recid, openid, courseid } = {}) {
+  const query = new URLSearchParams();
+  for (const [key, value] of [['recid', recid], ['itemid', itemId], ['openid', openid], ['courseid', courseid]]) {
+    if (value != null && value !== '') query.set(key, String(value));
+  }
+  return request(`${UPSTREAM_BASE}/api/quiz/${encodeURIComponent(itemId)}?${query}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }
   });
 }
@@ -498,9 +502,9 @@ async function solveQuizWithGemini(questions, itemId) {
   }
 }
 
-async function getQuizWithAnswers(itemId, token) {
+async function getQuizWithAnswers(itemId, token, session) {
   if (!ENABLE_AI_SOLVER) throw new UpstreamError(403, 'AI quiz solver is disabled');
-  const quizData = await getQuiz(itemId, token);
+  const quizData = await getQuiz(itemId, token, session);
   const questions = extractQuizQuestions(quizData);
   const answers = await solveQuizWithGemini(questions, itemId);
   const answerMap = {};

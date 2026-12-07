@@ -206,7 +206,13 @@ async function inspectQuizPayload(button, course, itemData) {
   document.querySelector('#preview-modal-close').focus();
 
   try {
-    const response = await fetch(`/api/sync/inspect/${encodeURIComponent(itemId)}`, {
+    const quizQuery = new URLSearchParams({
+      recid: String(course.recid || ''),
+      itemid: itemId,
+      openid: String(course.open_id || course.openid || ''),
+      courseid: String(course.course_id || course.id || '')
+    });
+    const response = await fetch(`/api/sync/inspect/${encodeURIComponent(itemId)}?${quizQuery}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
     const data = await response.json();
@@ -996,7 +1002,8 @@ async function processItemSync(btn, course, itemData) {
   btn.textContent = 'กำลังโหลด...';
 
   try {
-    const itemRes = await fetch(`/api/sync/quiz/${itemId}`, {
+    const quizQuery = new URLSearchParams({ recid, itemid: String(itemId), openid, courseid: String(courseId) });
+    const itemRes = await fetch(`/api/sync/quiz/${itemId}?${quizQuery}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
     const itemJson = await itemRes.json();
@@ -1037,7 +1044,8 @@ async function processItemSync(btn, course, itemData) {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
-        }
+        },
+        body: JSON.stringify({ recid, openid, courseid: courseId })
       });
       if (solveRes.ok) {
         const solveData = await solveRes.json();

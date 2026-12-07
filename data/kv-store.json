@@ -3442,5 +3442,64 @@
       }
     ],
     "is_learn": true
+  },
+  "954245": {
+    "recid": "",
+    "itemid": "954245",
+    "openid": "",
+    "courseid": 6572,
+    "ans": [
+      {
+        "quizid": "150165",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "150156",
+        "quiz_type": "M",
+        "ans": "2"
+      },
+      {
+        "quizid": "150164",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "150157",
+        "quiz_type": "M",
+        "ans": "5"
+      },
+      {
+        "quizid": "150162",
+        "quiz_type": "M",
+        "ans": "1"
+      },
+      {
+        "quizid": "150158",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "150163",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "150159",
+        "quiz_type": "M",
+        "ans": "4"
+      },
+      {
+        "quizid": "150160",
+        "quiz_type": "M",
+        "ans": "3"
+      },
+      {
+        "quizid": "150161",
+        "quiz_type": "M",
+        "ans": "2"
+      }
+    ],
+    "is_learn": true
   }
 }

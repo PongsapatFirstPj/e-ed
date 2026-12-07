@@ -52,7 +52,7 @@ router.get('/sync/quiz/:itemId', async (req, res) => {
   }
 
   try {
-    const data = await edClient.getQuiz(itemId, token);
+    const data = await edClient.getQuiz(itemId, token, req.query);
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
@@ -97,7 +97,7 @@ router.get('/sync/inspect/:itemId', async (req, res) => {
   }
 
   try {
-    const quizData = await edClient.getQuiz(itemId, token);
+    const quizData = await edClient.getQuiz(itemId, token, req.query);
     return res.status(200).json({ endpointUrl: edClient.getQuizAnswerEndpoint(itemId), quizData });
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
@@ -129,7 +129,8 @@ router.post('/sync/solve/:itemId', async (req, res) => {
   }
 
   try {
-    const result = await edClient.getQuizWithAnswers(itemId, token);
+    const { recid, openid, courseid } = req.body || {};
+    const result = await edClient.getQuizWithAnswers(itemId, token, { recid, openid, courseid });
     return res.status(200).json(result);
   } catch (error) {
     console.error(`[/api/sync/solve/${itemId}] HTTP ${error.status || 502}: ${error.message}`);
@@ -162,7 +163,7 @@ router.post('/sync/fallback-log/:itemId', (req, res) => {
 router.post('/sync/record/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
-  const { recid, openid } = req.body || {};
+  const { recid, openid, courseid } = req.body || {};
   if (!token || !/^\d+$/.test(String(itemId || '')) || recid == null || String(recid).trim() === '') {
     return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
   }
@@ -175,7 +176,14 @@ router.post('/sync/record/:itemId', async (req, res) => {
   }
   try {
     const cachedPayload = kvStore.loadRecord(itemId, { recid, openid });
-    await edClient.getQuiz(itemId, token);
+    const activeOpenid = String(openid ?? cachedPayload?.openid ?? '');
+    const coursePrefix = activeOpenid.slice(0, 4);
+    const activeCourseid = courseid == null || courseid === ''
+      ? (/^\d{4}$/.test(coursePrefix) ? Number(coursePrefix) : coursePrefix)
+      : courseid;
+    const quizSession = { recid: String(recid), openid: activeOpenid, courseid: activeCourseid };
+    if (cachedPayload) Object.assign(cachedPayload, { itemid: String(itemId), ...quizSession });
+    await edClient.getQuiz(itemId, token, quizSession);
     await sleep(delayMs);
     if (!cachedPayload) return res.status(200).json({ found: false });
     const data = await sendQuizAnswerWithInterval(itemId, cachedPayload, token, interval);
