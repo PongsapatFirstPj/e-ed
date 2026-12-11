@@ -1,9 +1,6 @@
 const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
+const db = require('./db');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const FILE_PATH = path.join(DATA_DIR, 'accounts.json');
 let cachedVaultKey;
 // shortcut: derive the vault key from SITE_PASSWORD when no dedicated key is set; rotate/re-encrypt after changing that secret.
 function vaultKey() {
@@ -12,20 +9,6 @@ function vaultKey() {
   if (!secret) throw new Error('SITE_PASSWORD or ACCOUNTS_ENCRYPTION_KEY must be configured');
   cachedVaultKey = crypto.scryptSync(secret, 'e-ed-account-vault-v1', 32);
   return cachedVaultKey;
-}
-
-function readAccounts() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(FILE_PATH)) fs.writeFileSync(FILE_PATH, '[]', { encoding: 'utf8', mode: 0o600 });
-  const accounts = JSON.parse(fs.readFileSync(FILE_PATH, 'utf8'));
-  if (!Array.isArray(accounts)) throw new Error('accounts.json must contain a JSON array');
-  return accounts;
-}
-
-function writeAccounts(accounts) {
-  const temporaryPath = `${FILE_PATH}.tmp`;
-  fs.writeFileSync(temporaryPath, JSON.stringify(accounts, null, 2), { encoding: 'utf8', mode: 0o600 });
-  fs.renameSync(temporaryPath, FILE_PATH);
 }
 
 function encryptPassword(password) {
@@ -44,79 +27,180 @@ function decryptPassword(encrypted) {
   ]).toString('utf8');
 }
 
-function listAccounts(activeUsername = '') {
-  return readAccounts().map(({ id, label, username, lastActiveAt }) => ({
-    id,
-    label,
-    username,
+// Stored form in accounts.password: JSON string of the AES-GCM envelope.
+function encodePassword(plaintext) {
+  return JSON.stringify(encryptPassword(String(plaintext)));
+}
+
+function decodePassword(stored) {
+  if (stored == null) return '';
+  if (typeof stored === 'object') return decryptPassword(stored);
+  const text = String(stored);
+  if (text.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.iv && parsed.tag && parsed.data) return decryptPassword(parsed);
+    } catch {
+      // Fall through: treat as legacy plaintext.
+    }
+  }
+  return text;
+}
+
+function toPublicAccount(row, activeUsername = '') {
+  if (!row) return null;
+  return {
+    id: row.id,
+    label: row.label || row.username,
+    username: row.username,
     maskedPassword: '••••••',
-    active: Boolean(activeUsername) && username.toLowerCase() === activeUsername.toLowerCase(),
-    lastActiveAt: lastActiveAt || null
-  }));
+    active: Boolean(activeUsername) && row.username.toLowerCase() === String(activeUsername).toLowerCase(),
+    lastActiveAt: row.last_login_at || null,
+    openid: row.openid || null
+  };
+}
+
+function listAccounts(activeUsername = '') {
+  return db.listAccounts().map((row) => toPublicAccount(row, activeUsername));
+}
+
+function getAccount(id, activeUsername = '') {
+  return toPublicAccount(db.getAccountById(id), activeUsername);
+}
+
+function assertValidUsername(username) {
+  if (!username || username.length > 128) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
 }
 
 function saveAccounts(incoming, activeUsername = '') {
-  const accounts = readAccounts();
+  if (!Array.isArray(incoming)) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
   let added = 0;
   let updated = 0;
+  const now = new Date().toISOString();
+
   for (const entry of incoming) {
-    const username = String(entry.username || '').trim();
-    const password = String(entry.password ?? '');
-    const label = String(entry.label || username).trim().slice(0, 100) || username;
-    if (!username || username.length > 128 || !password || password.length > 512) {
-      throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    const username = String(entry?.username || '').trim();
+    const password = entry?.password == null ? '' : String(entry.password);
+    const label = String(entry?.label || username).trim().slice(0, 100) || username;
+    assertValidUsername(username);
+    if (password.length > 512) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+
+    let existing = null;
+    if (entry?.id != null && entry.id !== '') {
+      existing = db.getAccountById(entry.id);
+      if (!existing) throw new Error('ไม่พบบัญชีที่บันทึกไว้');
+    } else {
+      existing = db.getAccountByUsername(username);
     }
-    const existing = accounts.find((account) => account.username.toLowerCase() === username.toLowerCase());
+
+    const duplicate = db.getAccountByUsername(username);
+    if (duplicate && (!existing || duplicate.id !== existing.id)) {
+      throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว');
+    }
+
     if (existing) {
-      existing.label = label;
-      existing.encryptedPassword = encryptPassword(password);
-      if (username.toLowerCase() === activeUsername.toLowerCase()) existing.lastActiveAt = new Date().toISOString();
+      const fields = { label };
+      if (username !== existing.username) fields.username = username;
+      if (password) fields.password = encodePassword(password);
+      if (entry.openid != null) fields.openid = entry.openid ? String(entry.openid) : null;
+      if (entry.session_cookie != null) fields.session_cookie = entry.session_cookie ? String(entry.session_cookie) : null;
+      if (entry.last_login_at) fields.last_login_at = entry.last_login_at;
+      else if (activeUsername && username.toLowerCase() === String(activeUsername).toLowerCase()) fields.last_login_at = now;
+      db.updateAccount(existing.id, fields);
       updated++;
     } else {
-      accounts.push({
-        id: crypto.randomUUID(),
-        label,
+      if (!password) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+      db.insertAccount({
         username,
-        encryptedPassword: encryptPassword(password),
-        lastActiveAt: username.toLowerCase() === activeUsername.toLowerCase() ? new Date().toISOString() : null
+        password: encodePassword(password),
+        label,
+        openid: entry.openid ? String(entry.openid) : null,
+        session_cookie: entry.session_cookie ? String(entry.session_cookie) : null,
+        last_login_at: entry.last_login_at || (activeUsername && username.toLowerCase() === String(activeUsername).toLowerCase() ? now : null)
       });
       added++;
     }
   }
-  writeAccounts(accounts);
   return { added, updated };
 }
 
+function updateAccount(id, patch = {}) {
+  const existing = db.getAccountById(id);
+  if (!existing) return null;
+  const fields = {};
+
+  if (patch.username != null) {
+    const username = String(patch.username).trim();
+    assertValidUsername(username);
+    const duplicate = db.getAccountByUsername(username);
+    if (duplicate && duplicate.id !== existing.id) throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว');
+    fields.username = username;
+  }
+  if (patch.label != null) fields.label = String(patch.label).trim().slice(0, 100);
+  if (patch.password) {
+    const password = String(patch.password);
+    if (password.length > 512) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    fields.password = encodePassword(password);
+  }
+  if (Object.prototype.hasOwnProperty.call(patch, 'openid')) fields.openid = patch.openid ? String(patch.openid) : null;
+  if (Object.prototype.hasOwnProperty.call(patch, 'session_cookie')) {
+    fields.session_cookie = patch.session_cookie ? String(patch.session_cookie) : null;
+  }
+
+  db.updateAccount(existing.id, fields);
+  return getAccount(existing.id);
+}
+
 function getCredentials(id) {
-  const account = readAccounts().find((entry) => entry.id === id);
-  if (!account) return null;
-  return { username: account.username, password: decryptPassword(account.encryptedPassword) };
+  const row = db.getAccountById(id);
+  if (!row) return null;
+  return { username: row.username, password: decodePassword(row.password) };
 }
 
 function markActive(id) {
-  const accounts = readAccounts();
-  const account = accounts.find((entry) => entry.id === id);
-  if (!account) return false;
-  account.lastActiveAt = new Date().toISOString();
-  writeAccounts(accounts);
-  return true;
+  return db.markActive(id);
 }
 
 function markActiveByUsername(username) {
-  const accounts = readAccounts();
-  const account = accounts.find((entry) => entry.username.toLowerCase() === String(username).toLowerCase());
-  if (!account) return false;
-  account.lastActiveAt = new Date().toISOString();
-  writeAccounts(accounts);
-  return true;
+  return db.markActiveByUsername(username);
+}
+
+function recordLoginById(id, session = {}) {
+  const fields = { last_login_at: new Date().toISOString() };
+  const token = session.token || session.session_cookie;
+  if (token) fields.session_cookie = String(token);
+  const openid = session.openid || session.open_id;
+  if (openid) fields.openid = String(openid);
+  return db.updateAccount(id, fields) ? Number(id) : null;
+}
+
+function recordLoginByUsername(username, session = {}) {
+  const account = db.getAccountByUsername(username);
+  if (!account) return null;
+  return recordLoginById(account.id, session);
+}
+
+function findAccountIdByToken(token) {
+  const account = db.getAccountBySessionCookie(token);
+  return account ? account.id : null;
 }
 
 function removeAccount(id) {
-  const accounts = readAccounts();
-  const remaining = accounts.filter((entry) => entry.id !== id);
-  if (remaining.length === accounts.length) return false;
-  writeAccounts(remaining);
-  return true;
+  return db.removeAccount(id);
 }
 
-module.exports = { listAccounts, saveAccounts, getCredentials, markActive, markActiveByUsername, removeAccount };
+module.exports = {
+  listAccounts,
+  getAccount,
+  saveAccounts,
+  updateAccount,
+  getCredentials,
+  markActive,
+  markActiveByUsername,
+  recordLoginById,
+  recordLoginByUsername,
+  findAccountIdByToken,
+  removeAccount,
+  encodePassword,
+  decodePassword
+};

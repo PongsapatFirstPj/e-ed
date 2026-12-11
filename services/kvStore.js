@@ -1,35 +1,17 @@
-const fs = require('node:fs');
-const path = require('node:path');
+const db = require('./db');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const STORE_PATH = path.join(DATA_DIR, 'kv-store.json');
-
-function loadStore() {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-  if (!fs.existsSync(STORE_PATH)) {
-    fs.writeFileSync(STORE_PATH, '{}', 'utf8');
-  }
-  try {
-    return JSON.parse(fs.readFileSync(STORE_PATH, 'utf8') || '{}');
-  } catch {
-    return {};
-  }
-}
-
-function writeStore(store) {
-  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
-}
-
-function buildRecordTemplate({ recid, itemid, openid, courseid, ans } = {}) {
+function buildRecordTemplate({ itemid, openid, courseid, ans } = {}) {
   const fallbackCourse = String(openid ?? '').slice(0, 4);
   const resolvedCourse = courseid == null || courseid === ''
     ? (/^\d{4}$/.test(fallbackCourse) ? Number(fallbackCourse) : fallbackCourse)
     : courseid;
+  const courseNumber = Number(resolvedCourse);
+  const itemNumber = Number(itemid);
   return {
     recid: '',
-    itemid,
+    itemid: Number.isFinite(itemNumber) && String(itemid ?? '').trim() !== '' ? itemNumber : itemid,
     openid: '',
-    courseid: resolvedCourse,
+    courseid: Number.isFinite(courseNumber) && String(resolvedCourse ?? '').trim() !== '' ? courseNumber : resolvedCourse,
     ans: (Array.isArray(ans) ? ans : []).map((entry) => ({
       quizid: String(entry?.quizid ?? ''),
       quiz_type: entry?.quiz_type || 'M',
@@ -39,25 +21,37 @@ function buildRecordTemplate({ recid, itemid, openid, courseid, ans } = {}) {
   };
 }
 
-function saveRecord(itemid, recordObj = {}) {
-  const store = loadStore();
+function saveRecord(itemId, recordObj = {}) {
+  const itemid = Number(itemId);
   const record = buildRecordTemplate({ ...recordObj, itemid });
-  store[String(itemid)] = record;
-  writeStore(store);
+  // Store directly in DB — ans is already normalized to {quizid,quiz_type,ans}
+  db.saveQuizSolution(itemid, record.courseid, record.ans, record.ans.length);
   return record;
 }
 
-function loadRecord(itemid, overrides = {}) {
-  const record = loadStore()[String(itemid)];
-  if (!record) return null;
-  const copy = JSON.parse(JSON.stringify(record));
-  copy.recid = String(overrides.recid ?? '');
-  copy.openid = String(overrides.openid ?? '');
-  const prefix = copy.openid.slice(0, 4);
-  copy.courseid = overrides.courseid != null && overrides.courseid !== ''
-    ? overrides.courseid
-    : (/^\d{4}$/.test(prefix) ? Number(prefix) : prefix);
-  return copy;
+function loadRecord(itemId, overrides = {}) {
+  const itemid = Number(itemId);
+  const solution = db.loadQuizSolution(itemid);
+  if (!solution) return null;
+
+  const recid = overrides.recid != null && String(overrides.recid) !== ''
+    ? String(overrides.recid)
+    : String(solution.ansJson[0]?.quizid ?? '');
+  const openid = overrides.openid != null && String(overrides.openid) !== ''
+    ? String(overrides.openid)
+    : String(solution.ansJson[0]?.quizid ?? '');
+  const courseid = overrides.courseid != null && overrides.courseid !== ''
+    ? Number(overrides.courseid)
+    : solution.courseid;
+
+  return {
+    recid,
+    itemid,
+    openid,
+    courseid,
+    ans: solution.ansJson,
+    is_learn: true
+  };
 }
 
 function normalizeQuizTemplate(itemid, quizData) {
@@ -94,17 +88,17 @@ function normalizeQuizTemplate(itemid, quizData) {
   };
 }
 
-function saveQuizTemplate(itemid, quizData) {
-  const template = normalizeQuizTemplate(itemid, quizData);
+function saveQuizTemplate(itemId, quizData) {
+  const template = normalizeQuizTemplate(itemId, quizData);
   if (!template) return null;
-  const store = loadStore();
-  store[`quiz-template:${itemid}`] = template;
-  writeStore(store);
-  return template;
+  // In the new SQLite model, we don't store raw templates. The client fetches from upstream.
+  // This function is kept for backward compatibility with routes/sync.js.
+  return null;
 }
 
-function loadQuizTemplate(itemid) {
-  return loadStore()[`quiz-template:${itemid}`] || null;
+function loadQuizTemplate(itemId) {
+  // In the new SQLite model, we don't store raw templates. The client fetches from upstream.
+  return null;
 }
 
 function normalizeText(str) {
@@ -122,37 +116,12 @@ function normalizeText(str) {
 }
 
 function findCachedId(promptText, candidates) {
-  const store = loadStore();
-  const normalizedPrompt = normalizeText(promptText);
-  const cachedOptions = store[normalizedPrompt];
-  if (!Array.isArray(cachedOptions) || !cachedOptions.length) return null;
-
-  const cachedSet = new Set(cachedOptions);
-  for (const candidate of candidates) {
-    const candidateId = String(
-      candidate.id ?? candidate.choice_id ?? candidate.no ?? candidate.value ?? ''
-    );
-    if (!candidateId) continue;
-    const normalizedOption = normalizeText(candidate.text);
-    if (cachedSet.has(normalizedOption)) {
-      return candidateId;
-    }
-  }
+  // In the new SQLite model, we don't store cached pairs. The client fetches from upstream.
   return null;
 }
 
 function saveCachedPair(promptText, optionText) {
-  const store = loadStore();
-  const normalizedPrompt = normalizeText(promptText);
-  const normalizedOption = normalizeText(optionText);
-
-  if (!Array.isArray(store[normalizedPrompt])) {
-    store[normalizedPrompt] = [];
-  }
-  if (!store[normalizedPrompt].includes(normalizedOption)) {
-    store[normalizedPrompt].push(normalizedOption);
-    writeStore(store);
-  }
+  // In the new SQLite model, we don't store cached pairs. The client fetches from upstream.
 }
 
-module.exports = { buildRecordTemplate, saveRecord, loadRecord, normalizeQuizTemplate, saveQuizTemplate, loadQuizTemplate, normalizeText, findCachedId, saveCachedPair, loadStore, writeStore, STORE_PATH };
+module.exports = { buildRecordTemplate, saveRecord, loadRecord, normalizeQuizTemplate, saveQuizTemplate, loadQuizTemplate, normalizeText, findCachedId, saveCachedPair };

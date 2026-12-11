@@ -813,6 +813,31 @@ async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
     .map((row) => ({ row, button: row.actionButton }));
   const rows = renderedRows;
   batchRunning = true;
+  // 403 latch: a quiz item only fires once per sync cycle; if the item
+  // returns 403 (needsReview with status 403), mark it as failed and
+  // skip it in this run instead of retrying. The queue's catch block
+  // still applies backoff for subsequent items.
+  const firedItems = new Set();
+  // Escalating cooldown backoff: consecutive 403s wait 30s, 60s, 120s (cap)
+  // instead of firing the next item immediately and resetting upstream's
+  // cooldown timer. The wait stays cancellable via the stop buttons.
+  let consecutive403 = 0;
+  const waitForCooldown = async () => {
+    consecutive403++;
+    const waitMs = Math.min(120000, 30000 * (2 ** (consecutive403 - 1)));
+    courseBatchStatus.textContent = `ติดเวลาคูลดาวน์ (403) · รอ ${Math.round(waitMs / 1000)} วินาที (ครั้งที่ ${consecutive403})`;
+    await new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        batchCancelWait = null;
+        resolve();
+      }, waitMs);
+      batchCancelWait = () => {
+        clearTimeout(timer);
+        batchCancelWait = null;
+        resolve();
+      };
+    });
+  };
   try {
     for (let i = 0; i < rows.length; i++) {
       if (isCancelled() || batchAbortRequested) break;
@@ -823,23 +848,50 @@ async function runCurrentCourseQueue({ isCancelled = () => false } = {}) {
         courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (เสร็จแล้ว)`;
         continue;
       }
+      // Single-fire: skip items already attempted and rejected with 403
+      // earlier in this run (e.g. duplicate rows for the same quiz).
+      const quizKey = row.isQuiz ? String(row.itemData?.itemid || row.itemData?.item_id || '') : '';
+      if (quizKey && firedItems.has(quizKey)) {
+        if (button) {
+          button.textContent = 'Needs Review (403)';
+          button.disabled = false;
+          button.classList.remove('is-complete');
+        }
+        courseBatchStatus.textContent = `รายการที่ ${i + 1} ติดคูลดาวน์แล้วในรอบนี้ · ข้าม (Needs Review 403)`;
+        await waitForCooldown();
+        continue;
+      }
       courseBatchStatus.textContent = `กำลังดำเนินการรายการที่ ${i + 1}/${rows.length}...`;
       row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (quizKey) firedItems.add(quizKey);
       try {
         if (typeof row.executeAction !== 'function') throw new Error('ไม่พบตัวดำเนินการของรายการ');
         const completed = await row.executeAction();
         if (completed?.needsReview) {
           needsReview = true;
           result.skippedCount++;
-          courseBatchStatus.textContent = `รายการที่ ${i + 1} ต้องตรวจสอบ (${completed.status}) · กำลังไปต่อ`;
+          if (completed.status === 403) {
+            // Quiz 403s surface as needsReview (not thrown), so back off here
+            // before touching the next item; immediate retries reset the
+            // upstream cooldown timer.
+            await waitForCooldown();
+          } else {
+            courseBatchStatus.textContent = `รายการที่ ${i + 1} ต้องตรวจสอบ (${completed.status}) · กำลังไปต่อ`;
+          }
         } else if (!completed && button) {
           button.textContent = 'ลองใหม่';
           button.disabled = false;
           button.classList.remove('is-complete');
           result.failedCount++;
-        } else result.completedCount++;
+        } else {
+          result.completedCount++;
+          consecutive403 = 0;
+        }
       } catch (error) {
         console.error('Batch item error:', error);
+        if (error.status === 403 || /ใจเย็น/.test(error.message)) {
+          await waitForCooldown();
+        }
         if (button) {
           button.textContent = 'ลองใหม่';
           button.disabled = false;
@@ -1040,8 +1092,38 @@ async function processItemSync(btn, course, itemData) {
     const enableFallback = configData.enableFallback === true;
     const quizProbeDelay = Number(configData.quizProbeDelayMs) || 700;
 
+    // CACHE-FIRST CHECK: Look for verified solution in quiz_solutions before AI solving
+    let cachedAnswerMap = {};
+    let cacheHit = false;
+    try {
+      const cacheRes = await fetch(`/api/sync/solution-cache/${itemId}`, {
+        headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
+      });
+      const cacheData = await cacheRes.json();
+      if (cacheData.found && Array.isArray(cacheData.ansJson)) {
+        for (const entry of cacheData.ansJson) {
+          if (entry && entry.quizid && entry.ans != null && entry.ans !== '') {
+            const ansValue = entry.ans;
+            cachedAnswerMap[String(entry.quizid)] = Array.isArray(ansValue)
+              ? ansValue.map(String)
+              : [String(ansValue)];
+          }
+        }
+        cacheHit = Object.keys(cachedAnswerMap).length > 0;
+        if (cacheHit) {
+          btn.textContent = 'พบคำตอบที่บันทึกไว้ กำลังส่งคำตอบ…';
+        }
+      }
+    } catch (cacheError) {
+      // Cache check failures are non-fatal: fall through to normal flow
+      console.warn('Cache check failed:', cacheError.message || cacheError);
+    }
+
     let answerMap = {};
-    if (aiEnabled) {
+    if (cacheHit) {
+      // Use verified cached answers from quiz_solutions — skip AI solving entirely
+      answerMap = cachedAnswerMap;
+    } else if (aiEnabled) {
       btn.textContent = 'กำลังขอคำตอบจาก AI...';
       const solveRes = await fetch(`/api/sync/solve/${itemId}`, {
         method: 'POST',
@@ -1143,7 +1225,10 @@ async function processItemSync(btn, course, itemData) {
           quiz_type,
           ans: is_multi ? ans : (ans[0] ?? '')
         })),
-        is_learn: true
+        is_learn: true,
+        // Server enforces this review pace between quiz-session start
+        // (getQuiz) and the first sendAnswer on the uncached path.
+        delayMs: totalDelayMs
       };
 
       const res = await fetch(`/api/sync/batch/${itemId}`, {
@@ -1369,6 +1454,40 @@ async function processItemSync(btn, course, itemData) {
       ? `ได้ ${formatMetric(score)} คะแนน · เริ่มทำ`
       : `ได้ ${formatMetric(score)}/${formatMetric(itemScore)} คะแนน · ลองใหม่`;
     progressCache.delete(`${courseId}:${recid}`);
+
+    // SAVE NEW SOLUTION: After normal/fallback flow passes with full score,
+    // persist the verified ans to quiz_solutions so future runs match the cache-first check.
+    if (syncComplete && !cacheHit && stateList.length > 0) {
+      try {
+        const solutionEntries = stateList.map((node) => ({
+          quizid: node.quizid,
+          quiz_type: node.quiz_type,
+          ans: node.is_multi ? node.ans : (node.ans[0] ?? '')
+        }));
+        const saveRes = await fetch(`/api/sync/save-solution/${itemId}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-EED-Token': token,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            recid,
+            courseid: courseId,
+            ans: solutionEntries
+          })
+        });
+        if (saveRes.ok) {
+          console.log(`[quiz_solutions] Saved verified solution for itemid ${itemId}`);
+        } else {
+          const saveErr = await saveRes.json().catch(() => ({}));
+          console.warn('Could not save quiz solution:', saveErr.error || saveRes.status);
+        }
+      } catch (saveError) {
+        console.warn('Could not save quiz solution:', saveError.message || saveError);
+      }
+    }
+
     return syncComplete;
   } catch (err) {
     console.error('Sync error:', err);
@@ -1416,6 +1535,7 @@ async function postLessonCompletion(itemId, recid, lesson) {
 
   const response = await fetch(`/api/sync/lesson/${itemId}`, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: {
       Authorization: `Bearer ${token}`,
         'X-EED-Token': token,
@@ -1424,8 +1544,16 @@ async function postLessonCompletion(itemId, recid, lesson) {
     body: JSON.stringify({ lessonid, recid, duration })
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
-  if (data?.success === false) throw new Error(data.message || 'e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+  if (!response.ok) {
+    const error = new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
+    error.status = response.status;
+    throw error;
+  }
+  if (data?.success === false) {
+    const error = new Error(data.message || 'e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+    error.status = response.status;
+    throw error;
+  }
 }
 
 async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText) {
@@ -1452,7 +1580,21 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
     return true;
   } catch (error) {
     console.error('Lesson completion error:', error);
-    btn.textContent = 'ลองใหม่';
+    // Upstream 403 (pacing/cooldown, e.g. "ใจเย็น..."): surface as
+    // needsReview so the batch queue applies its escalating cooldown
+    // (30s → 60s → 120s) instead of firing the next item immediately
+    // and resetting upstream's cooldown timer. Mirrors the quiz path.
+    if (error.status === 403 || /ใจเย็น/.test(error.message || '')) {
+      btn.textContent = 'Needs Review (403)';
+      btn.disabled = false;
+      btn.classList.remove('is-complete');
+      return { needsReview: true, status: 403 };
+    }
+    // 401 (local/upstream auth) or 419 (upstream CSRF/session expired):
+    // surface a clear re-login prompt instead of a generic retry label.
+    btn.textContent = (error.status === 401 || error.status === 419)
+      ? 'เซสชันหมดอายุ — เข้าสู่ระบบใหม่'
+      : 'ลองใหม่';
     btn.disabled = false;
     btn.classList.remove('is-complete');
     return false;

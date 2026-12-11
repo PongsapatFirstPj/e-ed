@@ -1,9 +1,15 @@
 const express = require('express');
 const edClient = require('../services/edClient');
-const kvStore = require('../services/kvStore');
+const db = require('../services/db');
 
 const router = express.Router();
 const lastRequestAt = new Map();
+// Tracks opened upstream quiz sessions (only-item -> getQuiz, with the
+// attempt's app-no/app-time pair) per token+item+recid so the batch flow
+// can enforce the review pace between session start and answer submission
+// without restarting the session on every hill-climbing probe.
+const quizSessions = new Map();
+const QUIZ_SESSION_TTL_MS = 10 * 60 * 1000;
 
 const sleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));
 
@@ -23,12 +29,67 @@ async function waitForRequestInterval(token, seconds) {
   if (waitMs) await sleep(waitMs);
 }
 
-async function sendQuizAnswerWithInterval(itemId, payload, token, seconds) {
+async function sendQuizAnswerWithInterval(itemId, payload, token, seconds, session) {
   await waitForRequestInterval(token, seconds);
   try {
-    return await edClient.sendQuizAnswer(itemId, payload, token);
+    return await edClient.sendQuizAnswer(itemId, payload, token, session);
   } finally {
     lastRequestAt.set(token, Date.now());
+  }
+}
+
+function quizSessionKey(token, itemId, recid) {
+  return `${token}:${itemId}:${recid}`;
+}
+
+// Minimum dwell between quiz-session open (only-item -> getQuiz) and
+// sendAnswer, per the verified browser flow; shorter gaps are rejected
+// upstream with the 403 pacing message.
+const REVIEW_FLOOR_MS = 85000;
+const REVIEW_PER_QUESTION_MS = 5500;
+
+// Required dwell: max(client pace, 5.5s/question, 85s floor), capped at 5 min.
+function requiredDwellMs(payload, delayOverride) {
+  const count = Array.isArray(payload?.ans) ? payload.ans.length : 0;
+  const raw = Number(delayOverride ?? payload?.delayMs);
+  const fromClient = Number.isInteger(raw) && raw > 0 ? raw : 0;
+  return Math.min(300000, Math.max(fromClient, count * REVIEW_PER_QUESTION_MS, REVIEW_FLOOR_MS));
+}
+
+// Returns the opened session entry for this token+item+recid, opening a
+// fresh upstream attempt (only-item -> getQuiz) when none is active.
+async function ensureQuizSession(itemId, token, payload) {
+  const recid = payload?.recid;
+  if (recid == null || String(recid).trim() === '') return null;
+  const key = quizSessionKey(token, itemId, String(recid));
+  const existing = quizSessions.get(key);
+  if (existing && Date.now() - existing.startedAt < QUIZ_SESSION_TTL_MS) return { ...existing, fresh: false };
+  const startedAt = Date.now();
+  const session = await edClient.beginQuizSession(itemId, token, { courseid: payload.courseid });
+  const entry = { startedAt, session };
+  quizSessions.set(key, entry);
+  return { ...entry, fresh: true };
+}
+
+// Exact browser payload types for /sendAnswer.
+function normalizeAnswerPayload(payload, itemId) {
+  const out = { ...(payload || {}) };
+  if (out.recid != null && out.recid !== '') out.recid = Number(out.recid);
+  out.itemid = Number(itemId);
+  if (out.openid != null) out.openid = String(out.openid);
+  if (out.courseid != null && out.courseid !== '') out.courseid = Number(out.courseid);
+  if (out.is_learn == null) out.is_learn = true;
+  return out;
+}
+
+// Post-submit completion tracking, browser-style. Only ever called after
+// sendAnswer returned HTTP 200; failures are logged and swallowed because
+// sendAnswer's own response already carries its set_learn_progress result.
+async function reportLearnProgress(itemId, payload, startedAt, token) {
+  try {
+    await edClient.setLearnProgress(itemId, payload?.recid, (Date.now() - startedAt) / 1000, token);
+  } catch (error) {
+    console.warn(`[setLearnProgress item ${itemId}] HTTP ${error.status || 502}: ${error.message}`);
   }
 }
 
@@ -46,6 +107,23 @@ router.get('/sync/config', async (_req, res) => {
   });
 });
 
+router.get('/sync/solution-cache/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  if (!token || !/^\d+$/.test(String(itemId || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+  try {
+    const solution = db.loadQuizSolution(itemId);
+    if (solution) {
+      return res.status(200).json({ found: true, ansJson: solution.ansJson, itemid: solution.itemid, courseid: solution.courseid });
+    }
+    return res.status(200).json({ found: false });
+  } catch (error) {
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
 router.get('/sync/quiz/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
@@ -54,11 +132,8 @@ router.get('/sync/quiz/:itemId', async (req, res) => {
   }
 
   try {
-    let data = kvStore.loadQuizTemplate(itemId);
-    if (!data) {
-      data = await edClient.getQuiz(itemId, token, req.query);
-      kvStore.saveQuizTemplate(itemId, data);
-    }
+    // In the SQLite model, we don't cache templates. Fetch from upstream.
+    const data = await edClient.getQuiz(itemId, token, req.query);
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
@@ -123,6 +198,7 @@ router.post('/sync/lesson/:itemId', async (req, res) => {
     const data = await edClient.completeLesson(lessonid, itemId, recid, videoDuration, token);
     return res.status(200).json(data);
   } catch (error) {
+    console.error(`[/api/sync/lesson/${itemId}] HTTP ${error.status || 502}: ${error.message}`);
     return res.status(error.status || 502).json({ error: error.message });
   }
 });
@@ -136,11 +212,30 @@ router.post('/sync/solve/:itemId', async (req, res) => {
 
   try {
     const { recid, openid, courseid } = req.body || {};
-    const quizData = kvStore.loadQuizTemplate(itemId);
+    // In the SQLite model, we don't cache templates. Fetch from upstream.
+    const quizData = await edClient.getQuiz(itemId, token, { recid, openid, courseid });
     const result = await edClient.getQuizWithAnswers(itemId, token, { recid, openid, courseid }, quizData);
     return res.status(200).json(result);
   } catch (error) {
     console.error(`[/api/sync/solve/${itemId}] HTTP ${error.status || 502}: ${error.message}`);
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+router.post('/sync/save-solution/:itemId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  const { recid, courseid, ans } = req.body || {};
+  if (!token || !/^\d+$/.test(String(itemId || '')) || !recid || String(recid).trim() === '' || !courseid) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+  if (!Array.isArray(ans) || !ans.length) {
+    return res.status(400).json({ error: 'คำตอบไม่ถูกต้อง' });
+  }
+  try {
+    db.saveQuizSolution(itemId, courseid, ans);
+    return res.status(200).json({ ok: true, itemid: Number(itemId), courseid: Number(courseid) });
+  } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
   }
 });
@@ -188,17 +283,34 @@ router.post('/sync/record/:itemId', async (req, res) => {
       ? (/^\d{4}$/.test(coursePrefix) ? Number(coursePrefix) : coursePrefix)
       : courseid;
     const quizSession = { recid: String(recid), openid: activeOpenid, courseid: activeCourseid };
-    const cachedPayload = kvStore.loadRecord(itemId, quizSession);
-    if (cachedPayload) Object.assign(cachedPayload, { itemid: String(itemId), ...quizSession });
-    await edClient.getQuiz(itemId, token, quizSession);
-    await sleep(delayMs);
-    if (!cachedPayload) return res.status(200).json({ found: false });
-    const data = await sendQuizAnswerWithInterval(itemId, cachedPayload, token, interval);
+    // Load the cached payload from quiz_solutions table.
+    const solution = db.loadQuizSolution(itemId);
+    if (!solution) return res.status(200).json({ found: false });
+    const cachedPayload = {
+      recid: String(recid),
+      itemid: solution.itemid,
+      openid: activeOpenid,
+      courseid: activeCourseid,
+      ans: solution.ansJson,
+      is_learn: true
+    };
+    // Open the attempt browser-style (only-item -> quiz fetch), dwell for
+    // the required review pace, then submit under the same app headers.
+    const startedAt = Date.now();
+    const session = await edClient.beginQuizSession(itemId, token, { courseid: quizSession.courseid });
+    quizSessions.set(quizSessionKey(token, itemId, quizSession.recid), { startedAt, session });
+    const remainingMs = requiredDwellMs(cachedPayload, delayMs) - (Date.now() - startedAt);
+    if (remainingMs > 0) await sleep(remainingMs);
+    const sendPayload = normalizeAnswerPayload(cachedPayload, itemId);
+    const data = await sendQuizAnswerWithInterval(itemId, sendPayload, token, interval, session);
+    // HTTP 200 reached: completion tracking (never before submit).
+    await reportLearnProgress(itemId, sendPayload, startedAt, token);
     const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
     const complete = candidates.some((entry) => entry && typeof entry === 'object' && (
       entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
     ));
-    if (complete) kvStore.saveRecord(itemId, cachedPayload);
+    // In the SQLite model, we don't cache full records in sync_records. The quiz_solutions table
+    // already contains the verified answers.
     return res.status(200).json({ found: true, complete, data });
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
@@ -216,11 +328,28 @@ router.post('/sync/batch/:itemId', async (req, res) => {
   if (interval == null) return;
   try {
     const payload = req.body || {};
-    const data = await sendQuizAnswerWithInterval(itemId, payload, token, interval);
+    // Uncached submissions reach here without an opened upstream attempt:
+    // open one browser-style (only-item -> quiz fetch) and enforce the
+    // review pace between session open and sendAnswer, otherwise upstream
+    // rejects with 403 "ใจเย็น ค่อย ๆ ทบทวนข้อสอบก่อน". Hill-climbing
+    // probes reuse the active session and its app-no/app-time headers, so
+    // only the remaining pace (if any) is waited out.
+    const entry = await ensureQuizSession(itemId, token, payload);
+    if (entry) {
+      const remainingMs = requiredDwellMs(payload) - (Date.now() - entry.startedAt);
+      if (remainingMs > 0) await sleep(remainingMs);
+    }
+    // delayMs is a local pacing hint, not part of the upstream contract;
+    // send the exact browser payload types.
+    const { delayMs: _delayMs, ...rawPayload } = payload;
+    const sendPayload = normalizeAnswerPayload(rawPayload, itemId);
+    const data = await sendQuizAnswerWithInterval(itemId, sendPayload, token, interval, entry?.session);
+    // HTTP 200 reached on a freshly opened attempt: report completion
+    // progress once per attempt (never before submit, never on probes).
+    if (entry?.fresh) await reportLearnProgress(itemId, sendPayload, entry.startedAt, token);
     const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
-    if (candidates.some((entry) => entry && typeof entry === 'object' && (
-      entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
-    ))) kvStore.saveRecord(itemId, payload);
+    // In the SQLite model, we don't cache full records in sync_records. The quiz_solutions table
+    // already contains the verified answers.
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });

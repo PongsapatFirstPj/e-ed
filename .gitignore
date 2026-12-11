@@ -4,3 +4,17 @@ npm-debug.log*
 .vscode/gemini-mcp/status.json
 data/*
 !data/kv-store.json
+data/e-ed.db
+data/e-ed.db-wal
+data/e-ed.db-shm
+.playwright-mcp/
+litellm_config.yaml
+opencode.json
+live-403-debug.js
+live-403-final-report.md
+debug-403*.log
+debug-403*.md
+test-fix.js
+test-lesson-403-msg.js
+test-lesson-419.js
+TASKS.md

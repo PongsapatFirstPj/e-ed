@@ -1,6 +1,7 @@
+const crypto = require('node:crypto');
 const http = require('node:http');
 const https = require('node:https');
-const kvStore = require('./kvStore');
+const db = require('./db');
 
 const UPSTREAM_BASE = (process.env.UPSTREAM_BASE || 'https://e-ed.e-tech.ac.th').replace(/\/$/, '');
 const USER_AGENT = process.env.USER_AGENT || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -162,14 +163,48 @@ function quizReferer(courseid, itemId) {
     : `${UPSTREAM_BASE}/subject/${encodeURIComponent(courseid)}/quiz/${encodeURIComponent(itemId)}`;
 }
 
-function getQuiz(itemId, token, { courseid } = {}) {
+// Browser quiz flow: each attempt carries an app-no/app-time header pair
+// generated when the session opens (only-item -> quiz fetch) and reused
+// verbatim on sendAnswer, so upstream can match the submission to the
+// attempt start and measure dwell time.
+function newQuizSession() {
+  return { appNo: crypto.randomUUID(), appTime: Math.floor(Date.now() / 1000) };
+}
+
+function quizSessionHeaders(session) {
+  return session ? { 'app-no': session.appNo, 'app-time': String(session.appTime) } : {};
+}
+
+function getOnlyItem(itemId, token, courseid, session) {
+  return request(`${UPSTREAM_BASE}/api/only-item/${encodeURIComponent(itemId)}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json, text/plain, */*',
+      Referer: quizReferer(courseid, itemId),
+      ...quizSessionHeaders(session)
+    }
+  });
+}
+
+function getQuiz(itemId, token, { courseid, session } = {}) {
+  // Browser parity: plain fetch, no query string.
   return request(`${UPSTREAM_BASE}/api/quiz/${encodeURIComponent(itemId)}`, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/json, text/plain, */*',
-      Referer: quizReferer(courseid, itemId)
+      Referer: quizReferer(courseid, itemId),
+      ...quizSessionHeaders(session)
     }
   });
+}
+
+// Opens a quiz attempt exactly like the web UI: only-item, then quiz fetch,
+// under one app-no/app-time pair that sendQuizAnswer must reuse.
+async function beginQuizSession(itemId, token, { courseid } = {}) {
+  const session = newQuizSession();
+  await getOnlyItem(itemId, token, courseid, session);
+  await getQuiz(itemId, token, { courseid, session });
+  return session;
 }
 
 function getItemLessons(itemId, recid, token) {
@@ -229,7 +264,13 @@ async function getWebSessionHeaders(token) {
     Origin: UPSTREAM_BASE,
     Referer: `${UPSTREAM_BASE}/`,
     ...(session.cookieHeader ? { Cookie: session.cookieHeader } : {}),
-    ...(session.xsrfToken ? { 'X-XSRF-TOKEN': session.xsrfToken, 'X-CSRF-TOKEN': session.xsrfToken } : {})
+    // Send ONLY X-XSRF-TOKEN (browser/axios parity). Laravel's
+    // VerifyCsrfToken reads X-CSRF-TOKEN raw (plaintext session token
+    // expected) with precedence over X-XSRF-TOKEN (which it decrypts);
+    // sending the encrypted cookie value as X-CSRF-TOKEN therefore
+    // always mismatches -> HTTP 419 on web routes like /heartbeat,
+    // while /api/* (no CSRF middleware) kept succeeding.
+    ...(session.xsrfToken ? { 'X-XSRF-TOKEN': session.xsrfToken } : {})
   };
 }
 
@@ -265,8 +306,13 @@ async function postHeartbeat(payload, token) {
       let bodyParsed;
       try { bodyParsed = raw ? JSON.parse(raw) : null; } catch { bodyParsed = raw; }
       if (!response.ok) {
-        const message = bodyParsed && typeof bodyParsed === 'object' && bodyParsed.error
-          ? bodyParsed.error
+        // Laravel error bodies carry text in `message` (quiz pacing 403s use
+        // `error`); preserve whichever upstream sent instead of a bare status.
+        const upstreamText = bodyParsed && typeof bodyParsed === 'object'
+          ? (bodyParsed.error || bodyParsed.message)
+          : null;
+        const message = upstreamText
+          ? String(upstreamText)
           : `e-ed ตอบกลับด้วยสถานะ ${response.status}`;
         throw new UpstreamError(response.status, message);
       }
@@ -319,8 +365,11 @@ function upstreamRequest(url, options = {}) {
         try { body = raw ? JSON.parse(raw) : null; } catch { body = raw; }
         const ok = res.statusCode >= 200 && res.statusCode < 300;
         if (!ok) {
-          const message = body && typeof body === 'object' && body.error
-            ? body.error
+          const upstreamText = body && typeof body === 'object'
+            ? (body.error || body.message)
+            : null;
+          const message = upstreamText
+            ? String(upstreamText)
             : `e-ed ตอบกลับด้วยสถานะ ${res.statusCode}`;
           reject(new UpstreamError(res.statusCode, message));
           return;
@@ -334,17 +383,35 @@ function upstreamRequest(url, options = {}) {
   });
 }
 
-async function sendQuizAnswer(itemId, payload, token) {
+async function sendQuizAnswer(itemId, payload, token, session) {
   return request(`${UPSTREAM_BASE}/api/quiz/v2/${encodeURIComponent(itemId)}/sendAnswer`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
       Accept: 'application/json, text/plain, */*',
-      Referer: quizReferer(payload.courseid, itemId)
+      Referer: quizReferer(payload.courseid, itemId),
+      ...quizSessionHeaders(session)
     },
     body: JSON.stringify(payload)
   }, { max429Retries: 2 });
+}
+
+function setLearnProgress(itemId, recid, elapsedSeconds, token) {
+  return request(`${UPSTREAM_BASE}/api/setLearnProgress`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/plain, */*'
+    },
+    body: JSON.stringify({
+      itemid: Number(itemId),
+      recid: Number(recid),
+      view_time: Math.round(Number(elapsedSeconds) || 0),
+      percent: 100
+    })
+  });
 }
 
 async function callGemini(parts, itemId) {
@@ -528,11 +595,19 @@ async function getQuizWithAnswers(itemId, token, session, quizData) {
 }
 
 function kvFindCachedId(promptText, candidates) {
-  return kvStore.findCachedId(promptText, candidates);
+  // In the SQLite model, we don't store cached pairs. Return null.
+  return null;
 }
 
 function kvSaveCachedPair(promptText, optionText) {
-  kvStore.saveCachedPair(promptText, optionText);
+  // In the SQLite model, we don't store cached pairs. No-op.
 }
 
-module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
+// Fetch answers from quiz_solutions table
+function getQuizAnswers(itemId, courseid) {
+  const solution = db.loadQuizSolution(itemId);
+  if (!solution) return null;
+  return solution.ansJson;
+}
+
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
