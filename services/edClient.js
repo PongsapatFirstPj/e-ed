@@ -250,6 +250,9 @@ async function getWebSessionHeaders(token) {
       if (separator > 0) cookies.set(pair.slice(0, separator).trim(), pair.slice(separator + 1).trim());
     }
     const cookieHeader = [...cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+    if (!cookieHeader) {
+      console.warn(`[WebSession] Sanctum handshake returned no cookies (last HTTP ${response.status}) — upstream may be challenging/throttling this egress IP; web routes (e.g. /heartbeat) will likely fail with 419`);
+    }
     let xsrfToken = cookies.get('XSRF-TOKEN') || '';
     try { xsrfToken = decodeURIComponent(xsrfToken); } catch {}
     session = { cookieHeader, xsrfToken, expiresAt: Date.now() + WEB_SESSION_TTL_MS };
