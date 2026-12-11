@@ -1,0 +1,216 @@
+- generic [ref=f31e3]:
+  - navigation [ref=f31e4]:
+    - link [ref=f31e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f31e6]
+    - link "" [ref=f31e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f31e10]:
+      - generic [ref=f31e11]: Year
+      - combobox "Year" [ref=f31e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f31e13]: /
+      - combobox [ref=f31e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f31e15]:
+      - listitem [ref=f31e16]:
+        - button [ref=f31e17] [cursor=pointer]:
+          - img "avatar" [ref=f31e19]
+  - banner [ref=f31e20]:
+    - generic [ref=f31e21]:
+      - link "M122" [ref=f31e23] [cursor=pointer]:
+        - /url: /subject/5718
+      - link "ภาษาอังกฤษเพื่องานธุรกิจ" [ref=f31e26] [cursor=pointer]:
+        - /url: /subject/5718
+      - button "" [ref=f31e29] [cursor=pointer]
+  - generic [ref=f31e32]:
+    - complementary [ref=f31e33]:
+      - generic [ref=f31e34]:
+        - heading "Topics" [level=2] [ref=f31e35]
+        - button "ปิดเมนู Topics" [ref=f31e36] [cursor=pointer]:
+          - generic [ref=f31e37]: 
+      - generic [ref=f31e38]:
+        - generic [ref=f31e39]:
+          - generic [ref=f31e40]: คำอธิบายรายวิชา + Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f31e43] [cursor=pointer]:
+            - /url: /subject/5718/topic/734157/lesson
+            - generic [ref=f31e44]: 
+            - generic [ref=f31e45]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f31e48] [cursor=pointer]:
+            - /url: /subject/5718/topic/734957/lesson
+            - generic [ref=f31e49]: 
+            - generic [ref=f31e50]: Course Syllabus
+        - generic [ref=f31e51]:
+          - generic [ref=f31e52]: "UNIT 1: Signs and Symbols"
+          - generic [ref=f31e54]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f31e56] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852281
+              - generic [ref=f31e57]: 
+              - generic [ref=f31e58]: แบบทดสอบก่อนเรียน
+            - generic [ref=f31e61]:
+              - generic [ref=f31e62]: สอบได้ 75/75 คะแนน
+              - generic [ref=f31e63]: คิดเป็น 100%
+          - link " เนื้อหาการเรียน" [ref=f31e66] [cursor=pointer]:
+            - /url: /subject/5718/topic/843245/lesson
+            - generic [ref=f31e67]: 
+            - generic [ref=f31e68]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f31e71] [cursor=pointer]:
+            - /url: /subject/5718/topic/843253/lesson
+            - generic [ref=f31e72]: 
+            - generic [ref=f31e73]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f31e76] [cursor=pointer]:
+            - /url: /subject/5718/topic/843257/lesson
+            - generic [ref=f31e77]: 
+            - generic [ref=f31e78]: คลิปวีดีโอ
+          - generic [ref=f31e80]:
+            - link " แบบทดสอบหลังเรียน" [ref=f31e82] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852285
+              - generic [ref=f31e83]: 
+              - generic [ref=f31e84]: แบบทดสอบหลังเรียน
+            - generic [ref=f31e87]:
+              - generic [ref=f31e88]: สอบได้ 74/75 คะแนน
+              - generic [ref=f31e89]: คิดเป็น 99%
+        - generic [ref=f31e90]:
+          - generic [ref=f31e91]: "UNIT 2: Welcome to My Workplace"
+          - generic [ref=f31e93]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f31e95] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852289
+              - generic [ref=f31e96]: 
+              - generic [ref=f31e97]: แบบทดสอบก่อนเรียน
+            - generic [ref=f31e100]:
+              - generic [ref=f31e101]: สอบได้ 74/75 คะแนน
+              - generic [ref=f31e102]: คิดเป็น 99%
+          - link " เนื้อหาการเรียน" [ref=f31e105] [cursor=pointer]:
+            - /url: /subject/5718/topic/843273/lesson
+            - generic [ref=f31e106]: 
+            - generic [ref=f31e107]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f31e110] [cursor=pointer]:
+            - /url: /subject/5718/topic/843289/lesson
+            - generic [ref=f31e111]: 
+            - generic [ref=f31e112]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f31e115] [cursor=pointer]:
+            - /url: /subject/5718/topic/843301/lesson
+            - generic [ref=f31e116]: 
+            - generic [ref=f31e117]: คลิปวีดีโอ
+          - generic [ref=f31e119]:
+            - link " แบบทดสอบหลังเรียน" [ref=f31e121] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852293
+              - generic [ref=f31e122]: 
+              - generic [ref=f31e123]: แบบทดสอบหลังเรียน
+            - generic [ref=f31e126]:
+              - generic [ref=f31e127]: สอบได้ 74/75 คะแนน
+              - generic [ref=f31e128]: คิดเป็น 99%
+        - generic [ref=f31e129]:
+          - generic [ref=f31e130]: "UNIT 3: Working with Office Equipment"
+          - generic [ref=f31e132]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f31e134] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852297
+              - generic [ref=f31e135]: 
+              - generic [ref=f31e136]: แบบทดสอบก่อนเรียน
+            - generic [ref=f31e139]:
+              - generic [ref=f31e140]: สอบได้ 74/75 คะแนน
+              - generic [ref=f31e141]: คิดเป็น 99%
+          - link " เนื้อหาการเรียน" [ref=f31e144] [cursor=pointer]:
+            - /url: /subject/5718/topic/845169/lesson
+            - generic [ref=f31e145]: 
+            - generic [ref=f31e146]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f31e149] [cursor=pointer]:
+            - /url: /subject/5718/topic/845173/lesson
+            - generic [ref=f31e150]: 
+            - generic [ref=f31e151]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f31e154] [cursor=pointer]:
+            - /url: /subject/5718/topic/845177/lesson
+            - generic [ref=f31e155]: 
+            - generic [ref=f31e156]: คลิปวีดีโอ
+          - generic [ref=f31e158]:
+            - generic [ref=f31e159]: 
+            - generic [ref=f31e160]: แบบทดสอบหลังเรียน
+        - generic [ref=f31e161]:
+          - generic [ref=f31e162]: "UNIT 4: Careers & Job Duties"
+          - generic [ref=f31e164]:
+            - generic [ref=f31e165]: 
+            - generic [ref=f31e166]: แบบทดสอบก่อนเรียน
+          - generic [ref=f31e169]:
+            - generic [ref=f31e170]: 
+            - generic [ref=f31e171]: เนื้อหาการเรียน
+          - generic [ref=f31e174]:
+            - generic [ref=f31e175]: 
+            - generic [ref=f31e176]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f31e179]:
+            - generic [ref=f31e180]: 
+            - generic [ref=f31e181]: คลิปวีดีโอ
+          - generic [ref=f31e183]:
+            - generic [ref=f31e184]: 
+            - generic [ref=f31e185]: แบบทดสอบหลังเรียน
+        - generic [ref=f31e186]:
+          - generic [ref=f31e187]: Final Examination
+          - generic [ref=f31e189]:
+            - generic [ref=f31e190]: 
+            - generic [ref=f31e191]: Final Examination
+    - main [ref=f31e192]:
+      - generic [ref=f31e193]:
+        - generic [ref=f31e194]:
+          - generic [ref=f31e195]: ความคืบหน้าบทเรียน
+          - generic [ref=f31e196]: ดูแล้ว 0
+          - generic [ref=f31e197]: /
+          - generic [ref=f31e198]: ทั้งหมด 1
+        - tablist [ref=f31e200]:
+          - listitem [ref=f31e201]:
+            - button "1 คลิปวีดีโอ" [ref=f31e202] [cursor=pointer]:
+              - generic [ref=f31e203]: "1"
+              - generic [ref=f31e204]: คลิปวีดีโอ
+      - generic [ref=f31e207]:
+        - generic [ref=f31e208]: คลิปวีดีโอ
+        - generic [ref=f31e212]:
+          - generic [ref=f31e213]:
+            - iframe [ref=f31e215]:
+              - generic [ref=f32e1]:
+                - generic "YouTube Video Player" [ref=f32e3]
+                - generic [ref=f32e5]:
+                  - generic:
+                    - generic:
+                      - generic [ref=f32e6] [cursor=pointer]
+                      - button "Play video" [ref=f32e10] [cursor=pointer]
+                      - button "Hide player controls" [ref=f32e14] [cursor=pointer]
+                      - generic [ref=f32e16]:
+                        - generic [ref=f32e23]:
+                          - generic [ref=f32e24]:
+                            - 'link "Unit: 3 Working with Office Equipment" [ref=f32e25] [cursor=pointer]':
+                              - /url: https://www.youtube.com/watch?v=dMgXNfrSZF0
+                            - link "อังกฤษอีเทค" [ref=f32e26] [cursor=pointer]:
+                              - /url: /channel/UCFXf4c3y-xXnIevVNSZU2AA
+                          - generic [ref=f32e28]:
+                            - button [ref=f32e29] [cursor=pointer]:
+                              - img "thumbnail-image" [ref=f32e30]
+                            - generic [ref=f32e32]:
+                              - generic: อังกฤษอีเทค
+                              - generic: 37 subscribers
+                        - generic [ref=f32e33]:
+                          - button "Share" [ref=f32e36] [cursor=pointer]
+                          - link "Watch on YouTube" [ref=f32e47] [cursor=pointer]:
+                            - /url: https://www.youtube.com/watch?v=dMgXNfrSZF0
+                            - generic [ref=f32e48]: Watch on
+            - generic [ref=f31e216] [cursor=pointer]: 
+          - button "ขยายเต็มจอ" [ref=f31e218] [cursor=pointer]:
+            - generic [ref=f31e219]: 
+        - generic [ref=f31e221]:
+          - generic [ref=f31e222]:
+            - generic [ref=f31e223]: 
+            - generic [ref=f31e224]: ยังไม่ดู
+          - generic [ref=f31e225]:
+            - generic [ref=f31e226]: 
+            - generic [ref=f31e227]: เวลาเต็ม 6 นาที 36 วินาที
+          - generic [ref=f31e228]:
+            - generic [ref=f31e229]: 
+            - generic [ref=f31e230]: 0 วินาที
+          - generic [ref=f31e231]:
+            - generic [ref=f31e232]: 
+            - generic [ref=f31e233]: 0%
+          - generic [ref=f31e234]:
+            - generic [ref=f31e235]: 
+            - generic [ref=f31e236]: ยังไม่มีการบันทึกการดู

@@ -1,0 +1,242 @@
+- generic [ref=f29e3]:
+  - navigation [ref=f29e4]:
+    - link [ref=f29e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f29e6]
+    - link "" [ref=f29e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f29e10]:
+      - generic [ref=f29e11]: Year
+      - combobox "Year" [ref=f29e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f29e13]: /
+      - combobox [ref=f29e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f29e15]:
+      - listitem [ref=f29e16]:
+        - button [ref=f29e17] [cursor=pointer]:
+          - img "avatar" [ref=f29e19]
+  - banner [ref=f29e20]:
+    - generic [ref=f29e21]:
+      - link "0130" [ref=f29e23] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม" [ref=f29e26] [cursor=pointer]:
+        - /url: /subject/6572
+      - button "" [ref=f29e29] [cursor=pointer]
+  - generic [ref=f29e32]:
+    - complementary [ref=f29e33]:
+      - generic [ref=f29e34]:
+        - heading "Topics" [level=2] [ref=f29e35]
+        - button "ปิดเมนู Topics" [ref=f29e36] [cursor=pointer]:
+          - generic [ref=f29e37]: 
+      - generic [ref=f29e38]:
+        - generic [ref=f29e39]:
+          - generic [ref=f29e40]: คอร์ส
+          - link " คอร์ส" [ref=f29e43] [cursor=pointer]:
+            - /url: /subject/6572/topic/950297/lesson
+            - generic [ref=f29e44]: 
+            - generic [ref=f29e45]: คอร์ส
+        - generic [ref=f29e46]:
+          - generic [ref=f29e47]: หลักสูตร
+          - link " คำอธิบายรายวิชา" [ref=f29e50] [cursor=pointer]:
+            - /url: /subject/6572/topic/954145/lesson
+            - generic [ref=f29e51]: 
+            - generic [ref=f29e52]: คำอธิบายรายวิชา
+        - generic [ref=f29e53]:
+          - generic [ref=f29e54]: หน่วยที่ 1 ตรวจประเมินข้อกำหนดกฎหมายและบ่งชี้อันตรายในพื้นที่ทำงาน
+          - generic [ref=f29e56]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f29e58] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954185
+              - generic [ref=f29e59]: 
+              - generic [ref=f29e60]: แบบทดสอบก่อนเรียน
+            - generic [ref=f29e63]:
+              - generic [ref=f29e64]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e65]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f29e68] [cursor=pointer]:
+            - /url: /subject/6572/topic/954193/lesson
+            - generic [ref=f29e69]: 
+            - generic [ref=f29e70]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f29e73] [cursor=pointer]:
+            - /url: /subject/6572/topic/954301/lesson
+            - generic [ref=f29e74]: 
+            - generic [ref=f29e75]: VDO
+          - generic [ref=f29e77]:
+            - link " แบบทดสอบหลังเรียน" [ref=f29e79] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954189
+              - generic [ref=f29e80]: 
+              - generic [ref=f29e81]: แบบทดสอบหลังเรียน
+            - generic [ref=f29e84]:
+              - generic [ref=f29e85]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e86]: คิดเป็น 100%
+        - generic [ref=f29e87]:
+          - generic [ref=f29e88]: หน่วยที่ 2 ประเมินความเสี่ยงและจัดทำแผนควบคุมป้องกันอุบัติเหตุในงานอาชีพ
+          - generic [ref=f29e90]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f29e92] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954229
+              - generic [ref=f29e93]: 
+              - generic [ref=f29e94]: แบบทดสอบก่อนเรียน
+            - generic [ref=f29e97]:
+              - generic [ref=f29e98]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e99]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f29e102] [cursor=pointer]:
+            - /url: /subject/6572/topic/954197/lesson
+            - generic [ref=f29e103]: 
+            - generic [ref=f29e104]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f29e107] [cursor=pointer]:
+            - /url: /subject/6572/topic/954305/lesson
+            - generic [ref=f29e108]: 
+            - generic [ref=f29e109]: VDO
+          - generic [ref=f29e111]:
+            - link " แบบทดสอบหลังเรียน" [ref=f29e113] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954233
+              - generic [ref=f29e114]: 
+              - generic [ref=f29e115]: แบบทดสอบหลังเรียน
+            - generic [ref=f29e118]:
+              - generic [ref=f29e119]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e120]: คิดเป็น 100%
+        - generic [ref=f29e121]:
+          - generic [ref=f29e122]: หน่วยที่ 3 ประเมินและปรับปรุงสถานีงานตามหลักการยศาสตร์
+          - generic [ref=f29e124]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f29e126] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954237
+              - generic [ref=f29e127]: 
+              - generic [ref=f29e128]: แบบทดสอบก่อนเรียน
+            - generic [ref=f29e131]:
+              - generic [ref=f29e132]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e133]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f29e136] [cursor=pointer]:
+            - /url: /subject/6572/topic/954201/lesson
+            - generic [ref=f29e137]: 
+            - generic [ref=f29e138]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f29e141] [cursor=pointer]:
+            - /url: /subject/6572/topic/954309/lesson
+            - generic [ref=f29e142]: 
+            - generic [ref=f29e143]: VDO
+          - generic [ref=f29e145]:
+            - link " แบบทดสอบหลังเรียน" [ref=f29e147] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954241
+              - generic [ref=f29e148]: 
+              - generic [ref=f29e149]: แบบทดสอบหลังเรียน
+            - generic [ref=f29e152]:
+              - generic [ref=f29e153]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e154]: คิดเป็น 100%
+        - generic [ref=f29e155]:
+          - generic [ref=f29e156]: หน่วยที่ 4 ตรวจวัดและปรับแต่งสภาพแวดล้อมทางกายภาพในสถานที่ทำงาน
+          - generic [ref=f29e158]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f29e160] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954245
+              - generic [ref=f29e161]: 
+              - generic [ref=f29e162]: แบบทดสอบก่อนเรียน
+            - generic [ref=f29e165]:
+              - generic [ref=f29e166]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e167]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f29e170] [cursor=pointer]:
+            - /url: /subject/6572/topic/954205/lesson
+            - generic [ref=f29e171]: 
+            - generic [ref=f29e172]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f29e175] [cursor=pointer]:
+            - /url: /subject/6572/topic/954313/lesson
+            - generic [ref=f29e176]: 
+            - generic [ref=f29e177]: VDO
+          - generic [ref=f29e179]:
+            - link " แบบทดสอบหลังเรียน" [ref=f29e181] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954249
+              - generic [ref=f29e182]: 
+              - generic [ref=f29e183]: แบบทดสอบหลังเรียน
+            - generic [ref=f29e186]:
+              - generic [ref=f29e187]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e188]: คิดเป็น 100%
+        - generic [ref=f29e189]:
+          - generic [ref=f29e190]: หน่วยที่ 5 จัดหา ตรวจสอบ และติดตั้งอุปกรณ์ความปลอดภัยพร้อมป้ายสัญลักษณ์เตือนภัย
+          - generic [ref=f29e192]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f29e194] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954253
+              - generic [ref=f29e195]: 
+              - generic [ref=f29e196]: แบบทดสอบก่อนเรียน
+            - generic [ref=f29e199]:
+              - generic [ref=f29e200]: สอบได้ 10/10 คะแนน
+              - generic [ref=f29e201]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f29e204] [cursor=pointer]:
+            - /url: /subject/6572/topic/954209/lesson
+            - generic [ref=f29e205]: 
+            - generic [ref=f29e206]: เอกสารประกอบการเรียน
+          - generic [ref=f29e209]:
+            - generic [ref=f29e210]: 
+            - generic [ref=f29e211]: VDO
+          - generic [ref=f29e213]:
+            - generic [ref=f29e214]: 
+            - generic [ref=f29e215]: แบบทดสอบหลังเรียน
+        - generic [ref=f29e216]:
+          - generic [ref=f29e217]: หน่วยที่ 6 ปฏิบัติการปฐมพยาบาลและช่วยชีวิตขั้นพื้นฐานในภาวะฉุกเฉิน
+          - generic [ref=f29e219]:
+            - generic [ref=f29e220]: 
+            - generic [ref=f29e221]: แบบทดสอบก่อนเรียน
+          - generic [ref=f29e224]:
+            - generic [ref=f29e225]: 
+            - generic [ref=f29e226]: เอกสารประกอบการเรียน
+          - generic [ref=f29e229]:
+            - generic [ref=f29e230]: 
+            - generic [ref=f29e231]: VDO
+          - generic [ref=f29e233]:
+            - generic [ref=f29e234]: 
+            - generic [ref=f29e235]: แบบทดสอบหลังเรียน
+        - generic [ref=f29e236]:
+          - generic [ref=f29e237]: หน่วยที่ 7 คัดแยกและจัดการของเสียอันตรายในกระบวนการทำงาน
+          - generic [ref=f29e239]:
+            - generic [ref=f29e240]: 
+            - generic [ref=f29e241]: แบบทดสอบก่อนเรียน
+          - generic [ref=f29e244]:
+            - generic [ref=f29e245]: 
+            - generic [ref=f29e246]: เอกสารประกอบการเรียน
+          - generic [ref=f29e249]:
+            - generic [ref=f29e250]: 
+            - generic [ref=f29e251]: VDO
+          - generic [ref=f29e253]:
+            - generic [ref=f29e254]: 
+            - generic [ref=f29e255]: แบบทดสอบหลังเรียน
+        - generic [ref=f29e256]:
+          - generic [ref=f29e257]: หน่วยที่ 8 ตรวจวัดมลพิษและจัดทำโครงการปรับปรุงสิ่งแวดล้อมในงานอาชีพ
+          - generic [ref=f29e259]:
+            - generic [ref=f29e260]: 
+            - generic [ref=f29e261]: แบบทดสอบก่อนเรียน
+          - generic [ref=f29e264]:
+            - generic [ref=f29e265]: 
+            - generic [ref=f29e266]: เอกสารประกอบการเรียน
+          - generic [ref=f29e269]:
+            - generic [ref=f29e270]: 
+            - generic [ref=f29e271]: VDO
+          - generic [ref=f29e273]:
+            - generic [ref=f29e274]: 
+            - generic [ref=f29e275]: แบบทดสอบหลังเรียน
+    - main [ref=f29e276]:
+      - generic [ref=f29e277]:
+        - heading "ความก้าวหน้าในการเรียน" [level=1] [ref=f29e279]
+        - generic [ref=f29e280]:
+          - article [ref=f29e281]:
+            - generic [ref=f29e282]:
+              - generic [aria-hidden] [ref=f29e283]: 
+              - text: หัวข้อการเรียน
+            - generic [ref=f29e285]:
+              - generic [ref=f29e286]:
+                - generic [ref=f29e287]: 0/0
+                - generic [ref=f29e288]: จำนวน
+              - generic [ref=f29e290]:
+                - generic [ref=f29e291]: 0%
+                - generic [ref=f29e292]: ความก้าวหน้า
+          - article [ref=f29e293]:
+            - generic [ref=f29e294]:
+              - generic [aria-hidden] [ref=f29e295]: 
+              - text: คะแนน
+            - generic [ref=f29e297]:
+              - generic [ref=f29e298]:
+                - generic [ref=f29e299]: 0/0
+                - generic [ref=f29e300]: คะแนนรวม
+              - generic [ref=f29e302]:
+                - generic [ref=f29e303]: 0%
+                - generic [ref=f29e304]: คิดเป็น
+          - text: 

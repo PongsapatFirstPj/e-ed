@@ -1,0 +1,235 @@
+- generic [ref=f7e3]:
+  - navigation [ref=f7e4]:
+    - link [ref=f7e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f7e6]
+    - link "" [ref=f7e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f7e10]:
+      - generic [ref=f7e11]: Year
+      - combobox "Year" [ref=f7e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f7e13]: /
+      - combobox [ref=f7e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f7e15]:
+      - listitem [ref=f7e16]:
+        - button "avatar ธีรวัฒน์ มีจันทร์" [ref=f7e17] [cursor=pointer]:
+          - img "avatar" [ref=f7e19]
+          - generic [ref=f7e20]: ธีรวัฒน์ มีจันทร์
+  - banner [ref=f7e21]:
+    - generic [ref=f7e22]:
+      - link "0220" [ref=f7e24] [cursor=pointer]:
+        - /url: /subject/6465
+      - link "โปรแกรมจำลองการทำงานด้วยคอมพิวเตอร์ Computer Simulation Program" [ref=f7e27] [cursor=pointer]:
+        - /url: /subject/6465
+        - generic [ref=f7e28]: โปรแกรมจำลองการทำงานด้วยคอมพิวเตอร์
+        - generic [ref=f7e29]: Computer Simulation Program
+      - generic [ref=f7e30]:
+        - generic [ref=f7e31]:
+          - generic [ref=f7e32]: Start Date
+          - generic [ref=f7e33]: 19 ต.ค. 2569
+        - generic [ref=f7e34]:
+          - generic [ref=f7e35]: End Date
+          - generic [ref=f7e36]: 20 ก.พ. 2570
+      - generic [ref=f7e37]: Teacher อ.นริศรา มีใย
+      - text: 
+  - generic [ref=f7e40]:
+    - complementary [ref=f7e41]:
+      - generic [ref=f7e42]:
+        - heading "Topics" [level=2] [ref=f7e43]
+        - text: 
+      - generic [ref=f7e44]:
+        - generic [ref=f7e45]:
+          - generic [ref=f7e46]: คำอธิบายรายวิชา และ Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f7e49] [cursor=pointer]:
+            - /url: /subject/6465/topic/889361/lesson
+            - generic [ref=f7e50]: 
+            - generic [ref=f7e51]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f7e54] [cursor=pointer]:
+            - /url: /subject/6465/topic/889373/lesson
+            - generic [ref=f7e55]: 
+            - generic [ref=f7e56]: Course Syllabus
+        - generic [ref=f7e57]:
+          - generic [ref=f7e58]: หน่วยที่ 1 ศึกษาและวิเคราะห์ความต้องการของระบบและการเขียนโปรแกรมเบื้องต้น (สป.1)
+          - generic [ref=f7e60]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f7e62] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905645
+              - generic [ref=f7e63]: 
+              - generic [ref=f7e64]: แบบทดสอบก่อนเรียน
+            - generic [ref=f7e67]:
+              - generic [ref=f7e68]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e69]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f7e72] [cursor=pointer]:
+            - /url: /subject/6465/topic/896133/lesson
+            - generic [ref=f7e73]: 
+            - generic [ref=f7e74]: เนื้อหา (2)
+          - link " ศึกษาและวิเคราะห์ความต้องการของระบบและการเขียนโปรแกรมเบื้องต้น - วิดิโอ" [ref=f7e77] [cursor=pointer]:
+            - /url: /subject/6465/topic/901013/lesson
+            - generic [ref=f7e78]: 
+            - generic [ref=f7e79]: ศึกษาและวิเคราะห์ความต้องการของระบบและการเขียนโปรแกรมเบื้องต้น - วิดิโอ
+          - generic [ref=f7e81]:
+            - link " แบบทดสอบหลังเรียน" [ref=f7e83] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905649
+              - generic [ref=f7e84]: 
+              - generic [ref=f7e85]: แบบทดสอบหลังเรียน
+            - generic [ref=f7e88]:
+              - generic [ref=f7e89]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e90]: คิดเป็น 100%
+        - generic [ref=f7e91]:
+          - generic [ref=f7e92]: หน่วยที่ 2 ออกแบบคลาสและโครงสร้างเชิงวัตถุ (สป.2-5)
+          - generic [ref=f7e94]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f7e96] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905653
+              - generic [ref=f7e97]: 
+              - generic [ref=f7e98]: แบบทดสอบก่อนเรียน
+            - generic [ref=f7e101]:
+              - generic [ref=f7e102]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e103]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f7e106] [cursor=pointer]:
+            - /url: /subject/6465/topic/901033/lesson
+            - generic [ref=f7e107]: 
+            - generic [ref=f7e108]: เนื้อหา (2)
+          - link " ออกแบบคลาสและโครงสร้างเชิงวัตถุ - วิดิโอ" [ref=f7e111] [cursor=pointer]:
+            - /url: /subject/6465/topic/901057/lesson
+            - generic [ref=f7e112]: 
+            - generic [ref=f7e113]: ออกแบบคลาสและโครงสร้างเชิงวัตถุ - วิดิโอ
+          - generic [ref=f7e115]:
+            - link " แบบทดสอบหลังเรียน" [ref=f7e117] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905657
+              - generic [ref=f7e118]: 
+              - generic [ref=f7e119]: แบบทดสอบหลังเรียน
+            - generic [ref=f7e122]:
+              - generic [ref=f7e123]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e124]: คิดเป็น 100%
+        - generic [ref=f7e125]:
+          - generic [ref=f7e126]: หน่วยที่ 3 สร้างโปรเจกต์ด้วย Visual Studio 2019 และ เขียนคำสั่ง SQL สำหรับจัดการข้อมูล (สป.6-12)
+          - generic [ref=f7e128]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f7e130] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905661
+              - generic [ref=f7e131]: 
+              - generic [ref=f7e132]: แบบทดสอบก่อนเรียน
+            - generic [ref=f7e135]:
+              - generic [ref=f7e136]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e137]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f7e140] [cursor=pointer]:
+            - /url: /subject/6465/topic/901073/lesson
+            - generic [ref=f7e141]: 
+            - generic [ref=f7e142]: เนื้อหา (2)
+          - link " สร้างโปรเจกต์ด้วย Visual Studio 2019 และ เขียนคำสั่ง SQL สำหรับจัดการข้อมูล - วิดิโอ" [ref=f7e145] [cursor=pointer]:
+            - /url: /subject/6465/topic/901077/lesson
+            - generic [ref=f7e146]: 
+            - generic [ref=f7e147]: สร้างโปรเจกต์ด้วย Visual Studio 2019 และ เขียนคำสั่ง SQL สำหรับจัดการข้อมูล - วิดิโอ
+          - generic [ref=f7e149]:
+            - link " แบบทดสอบหลังเรียน" [ref=f7e151] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905665
+              - generic [ref=f7e152]: 
+              - generic [ref=f7e153]: แบบทดสอบหลังเรียน
+            - generic [ref=f7e156]:
+              - generic [ref=f7e157]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e158]: คิดเป็น 100%
+        - generic [ref=f7e159]:
+          - generic [ref=f7e160]: หน่วยที่ 4 เขียนโปรแกรมเชื่อมกับฐานข้อมูล (สป.13-18)
+          - generic [ref=f7e162]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f7e164] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905669
+              - generic [ref=f7e165]: 
+              - generic [ref=f7e166]: แบบทดสอบก่อนเรียน
+            - generic [ref=f7e169]:
+              - generic [ref=f7e170]: สอบได้ 10/10 คะแนน
+              - generic [ref=f7e171]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f7e174] [cursor=pointer]:
+            - /url: /subject/6465/topic/901085/lesson
+            - generic [ref=f7e175]: 
+            - generic [ref=f7e176]: เนื้อหา (2)
+          - generic [ref=f7e179]:
+            - generic [ref=f7e180]: 
+            - generic [ref=f7e181]: เขียนโปรแกรมเชื่อมกับฐานข้อมูล - วิดิโอ
+          - generic [ref=f7e183]:
+            - generic [ref=f7e184]: 
+            - generic [ref=f7e185]: แบบทดสอบหลังเรียน
+    - main [ref=f7e186]:
+      - generic [ref=f7e187]:
+        - generic [ref=f7e188]:
+          - generic [ref=f7e189]: ความคืบหน้าบทเรียน
+          - generic [ref=f7e190]: ดูแล้ว 1
+          - generic [ref=f7e191]: /
+          - generic [ref=f7e192]: ทั้งหมด 2
+        - tablist [ref=f7e194]:
+          - listitem [ref=f7e195]:
+            - button " เขียนโปรแกรมเชื่อมกับฐานข้อมูล" [ref=f7e196] [cursor=pointer]:
+              - generic [ref=f7e197]: 
+              - generic [ref=f7e199]: เขียนโปรแกรมเชื่อมกับฐานข้อมูล
+          - listitem [ref=f7e200]:
+            - button "2 Inforgrapghic เขียนโปรแกรมเชื่อมกับฐานข้อมูล" [ref=f7e201] [cursor=pointer]:
+              - generic [ref=f7e202]: "2"
+              - generic [ref=f7e203]: Inforgrapghic เขียนโปรแกรมเชื่อมกับฐานข้อมูล
+      - generic [ref=f7e206]:
+        - generic [ref=f7e207]:
+          - generic [ref=f7e208]: เขียนโปรแกรมเชื่อมกับฐานข้อมูล
+          - generic [ref=f7e209]: ดูครบแล้ว 100%
+        - generic [ref=f7e215]:
+          - text:                    
+          - generic [ref=f7e218]:
+            - generic [ref=f7e219]:
+              - button " Toggle Sidebar" [ref=f7e220] [cursor=pointer]:
+                - text: 
+                - generic: Toggle Sidebar
+              - button " Find" [ref=f7e222] [cursor=pointer]:
+                - text: 
+                - generic: Find
+              - generic [ref=f7e223]:
+                - text: 
+                - button " Next" [disabled] [ref=f7e224] [cursor=pointer]:
+                  - text: 
+                  - generic: Next
+              - spinbutton "Page" [ref=f7e225]: "0"
+              - generic [ref=f7e226]: of 0
+            - generic [ref=f7e227]:
+              - button " Presentation Mode" [ref=f7e228] [cursor=pointer]:
+                - text: 
+                - generic: Presentation Mode
+              - button " Open" [ref=f7e229] [cursor=pointer]:
+                - text: 
+                - generic: Open
+              - button " Print" [ref=f7e230] [cursor=pointer]:
+                - text: 
+                - generic: Print
+              - button " Download" [ref=f7e231] [cursor=pointer]:
+                - text: 
+                - generic: Download
+              - link " Current View":
+                - /url: "#"
+                - text: 
+                - generic: Current View
+              - button " Tools" [ref=f7e233] [cursor=pointer]:
+                - text: 
+                - generic: Tools
+            - generic [ref=f7e234]:
+              - generic [ref=f7e235]:
+                - button " Zoom Out" [ref=f7e236] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom Out
+                - button " Zoom In" [ref=f7e238] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom In
+              - generic [ref=f7e239]:
+                - combobox "Zoom" [ref=f7e240]:
+                  - option "Automatic Zoom" [selected]
+                  - option "Actual Size"
+                  - option "Page Fit"
+                  - option "Page Width"
+                  - option "50%"
+                  - option "75%"
+                  - option "100%"
+                  - option "125%"
+                  - option "150%"
+                  - option "200%"
+                  - option "300%"
+                  - option "400%"
+                - text: 

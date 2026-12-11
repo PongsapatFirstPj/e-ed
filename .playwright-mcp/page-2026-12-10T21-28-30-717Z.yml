@@ -1,0 +1,141 @@
+- generic [ref=f59e3]:
+  - navigation [ref=f59e4]:
+    - link [ref=f59e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f59e6]
+    - link "" [ref=f59e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f59e10]:
+      - generic [ref=f59e11]: Year
+      - combobox "Year" [ref=f59e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f59e13]: /
+      - combobox [ref=f59e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f59e15]:
+      - listitem [ref=f59e16]:
+        - button [ref=f59e17] [cursor=pointer]:
+          - img "avatar" [ref=f59e19]
+  - banner [ref=f59e20]:
+    - generic [ref=f59e21]:
+      - link "0130" [ref=f59e23] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม" [ref=f59e26] [cursor=pointer]:
+        - /url: /subject/6572
+      - button "" [ref=f59e29] [cursor=pointer]
+  - generic [ref=f59e32]:
+    - complementary [ref=f59e33]:
+      - generic [ref=f59e34]:
+        - heading "Topics" [level=2] [ref=f59e35]
+        - button "ปิดเมนู Topics" [ref=f59e36] [cursor=pointer]:
+          - generic [ref=f59e37]: 
+      - generic [ref=f59e38]:
+        - generic [ref=f59e39]:
+          - generic [ref=f59e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f59e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f59e44]: 
+            - generic [ref=f59e45]: COURSE SYLLABUS
+        - generic [ref=f59e46]:
+          - generic [ref=f59e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - link " แบบทดสอบก่อนเรียน" [ref=f59e51] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624781
+            - generic [ref=f59e52]: 
+            - generic [ref=f59e53]: แบบทดสอบก่อนเรียน
+          - generic [ref=f59e58]:
+            - generic [ref=f59e59]: 
+            - generic [ref=f59e60]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - generic [ref=f59e63]:
+            - generic [ref=f59e64]: 
+            - generic [ref=f59e65]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f59e67]:
+            - generic [ref=f59e68]: 
+            - generic [ref=f59e69]: แบบทดสอบหลังเรียน
+        - generic [ref=f59e70]:
+          - generic [ref=f59e71]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f59e73]:
+            - generic [ref=f59e74]: 
+            - generic [ref=f59e75]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f59e78]:
+            - generic [ref=f59e79]: 
+            - generic [ref=f59e80]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f59e83]:
+            - generic [ref=f59e84]: 
+            - generic [ref=f59e85]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f59e87]:
+            - generic [ref=f59e88]: 
+            - generic [ref=f59e89]: แบบทดสอบ หลังเรียน
+        - generic [ref=f59e90]:
+          - generic [ref=f59e91]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f59e93]:
+            - generic [ref=f59e94]: 
+            - generic [ref=f59e95]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f59e98]:
+            - generic [ref=f59e99]: 
+            - generic [ref=f59e100]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f59e103]:
+            - generic [ref=f59e104]: 
+            - generic [ref=f59e105]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f59e107]:
+            - generic [ref=f59e108]: 
+            - generic [ref=f59e109]: แบบทดสอบ หลังเรียน
+        - generic [ref=f59e110]:
+          - generic [ref=f59e111]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f59e113]:
+            - generic [ref=f59e114]: 
+            - generic [ref=f59e115]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f59e118]:
+            - generic [ref=f59e119]: 
+            - generic [ref=f59e120]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f59e123]:
+            - generic [ref=f59e124]: 
+            - generic [ref=f59e125]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f59e127]:
+            - generic [ref=f59e128]: 
+            - generic [ref=f59e129]: แบบทดสอบ หลังเรียน
+        - generic [ref=f59e130]:
+          - generic [ref=f59e131]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f59e133]:
+            - generic [ref=f59e134]: 
+            - generic [ref=f59e135]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f59e138]:
+            - generic [ref=f59e139]: 
+            - generic [ref=f59e140]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f59e143]:
+            - generic [ref=f59e144]: 
+            - generic [ref=f59e145]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f59e147]:
+            - generic [ref=f59e148]: 
+            - generic [ref=f59e149]: แบบทดสอบ หลังเรียน
+    - main [ref=f59e150]:
+      - generic [ref=f59e151]:
+        - heading "ความก้าวหน้าในการเรียน" [level=1] [ref=f59e153]
+        - generic [ref=f59e154]:
+          - article [ref=f59e155]:
+            - generic [ref=f59e156]:
+              - generic [aria-hidden] [ref=f59e157]: 
+              - text: หัวข้อการเรียน
+            - generic [ref=f59e159]:
+              - generic [ref=f59e160]:
+                - generic [ref=f59e161]: 1/21
+                - generic [ref=f59e162]: จำนวน
+              - generic [ref=f59e164]:
+                - generic [ref=f59e165]: 5%
+                - generic [ref=f59e166]: ความก้าวหน้า
+          - article [ref=f59e167]:
+            - generic [ref=f59e168]:
+              - generic [aria-hidden] [ref=f59e169]: 
+              - text: คะแนน
+            - generic [ref=f59e171]:
+              - generic [ref=f59e172]:
+                - generic [ref=f59e173]: 0/0
+                - generic [ref=f59e174]: คะแนนรวม
+              - generic [ref=f59e176]:
+                - generic [ref=f59e177]: 0%
+                - generic [ref=f59e178]: คิดเป็น
+          - text: 

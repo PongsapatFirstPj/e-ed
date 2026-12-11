@@ -1,0 +1,265 @@
+- generic [ref=f37e3]:
+  - navigation [ref=f37e4]:
+    - link [ref=f37e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f37e6]
+    - link "" [ref=f37e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f37e10]:
+      - generic [ref=f37e11]: Year
+      - combobox "Year" [ref=f37e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f37e13]: /
+      - combobox [ref=f37e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f37e15]:
+      - listitem [ref=f37e16]:
+        - button "avatar ณัฏฐณิชา ทองประ" [ref=f37e17] [cursor=pointer]:
+          - img "avatar" [ref=f37e19]
+          - generic [ref=f37e20]: ณัฏฐณิชา ทองประ
+  - banner [ref=f37e21]:
+    - generic [ref=f37e22]:
+      - link "0130" [ref=f37e24] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม Health Safety Environment" [ref=f37e27] [cursor=pointer]:
+        - /url: /subject/6572
+        - generic [ref=f37e28]: สุขภาพ ความปลอดภัยและสิ่งแวดล้อม
+        - generic [ref=f37e29]: Health Safety Environment
+      - generic [ref=f37e30]:
+        - generic [ref=f37e31]:
+          - generic [ref=f37e32]: Start Date
+          - generic [ref=f37e33]: 19 ต.ค. 2569
+        - generic [ref=f37e34]:
+          - generic [ref=f37e35]: End Date
+          - generic [ref=f37e36]: 20 ก.พ. 2570
+      - generic [ref=f37e37]: Teacher อ.วาลินี ใจเย็น
+      - text: 
+  - generic [ref=f37e40]:
+    - complementary [ref=f37e41]:
+      - generic [ref=f37e42]:
+        - heading "Topics" [level=2] [ref=f37e43]
+        - text: 
+      - generic [ref=f37e44]:
+        - generic [ref=f37e45]:
+          - generic [ref=f37e46]: คอร์ส
+          - link " คอร์ส" [ref=f37e49] [cursor=pointer]:
+            - /url: /subject/6572/topic/950297/lesson
+            - generic [ref=f37e50]: 
+            - generic [ref=f37e51]: คอร์ส
+        - generic [ref=f37e52]:
+          - generic [ref=f37e53]: หลักสูตร
+          - link " คำอธิบายรายวิชา" [ref=f37e56] [cursor=pointer]:
+            - /url: /subject/6572/topic/954145/lesson
+            - generic [ref=f37e57]: 
+            - generic [ref=f37e58]: คำอธิบายรายวิชา
+        - generic [ref=f37e59]:
+          - generic [ref=f37e60]: หน่วยที่ 1 ตรวจประเมินข้อกำหนดกฎหมายและบ่งชี้อันตรายในพื้นที่ทำงาน
+          - generic [ref=f37e62]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f37e64] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954185
+              - generic [ref=f37e65]: 
+              - generic [ref=f37e66]: แบบทดสอบก่อนเรียน
+            - generic [ref=f37e69]:
+              - generic [ref=f37e70]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e71]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f37e74] [cursor=pointer]:
+            - /url: /subject/6572/topic/954193/lesson
+            - generic [ref=f37e75]: 
+            - generic [ref=f37e76]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f37e79] [cursor=pointer]:
+            - /url: /subject/6572/topic/954301/lesson
+            - generic [ref=f37e80]: 
+            - generic [ref=f37e81]: VDO
+          - generic [ref=f37e83]:
+            - link " แบบทดสอบหลังเรียน" [ref=f37e85] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954189
+              - generic [ref=f37e86]: 
+              - generic [ref=f37e87]: แบบทดสอบหลังเรียน
+            - generic [ref=f37e90]:
+              - generic [ref=f37e91]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e92]: คิดเป็น 100%
+        - generic [ref=f37e93]:
+          - generic [ref=f37e94]: หน่วยที่ 2 ประเมินความเสี่ยงและจัดทำแผนควบคุมป้องกันอุบัติเหตุในงานอาชีพ
+          - generic [ref=f37e96]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f37e98] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954229
+              - generic [ref=f37e99]: 
+              - generic [ref=f37e100]: แบบทดสอบก่อนเรียน
+            - generic [ref=f37e103]:
+              - generic [ref=f37e104]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e105]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f37e108] [cursor=pointer]:
+            - /url: /subject/6572/topic/954197/lesson
+            - generic [ref=f37e109]: 
+            - generic [ref=f37e110]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f37e113] [cursor=pointer]:
+            - /url: /subject/6572/topic/954305/lesson
+            - generic [ref=f37e114]: 
+            - generic [ref=f37e115]: VDO
+          - generic [ref=f37e117]:
+            - link " แบบทดสอบหลังเรียน" [ref=f37e119] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954233
+              - generic [ref=f37e120]: 
+              - generic [ref=f37e121]: แบบทดสอบหลังเรียน
+            - generic [ref=f37e124]:
+              - generic [ref=f37e125]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e126]: คิดเป็น 100%
+        - generic [ref=f37e127]:
+          - generic [ref=f37e128]: หน่วยที่ 3 ประเมินและปรับปรุงสถานีงานตามหลักการยศาสตร์
+          - generic [ref=f37e130]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f37e132] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954237
+              - generic [ref=f37e133]: 
+              - generic [ref=f37e134]: แบบทดสอบก่อนเรียน
+            - generic [ref=f37e137]:
+              - generic [ref=f37e138]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e139]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f37e142] [cursor=pointer]:
+            - /url: /subject/6572/topic/954201/lesson
+            - generic [ref=f37e143]: 
+            - generic [ref=f37e144]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f37e147] [cursor=pointer]:
+            - /url: /subject/6572/topic/954309/lesson
+            - generic [ref=f37e148]: 
+            - generic [ref=f37e149]: VDO
+          - generic [ref=f37e151]:
+            - link " แบบทดสอบหลังเรียน" [ref=f37e153] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954241
+              - generic [ref=f37e154]: 
+              - generic [ref=f37e155]: แบบทดสอบหลังเรียน
+            - generic [ref=f37e158]:
+              - generic [ref=f37e159]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e160]: คิดเป็น 100%
+        - generic [ref=f37e161]:
+          - generic [ref=f37e162]: หน่วยที่ 4 ตรวจวัดและปรับแต่งสภาพแวดล้อมทางกายภาพในสถานที่ทำงาน
+          - generic [ref=f37e164]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f37e166] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954245
+              - generic [ref=f37e167]: 
+              - generic [ref=f37e168]: แบบทดสอบก่อนเรียน
+            - generic [ref=f37e171]:
+              - generic [ref=f37e172]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e173]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f37e176] [cursor=pointer]:
+            - /url: /subject/6572/topic/954205/lesson
+            - generic [ref=f37e177]: 
+            - generic [ref=f37e178]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f37e181] [cursor=pointer]:
+            - /url: /subject/6572/topic/954313/lesson
+            - generic [ref=f37e182]: 
+            - generic [ref=f37e183]: VDO
+          - generic [ref=f37e185]:
+            - link " แบบทดสอบหลังเรียน" [ref=f37e187] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954249
+              - generic [ref=f37e188]: 
+              - generic [ref=f37e189]: แบบทดสอบหลังเรียน
+            - generic [ref=f37e192]:
+              - generic [ref=f37e193]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e194]: คิดเป็น 100%
+        - generic [ref=f37e195]:
+          - generic [ref=f37e196]: หน่วยที่ 5 จัดหา ตรวจสอบ และติดตั้งอุปกรณ์ความปลอดภัยพร้อมป้ายสัญลักษณ์เตือนภัย
+          - generic [ref=f37e198]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f37e200] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954253
+              - generic [ref=f37e201]: 
+              - generic [ref=f37e202]: แบบทดสอบก่อนเรียน
+            - generic [ref=f37e205]:
+              - generic [ref=f37e206]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e207]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f37e210] [cursor=pointer]:
+            - /url: /subject/6572/topic/954209/lesson
+            - generic [ref=f37e211]: 
+            - generic [ref=f37e212]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f37e215] [cursor=pointer]:
+            - /url: /subject/6572/topic/954317/lesson
+            - generic [ref=f37e216]: 
+            - generic [ref=f37e217]: VDO
+          - generic [ref=f37e219]:
+            - link " แบบทดสอบหลังเรียน" [ref=f37e221] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954257
+              - generic [ref=f37e222]: 
+              - generic [ref=f37e223]: แบบทดสอบหลังเรียน
+            - generic [ref=f37e226]:
+              - generic [ref=f37e227]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e228]: คิดเป็น 100%
+        - generic [ref=f37e229]:
+          - generic [ref=f37e230]: หน่วยที่ 6 ปฏิบัติการปฐมพยาบาลและช่วยชีวิตขั้นพื้นฐานในภาวะฉุกเฉิน
+          - generic [ref=f37e232]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f37e234] [cursor=pointer]:
+              - /url: /subject/6572/quiz/954261
+              - generic [ref=f37e235]: 
+              - generic [ref=f37e236]: แบบทดสอบก่อนเรียน
+            - generic [ref=f37e239]:
+              - generic [ref=f37e240]: สอบได้ 10/10 คะแนน
+              - generic [ref=f37e241]: คิดเป็น 100%
+          - link " เอกสารประกอบการเรียน" [ref=f37e244] [cursor=pointer]:
+            - /url: /subject/6572/topic/954213/lesson
+            - generic [ref=f37e245]: 
+            - generic [ref=f37e246]: เอกสารประกอบการเรียน
+          - link " VDO" [ref=f37e249] [cursor=pointer]:
+            - /url: /subject/6572/topic/954321/lesson
+            - generic [ref=f37e250]: 
+            - generic [ref=f37e251]: VDO
+          - generic [ref=f37e253]:
+            - generic [ref=f37e254]: 
+            - generic [ref=f37e255]: แบบทดสอบหลังเรียน
+        - generic [ref=f37e256]:
+          - generic [ref=f37e257]: หน่วยที่ 7 คัดแยกและจัดการของเสียอันตรายในกระบวนการทำงาน
+          - generic [ref=f37e259]:
+            - generic [ref=f37e260]: 
+            - generic [ref=f37e261]: แบบทดสอบก่อนเรียน
+          - generic [ref=f37e264]:
+            - generic [ref=f37e265]: 
+            - generic [ref=f37e266]: เอกสารประกอบการเรียน
+          - generic [ref=f37e269]:
+            - generic [ref=f37e270]: 
+            - generic [ref=f37e271]: VDO
+          - generic [ref=f37e273]:
+            - generic [ref=f37e274]: 
+            - generic [ref=f37e275]: แบบทดสอบหลังเรียน
+        - generic [ref=f37e276]:
+          - generic [ref=f37e277]: หน่วยที่ 8 ตรวจวัดมลพิษและจัดทำโครงการปรับปรุงสิ่งแวดล้อมในงานอาชีพ
+          - generic [ref=f37e279]:
+            - generic [ref=f37e280]: 
+            - generic [ref=f37e281]: แบบทดสอบก่อนเรียน
+          - generic [ref=f37e284]:
+            - generic [ref=f37e285]: 
+            - generic [ref=f37e286]: เอกสารประกอบการเรียน
+          - generic [ref=f37e289]:
+            - generic [ref=f37e290]: 
+            - generic [ref=f37e291]: VDO
+          - generic [ref=f37e293]:
+            - generic [ref=f37e294]: 
+            - generic [ref=f37e295]: แบบทดสอบหลังเรียน
+    - main [ref=f37e296]:
+      - generic [ref=f37e297]:
+        - heading "ความก้าวหน้าในการเรียน" [level=1] [ref=f37e299]
+        - generic [ref=f37e300]:
+          - article [ref=f37e301]:
+            - generic [ref=f37e302]:
+              - generic [aria-hidden] [ref=f37e303]: 
+              - text: หัวข้อการเรียน
+            - generic [ref=f37e305]:
+              - generic [ref=f37e306]:
+                - generic [ref=f37e307]: 0/0
+                - generic [ref=f37e308]: จำนวน
+              - generic [ref=f37e310]:
+                - generic [ref=f37e311]: 0%
+                - generic [ref=f37e312]: ความก้าวหน้า
+          - article [ref=f37e313]:
+            - generic [ref=f37e314]:
+              - generic [aria-hidden] [ref=f37e315]: 
+              - text: คะแนน
+            - generic [ref=f37e317]:
+              - generic [ref=f37e318]:
+                - generic [ref=f37e319]: 0/0
+                - generic [ref=f37e320]: คะแนนรวม
+              - generic [ref=f37e322]:
+                - generic [ref=f37e323]: 0%
+                - generic [ref=f37e324]: คิดเป็น
+          - text: 

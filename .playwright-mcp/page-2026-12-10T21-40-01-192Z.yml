@@ -1,0 +1,123 @@
+- generic [ref=f70e3]:
+  - navigation [ref=f70e4]:
+    - link [ref=f70e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f70e6]
+    - link "" [ref=f70e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f70e10]:
+      - generic [ref=f70e11]: Year
+      - combobox "Year" [ref=f70e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f70e13]: /
+      - combobox [ref=f70e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f70e15]:
+      - listitem [ref=f70e16]:
+        - button [ref=f70e17] [cursor=pointer]:
+          - img "avatar" [ref=f70e19]
+  - banner [ref=f70e20]:
+    - generic [ref=f70e21]:
+      - link "0130" [ref=f70e23] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม" [ref=f70e26] [cursor=pointer]:
+        - /url: /subject/6572
+      - button "" [ref=f70e29] [cursor=pointer]
+  - generic [ref=f70e32]:
+    - complementary [ref=f70e33]:
+      - generic [ref=f70e34]:
+        - heading "Topics" [level=2] [ref=f70e35]
+        - button "ปิดเมนู Topics" [ref=f70e36] [cursor=pointer]:
+          - generic [ref=f70e37]: 
+      - generic [ref=f70e38]:
+        - generic [ref=f70e39]:
+          - generic [ref=f70e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f70e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f70e44]: 
+            - generic [ref=f70e45]: COURSE SYLLABUS
+        - generic [ref=f70e46]:
+          - generic [ref=f70e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - link " แบบทดสอบก่อนเรียน" [ref=f70e51] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624781
+            - generic [ref=f70e52]: 
+            - generic [ref=f70e53]: แบบทดสอบก่อนเรียน
+          - generic [ref=f70e58]:
+            - generic [ref=f70e59]: 
+            - generic [ref=f70e60]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - generic [ref=f70e63]:
+            - generic [ref=f70e64]: 
+            - generic [ref=f70e65]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f70e67]:
+            - generic [ref=f70e68]: 
+            - generic [ref=f70e69]: แบบทดสอบหลังเรียน
+        - generic [ref=f70e70]:
+          - generic [ref=f70e71]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f70e73]:
+            - generic [ref=f70e74]: 
+            - generic [ref=f70e75]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f70e78]:
+            - generic [ref=f70e79]: 
+            - generic [ref=f70e80]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f70e83]:
+            - generic [ref=f70e84]: 
+            - generic [ref=f70e85]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f70e87]:
+            - generic [ref=f70e88]: 
+            - generic [ref=f70e89]: แบบทดสอบ หลังเรียน
+        - generic [ref=f70e90]:
+          - generic [ref=f70e91]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f70e93]:
+            - generic [ref=f70e94]: 
+            - generic [ref=f70e95]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f70e98]:
+            - generic [ref=f70e99]: 
+            - generic [ref=f70e100]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f70e103]:
+            - generic [ref=f70e104]: 
+            - generic [ref=f70e105]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f70e107]:
+            - generic [ref=f70e108]: 
+            - generic [ref=f70e109]: แบบทดสอบ หลังเรียน
+        - generic [ref=f70e110]:
+          - generic [ref=f70e111]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f70e113]:
+            - generic [ref=f70e114]: 
+            - generic [ref=f70e115]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f70e118]:
+            - generic [ref=f70e119]: 
+            - generic [ref=f70e120]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f70e123]:
+            - generic [ref=f70e124]: 
+            - generic [ref=f70e125]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f70e127]:
+            - generic [ref=f70e128]: 
+            - generic [ref=f70e129]: แบบทดสอบ หลังเรียน
+        - generic [ref=f70e130]:
+          - generic [ref=f70e131]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f70e133]:
+            - generic [ref=f70e134]: 
+            - generic [ref=f70e135]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f70e138]:
+            - generic [ref=f70e139]: 
+            - generic [ref=f70e140]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f70e143]:
+            - generic [ref=f70e144]: 
+            - generic [ref=f70e145]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f70e147]:
+            - generic [ref=f70e148]: 
+            - generic [ref=f70e149]: แบบทดสอบ หลังเรียน
+    - main [ref=f70e150]:
+      - generic [ref=f70e151]:
+        - generic [ref=f70e152]:
+          - generic [ref=f70e153]: ความคืบหน้าบทเรียน
+          - generic [ref=f70e154]: ดูแล้ว 0
+          - generic [ref=f70e155]: /
+          - generic [ref=f70e156]: ทั้งหมด 0
+        - generic [ref=f70e157]:
+          - tablist

@@ -1,0 +1,214 @@
+- generic [ref=f74e3]:
+  - navigation [ref=f74e4]:
+    - link [ref=f74e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f74e6]
+    - link "" [ref=f74e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f74e10]:
+      - generic [ref=f74e11]: Year
+      - combobox "Year" [ref=f74e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f74e13]: /
+      - combobox [ref=f74e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f74e15]:
+      - listitem [ref=f74e16]:
+        - button [ref=f74e17] [cursor=pointer]:
+          - img "avatar" [ref=f74e19]
+  - banner [ref=f74e20]:
+    - generic [ref=f74e21]:
+      - link "0125" [ref=f74e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f74e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f74e29] [cursor=pointer]
+  - generic [ref=f74e32]:
+    - complementary [ref=f74e33]:
+      - generic [ref=f74e34]:
+        - heading "Topics" [level=2] [ref=f74e35]
+        - button "ปิดเมนู Topics" [ref=f74e36] [cursor=pointer]:
+          - generic [ref=f74e37]: 
+      - generic [ref=f74e38]:
+        - generic [ref=f74e39]:
+          - generic [ref=f74e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f74e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f74e44]: 
+            - generic [ref=f74e45]: COURSE SYLLABUS
+        - generic [ref=f74e46]:
+          - generic [ref=f74e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - generic [ref=f74e49]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f74e51] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624781
+              - generic [ref=f74e52]: 
+              - generic [ref=f74e53]: แบบทดสอบก่อนเรียน
+            - generic [ref=f74e56]:
+              - generic [ref=f74e57]: สอบได้ 10/10 คะแนน
+              - generic [ref=f74e58]: คิดเป็น 100%
+          - link " เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)" [ref=f74e61] [cursor=pointer]:
+            - /url: /subject/4926/topic/649653/lesson
+            - generic [ref=f74e62]: 
+            - generic [ref=f74e63]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - link " คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)" [ref=f74e66] [cursor=pointer]:
+            - /url: /subject/4926/topic/624837/lesson
+            - generic [ref=f74e67]: 
+            - generic [ref=f74e68]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f74e70]:
+            - link " แบบทดสอบหลังเรียน" [ref=f74e72] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624789
+              - generic [ref=f74e73]: 
+              - generic [ref=f74e74]: แบบทดสอบหลังเรียน
+            - generic [ref=f74e77]:
+              - generic [ref=f74e78]: สอบได้ 10/10 คะแนน
+              - generic [ref=f74e79]: คิดเป็น 100%
+        - generic [ref=f74e80]:
+          - generic [ref=f74e81]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f74e83]:
+            - link " แบบทดสอบ ก่อนเรียน" [ref=f74e85] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624813
+              - generic [ref=f74e86]: 
+              - generic [ref=f74e87]: แบบทดสอบ ก่อนเรียน
+            - generic [ref=f74e90]:
+              - generic [ref=f74e91]: สอบได้ 10/10 คะแนน
+              - generic [ref=f74e92]: คิดเป็น 100%
+          - link " เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)" [ref=f74e95] [cursor=pointer]:
+            - /url: /subject/4926/topic/649713/lesson
+            - generic [ref=f74e96]: 
+            - generic [ref=f74e97]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - link " คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)" [ref=f74e100] [cursor=pointer]:
+            - /url: /subject/4926/topic/624665/lesson
+            - generic [ref=f74e101]: 
+            - generic [ref=f74e102]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f74e104]:
+            - link " แบบทดสอบ หลังเรียน" [ref=f74e106] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624817
+              - generic [ref=f74e107]: 
+              - generic [ref=f74e108]: แบบทดสอบ หลังเรียน
+            - generic [ref=f74e111]:
+              - generic [ref=f74e112]: สอบได้ 9/10 คะแนน
+              - generic [ref=f74e113]: คิดเป็น 90%
+        - generic [ref=f74e114]:
+          - generic [ref=f74e115]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f74e117]:
+            - link " แบบทดสอบ ก่อนเรียน" [ref=f74e119] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624993
+              - generic [ref=f74e120]: 
+              - generic [ref=f74e121]: แบบทดสอบ ก่อนเรียน
+            - generic [ref=f74e124]:
+              - generic [ref=f74e125]: สอบได้ 10/10 คะแนน
+              - generic [ref=f74e126]: คิดเป็น 100%
+          - link " เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ" [ref=f74e129] [cursor=pointer]:
+            - /url: /subject/4926/topic/649749/lesson
+            - generic [ref=f74e130]: 
+            - generic [ref=f74e131]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f74e134]:
+            - generic [ref=f74e135]: 
+            - generic [ref=f74e136]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f74e138]:
+            - generic [ref=f74e139]: 
+            - generic [ref=f74e140]: แบบทดสอบ หลังเรียน
+        - generic [ref=f74e141]:
+          - generic [ref=f74e142]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f74e144]:
+            - generic [ref=f74e145]: 
+            - generic [ref=f74e146]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f74e149]:
+            - generic [ref=f74e150]: 
+            - generic [ref=f74e151]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f74e154]:
+            - generic [ref=f74e155]: 
+            - generic [ref=f74e156]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f74e158]:
+            - generic [ref=f74e159]: 
+            - generic [ref=f74e160]: แบบทดสอบ หลังเรียน
+        - generic [ref=f74e161]:
+          - generic [ref=f74e162]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f74e164]:
+            - generic [ref=f74e165]: 
+            - generic [ref=f74e166]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f74e169]:
+            - generic [ref=f74e170]: 
+            - generic [ref=f74e171]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f74e174]:
+            - generic [ref=f74e175]: 
+            - generic [ref=f74e176]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f74e178]:
+            - generic [ref=f74e179]: 
+            - generic [ref=f74e180]: แบบทดสอบ หลังเรียน
+    - main [ref=f74e181]:
+      - generic [ref=f74e182]:
+        - generic [ref=f74e183]:
+          - generic [ref=f74e184]: ความคืบหน้าบทเรียน
+          - generic [ref=f74e185]: ดูแล้ว 1
+          - generic [ref=f74e186]: /
+          - generic [ref=f74e187]: ทั้งหมด 1
+        - tablist [ref=f74e189]:
+          - listitem [ref=f74e190]:
+            - button " เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ" [ref=f74e191] [cursor=pointer]:
+              - generic [ref=f74e192]: 
+              - generic [ref=f74e194]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+      - generic [ref=f74e197]:
+        - generic [ref=f74e198]:
+          - generic [ref=f74e199]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f74e200]: ดูครบแล้ว 100%
+        - generic [ref=f74e206]:
+          - text:                    
+          - generic [ref=f74e209]:
+            - generic [ref=f74e210]:
+              - button " Toggle Sidebar" [ref=f74e211] [cursor=pointer]:
+                - text: 
+                - generic: Toggle Sidebar
+              - button " Find" [ref=f74e213] [cursor=pointer]:
+                - text: 
+                - generic: Find
+              - generic [ref=f74e214]:
+                - text: 
+                - button " Next" [disabled] [ref=f74e215] [cursor=pointer]:
+                  - text: 
+                  - generic: Next
+              - spinbutton "Page" [ref=f74e216]: "0"
+              - generic [ref=f74e217]: of 0
+            - generic [ref=f74e218]:
+              - text:  
+              - button " Print" [ref=f74e219] [cursor=pointer]:
+                - text: 
+                - generic: Print
+              - button " Download" [ref=f74e220] [cursor=pointer]:
+                - text: 
+                - generic: Download
+              - link " Current View":
+                - /url: "#"
+                - text: 
+                - generic: Current View
+              - button " Tools" [ref=f74e222] [cursor=pointer]:
+                - text: 
+                - generic: Tools
+            - generic [ref=f74e223]:
+              - generic [ref=f74e224]:
+                - button " Zoom Out" [ref=f74e225] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom Out
+                - button " Zoom In" [ref=f74e227] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom In
+              - generic [ref=f74e228]:
+                - combobox "Zoom" [ref=f74e229]:
+                  - option "Automatic Zoom" [selected]
+                  - option "Actual Size"
+                  - option "Page Fit"
+                  - option "Page Width"
+                  - option "50%"
+                  - option "75%"
+                  - option "100%"
+                  - option "125%"
+                  - option "150%"
+                  - option "200%"
+                  - option "300%"
+                  - option "400%"
+                - text: 

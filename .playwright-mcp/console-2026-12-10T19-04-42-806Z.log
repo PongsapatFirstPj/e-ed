@@ -1,0 +1,5 @@
+[     584ms] [LOG] Start @ https://e-ed.e-tech.ac.th/subject/6572:32
+[   36897ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[   37677ms] [WARNING] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127 @ :1
+[  394433ms] [ERROR] Access to fetch at 'http://localhost:3000/api/sync/lesson/954309' from origin 'https://e-ed.e-tech.ac.th' has been blocked by CORS policy: Permission was denied for this request to access the `loopback` address space. @ https://e-ed.e-tech.ac.th/subject/6572/topic/954309/lesson:1
+[  394434ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:3000/api/sync/lesson/954309:1

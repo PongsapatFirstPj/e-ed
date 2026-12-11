@@ -1,0 +1,138 @@
+- generic [ref=f15e3]:
+  - navigation [ref=f15e4]:
+    - link [ref=f15e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f15e6]
+    - link "" [ref=f15e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f15e10]:
+      - generic [ref=f15e11]: Year
+      - combobox "Year" [ref=f15e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f15e13]: /
+      - combobox [ref=f15e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f15e15]:
+      - listitem [ref=f15e16]:
+        - button "avatar ธีรวัฒน์ มีจันทร์" [ref=f15e17] [cursor=pointer]:
+          - img "avatar" [ref=f15e19]
+          - generic [ref=f15e20]: ธีรวัฒน์ มีจันทร์
+  - banner [ref=f15e21]:
+    - generic [ref=f15e22]:
+      - link "M122" [ref=f15e24] [cursor=pointer]:
+        - /url: /subject/5718
+      - link "ภาษาอังกฤษเพื่องานธุรกิจ" [ref=f15e27] [cursor=pointer]:
+        - /url: /subject/5718
+      - generic [ref=f15e29]:
+        - generic [ref=f15e30]:
+          - generic [ref=f15e31]: Start Date
+          - generic [ref=f15e32]: 19 ต.ค. 2569
+        - generic [ref=f15e33]:
+          - generic [ref=f15e34]: End Date
+          - generic [ref=f15e35]: 20 ก.พ. 2570
+      - generic [ref=f15e36]: Teacher อ.อารียา เชื้อสาย
+      - text: 
+  - generic [ref=f15e39]:
+    - complementary [ref=f15e40]:
+      - generic [ref=f15e41]:
+        - heading "Topics" [level=2] [ref=f15e42]
+        - text: 
+      - generic [ref=f15e43]:
+        - generic [ref=f15e44]:
+          - generic [ref=f15e45]: คำอธิบายรายวิชา + Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f15e48] [cursor=pointer]:
+            - /url: /subject/5718/topic/734157/lesson
+            - generic [ref=f15e49]: 
+            - generic [ref=f15e50]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f15e53] [cursor=pointer]:
+            - /url: /subject/5718/topic/734957/lesson
+            - generic [ref=f15e54]: 
+            - generic [ref=f15e55]: Course Syllabus
+        - generic [ref=f15e56]:
+          - generic [ref=f15e57]: "UNIT 1: Signs and Symbols"
+          - generic [ref=f15e59]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f15e61] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852281
+              - generic [ref=f15e62]: 
+              - generic [ref=f15e63]: แบบทดสอบก่อนเรียน
+            - generic [ref=f15e66]:
+              - generic [ref=f15e67]: สอบได้ 75/75 คะแนน
+              - generic [ref=f15e68]: คิดเป็น 100%
+          - link " เนื้อหาการเรียน" [ref=f15e71] [cursor=pointer]:
+            - /url: /subject/5718/topic/843245/lesson
+            - generic [ref=f15e72]: 
+            - generic [ref=f15e73]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f15e76] [cursor=pointer]:
+            - /url: /subject/5718/topic/843253/lesson
+            - generic [ref=f15e77]: 
+            - generic [ref=f15e78]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f15e81] [cursor=pointer]:
+            - /url: /subject/5718/topic/843257/lesson
+            - generic [ref=f15e82]: 
+            - generic [ref=f15e83]: คลิปวีดีโอ
+          - link " แบบทดสอบหลังเรียน" [ref=f15e87] [cursor=pointer]:
+            - /url: /subject/5718/quiz/852285
+            - generic [ref=f15e88]: 
+            - generic [ref=f15e89]: แบบทดสอบหลังเรียน
+        - generic [ref=f15e92]:
+          - generic [ref=f15e93]: "UNIT 2: Welcome to My Workplace"
+          - generic [ref=f15e95]:
+            - generic [ref=f15e96]: 
+            - generic [ref=f15e97]: แบบทดสอบก่อนเรียน
+          - generic [ref=f15e100]:
+            - generic [ref=f15e101]: 
+            - generic [ref=f15e102]: เนื้อหาการเรียน
+          - generic [ref=f15e105]:
+            - generic [ref=f15e106]: 
+            - generic [ref=f15e107]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f15e110]:
+            - generic [ref=f15e111]: 
+            - generic [ref=f15e112]: คลิปวีดีโอ
+          - generic [ref=f15e114]:
+            - generic [ref=f15e115]: 
+            - generic [ref=f15e116]: แบบทดสอบหลังเรียน
+        - generic [ref=f15e117]:
+          - generic [ref=f15e118]: "UNIT 3: Working with Office Equipment"
+          - generic [ref=f15e120]:
+            - generic [ref=f15e121]: 
+            - generic [ref=f15e122]: แบบทดสอบก่อนเรียน
+          - generic [ref=f15e125]:
+            - generic [ref=f15e126]: 
+            - generic [ref=f15e127]: เนื้อหาการเรียน
+          - generic [ref=f15e130]:
+            - generic [ref=f15e131]: 
+            - generic [ref=f15e132]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f15e135]:
+            - generic [ref=f15e136]: 
+            - generic [ref=f15e137]: คลิปวีดีโอ
+          - generic [ref=f15e139]:
+            - generic [ref=f15e140]: 
+            - generic [ref=f15e141]: แบบทดสอบหลังเรียน
+        - generic [ref=f15e142]:
+          - generic [ref=f15e143]: "UNIT 4: Careers & Job Duties"
+          - generic [ref=f15e145]:
+            - generic [ref=f15e146]: 
+            - generic [ref=f15e147]: แบบทดสอบก่อนเรียน
+          - generic [ref=f15e150]:
+            - generic [ref=f15e151]: 
+            - generic [ref=f15e152]: เนื้อหาการเรียน
+          - generic [ref=f15e155]:
+            - generic [ref=f15e156]: 
+            - generic [ref=f15e157]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f15e160]:
+            - generic [ref=f15e161]: 
+            - generic [ref=f15e162]: คลิปวีดีโอ
+          - generic [ref=f15e164]:
+            - generic [ref=f15e165]: 
+            - generic [ref=f15e166]: แบบทดสอบหลังเรียน
+        - generic [ref=f15e167]:
+          - generic [ref=f15e168]: Final Examination
+          - generic [ref=f15e170]:
+            - generic [ref=f15e171]: 
+            - generic [ref=f15e172]: Final Examination
+    - main [ref=f15e173]

@@ -1,0 +1,254 @@
+[  406360ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  412083ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  421638ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  433131ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  440599ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  459582ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  463438ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  474776ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  480608ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  493945ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  507380ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  513081ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  516796ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  533501ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  541301ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  547019ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  564627ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  576096ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  585132ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  588842ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  600427ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  607931ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  615461ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  619306ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  626932ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  634419ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  641119ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  949305ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  961600ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[  992257ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1005146ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1011647ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1019164ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1028750ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1032572ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1049833ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1059359ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1061386ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1071012ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1101397ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1103467ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1111383ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1120751ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1146767ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1152730ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1164747ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1171058ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1181067ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1189815ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1199899ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1211681ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1219834ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1229664ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1237430ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 1690801ms] [ERROR] Failed to load resource: the server responded with a status of 419 (unknown) @ http://localhost:3000/api/sync/lesson/843245:1
+[ 1690804ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 419
+    at postLessonCompletion (http://localhost:3000/app.js:1482:27)
+    at async processLessonSequence (http://localhost:3000/app.js:1497:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1771:13) @ http://localhost:3000/app.js:1509
+[ 2190085ms] [ERROR] Failed to load resource: the server responded with a status of 429 (Too Many Requests) @ http://localhost:3000/api/sync/lesson/843257:1
+[ 2190086ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 429
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 5679273ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5680647ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5681239ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5681451ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5681728ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5681843ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5682190ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5682402ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5682926ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5792089ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5792597ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5793404ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:3000/api/accounts/null/login:1
+[ 5939540ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 1, percent: 10} @ http://localhost:3000/app.js:1222
+[ 5945362ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5946825ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5954175ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5962961ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5964442ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5973351ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5981067ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5992569ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 5996971ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6398391ms] [ERROR] Failed to load resource: the server responded with a status of 429 (Too Many Requests) @ http://localhost:3000/api/sync/lesson/649653:1
+[ 6398391ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 429
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 6489530ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 1, percent: 10} @ http://localhost:3000/app.js:1222
+[ 6490858ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6501048ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6502481ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6512889ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6525116ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6528172ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6534107ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6545291ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6548242ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6635111ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 0, percent: 0} @ http://localhost:3000/app.js:1222
+[ 6637925ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6642323ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6649765ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6655730ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6662933ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6670388ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6674789ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6682197ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6686624ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6691123ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6696336ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624665:1
+[ 6696336ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 6783476ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 0, percent: 0} @ http://localhost:3000/app.js:1222
+[ 6786294ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6790656ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6799769ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6805616ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6812865ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6814335ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6820170ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6826019ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6836447ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6839334ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6926751ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 3, percent: 30} @ http://localhost:3000/app.js:1222
+[ 6930720ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6933794ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6947786ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6958341ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6974047ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6979781ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 6985697ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7075476ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 1, percent: 10} @ http://localhost:3000/app.js:1222
+[ 7076745ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7082772ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7091657ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7097481ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7110596ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7112067ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7122487ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7123982ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7131478ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7218453ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 5, percent: 50} @ http://localhost:3000/app.js:1222
+[ 7219779ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7234338ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7262127ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7269722ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7272625ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7277749ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624717:1
+[ 7277750ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 7364753ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 3, percent: 30} @ http://localhost:3000/app.js:1222
+[ 7368808ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7371799ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7377649ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7387872ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7393584ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7396449ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7412241ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7499186ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 4, percent: 40} @ http://localhost:3000/app.js:1222
+[ 7501974ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7510652ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7520984ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7526623ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7529480ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7536693ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7542057ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 7542057ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 7629083ms] [LOG] sendAnswer response: {message: ส่งคำตอบเรียบร้อย, success: true, full_score: 10, score: 1, percent: 10} @ http://localhost:3000/app.js:1222
+[ 7634615ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7640415ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7646158ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7651882ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7656176ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7663294ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7664873ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7679614ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 7684119ms] [ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://localhost:3000/api/sync/kv/save:1
+[ 8151270ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624665:1
+[ 8151271ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 8156485ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624665:1
+[ 8156485ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8159144ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624717:1
+[ 8159144ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 8161149ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624665:1
+[ 8161150ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8163843ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624665:1
+[ 8163844ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8164356ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 8164356ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async runCurrentCourseQueue (http://localhost:3000/app.js:869:27)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:934:14) @ http://localhost:3000/app.js:1518
+[ 8166802ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624717:1
+[ 8166803ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8244221ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 8244222ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8246599ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 8246600ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8248576ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 8248577ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8257641ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 8257642ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518
+[ 8270063ms] [ERROR] Failed to load resource: the server responded with a status of 403 (Forbidden) @ http://localhost:3000/api/sync/lesson/624733:1
+[ 8270064ms] [ERROR] Lesson completion error: Error: e-ed ตอบกลับด้วยสถานะ 403
+    at postLessonCompletion (http://localhost:3000/app.js:1484:19)
+    at async processLessonSequence (http://localhost:3000/app.js:1506:7)
+    at async HTMLButtonElement.<anonymous> (http://localhost:3000/app.js:1784:13) @ http://localhost:3000/app.js:1518

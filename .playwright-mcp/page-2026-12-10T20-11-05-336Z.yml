@@ -1,0 +1,192 @@
+- generic [ref=f50e3]:
+  - navigation [ref=f50e4]:
+    - link [ref=f50e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f50e6]
+    - link "" [ref=f50e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f50e10]:
+      - generic [ref=f50e11]: Year
+      - combobox "Year" [ref=f50e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f50e13]: /
+      - combobox [ref=f50e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f50e15]:
+      - listitem [ref=f50e16]:
+        - button [ref=f50e17] [cursor=pointer]:
+          - img "avatar" [ref=f50e19]
+  - banner [ref=f50e20]:
+    - generic [ref=f50e21]:
+      - link "0125" [ref=f50e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f50e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f50e29] [cursor=pointer]
+  - generic [ref=f50e32]:
+    - complementary [ref=f50e33]:
+      - generic [ref=f50e34]:
+        - heading "Topics" [level=2] [ref=f50e35]
+        - button "ปิดเมนู Topics" [ref=f50e36] [cursor=pointer]:
+          - generic [ref=f50e37]: 
+      - generic [ref=f50e38]:
+        - generic [ref=f50e39]:
+          - generic [ref=f50e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f50e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f50e44]: 
+            - generic [ref=f50e45]: COURSE SYLLABUS
+        - generic [ref=f50e46]:
+          - generic [ref=f50e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - link " แบบทดสอบก่อนเรียน" [ref=f50e51] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624781
+            - generic [ref=f50e52]: 
+            - generic [ref=f50e53]: แบบทดสอบก่อนเรียน
+          - link " เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)" [ref=f50e58] [cursor=pointer]:
+            - /url: /subject/4926/topic/649653/lesson
+            - generic [ref=f50e59]: 
+            - generic [ref=f50e60]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - link " คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)" [ref=f50e63] [cursor=pointer]:
+            - /url: /subject/4926/topic/624837/lesson
+            - generic [ref=f50e64]: 
+            - generic [ref=f50e65]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f50e67]:
+            - generic [ref=f50e68]: 
+            - generic [ref=f50e69]: แบบทดสอบหลังเรียน
+        - generic [ref=f50e70]:
+          - generic [ref=f50e71]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f50e73]:
+            - generic [ref=f50e74]: 
+            - generic [ref=f50e75]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f50e78]:
+            - generic [ref=f50e79]: 
+            - generic [ref=f50e80]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f50e83]:
+            - generic [ref=f50e84]: 
+            - generic [ref=f50e85]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f50e87]:
+            - generic [ref=f50e88]: 
+            - generic [ref=f50e89]: แบบทดสอบ หลังเรียน
+        - generic [ref=f50e90]:
+          - generic [ref=f50e91]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f50e93]:
+            - generic [ref=f50e94]: 
+            - generic [ref=f50e95]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f50e98]:
+            - generic [ref=f50e99]: 
+            - generic [ref=f50e100]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f50e103]:
+            - generic [ref=f50e104]: 
+            - generic [ref=f50e105]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f50e107]:
+            - generic [ref=f50e108]: 
+            - generic [ref=f50e109]: แบบทดสอบ หลังเรียน
+        - generic [ref=f50e110]:
+          - generic [ref=f50e111]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f50e113]:
+            - generic [ref=f50e114]: 
+            - generic [ref=f50e115]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f50e118]:
+            - generic [ref=f50e119]: 
+            - generic [ref=f50e120]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f50e123]:
+            - generic [ref=f50e124]: 
+            - generic [ref=f50e125]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f50e127]:
+            - generic [ref=f50e128]: 
+            - generic [ref=f50e129]: แบบทดสอบ หลังเรียน
+        - generic [ref=f50e130]:
+          - generic [ref=f50e131]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f50e133]:
+            - generic [ref=f50e134]: 
+            - generic [ref=f50e135]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f50e138]:
+            - generic [ref=f50e139]: 
+            - generic [ref=f50e140]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f50e143]:
+            - generic [ref=f50e144]: 
+            - generic [ref=f50e145]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f50e147]:
+            - generic [ref=f50e148]: 
+            - generic [ref=f50e149]: แบบทดสอบ หลังเรียน
+    - main [ref=f50e150]:
+      - generic [ref=f50e151]:
+        - generic [ref=f50e152]:
+          - generic [ref=f50e153]:
+            - generic [ref=f50e154]:
+              - generic [ref=f50e155]: แบบทดสอบก่อนเรียน
+              - generic [ref=f50e156]: คำถามที่ 1 จาก 10 ข้อ
+            - generic [ref=f50e157]: 0 / 10
+          - generic [ref=f50e158]:
+            - generic [ref=f50e159]: ข้อ 1
+            - paragraph [ref=f50e161]:
+              - text: ความหลากหลายทางชีวภาพ (
+              - generic [ref=f50e162]:
+                - generic [ref=f50e163]: Biodiversity) มีความหมายตรงกับข้อใดมากที่สุด
+                - text: "?"
+            - generic [ref=f50e164]:
+              - generic [ref=f50e165] [cursor=pointer]:
+                - generic [ref=f50e166]: ก.
+                - generic [ref=f50e167]:
+                  - paragraph [ref=f50e168]: ความหลากหลายและแตกต่างของสิ่งมีชีวิตบนโลก ทั้งพืช สัตว์ จุลินทรีย์ รวมถึงถิ่นที่อยู่อาศัย
+                  - paragraph
+              - generic [ref=f50e169] [cursor=pointer]:
+                - generic [ref=f50e170]: ข.
+                - generic [ref=f50e171]:
+                  - paragraph [ref=f50e172]: การขยายพันธุ์ของสัตว์ป่าเพื่อการพาณิชย์
+                  - paragraph
+              - generic [ref=f50e173] [cursor=pointer]:
+                - generic [ref=f50e174]: ค.
+                - generic [ref=f50e175]:
+                  - paragraph [ref=f50e176]: การสร้างสายพันธุ์ใหม่ของพืชด้วยเทคโนโลทางพันธุวิศวกรรม
+                  - paragraph
+                  - paragraph
+              - generic [ref=f50e177] [cursor=pointer]:
+                - generic [ref=f50e178]: ง.
+                - paragraph [ref=f50e180]: ความเปลี่ยนแปลงของสภาพภูมิอากาศที่ส่งผลต่อการดำรงชีวิต
+              - generic [ref=f50e181] [cursor=pointer]:
+                - generic [ref=f50e182]: จ.
+                - generic [ref=f50e183]:
+                  - paragraph [ref=f50e184]: ความแตกต่างของพืชที่อยู่ในป่าดิบชื้นเท่านั้น
+                  - paragraph
+          - generic [ref=f50e185]:
+            - button " ก่อนหน้า" [disabled] [ref=f50e186]:
+              - generic [ref=f50e187]: 
+              - text: ก่อนหน้า
+            - button "ข้อถัดไป " [ref=f50e188] [cursor=pointer]:
+              - text: ข้อถัดไป
+              - generic [ref=f50e189]: 
+        - generic [ref=f50e190]:
+          - generic [ref=f50e191]:
+            - generic [ref=f50e192]: ข้อสอบ
+            - generic [ref=f50e193]: 10 ข้อ
+          - generic [ref=f50e194]:
+            - generic [ref=f50e195]: กำลังทำ
+            - generic [ref=f50e197]: ตอบแล้ว
+            - generic [ref=f50e199]: ยังไม่ตอบ
+          - generic [ref=f50e201]:
+            - button "1" [ref=f50e202] [cursor=pointer]
+            - button "2" [ref=f50e203] [cursor=pointer]
+            - button "3" [ref=f50e204] [cursor=pointer]
+            - button "4" [ref=f50e205] [cursor=pointer]
+            - button "5" [ref=f50e206] [cursor=pointer]
+            - button "6" [ref=f50e207] [cursor=pointer]
+            - button "7" [ref=f50e208] [cursor=pointer]
+            - button "8" [ref=f50e209] [cursor=pointer]
+            - button "9" [ref=f50e210] [cursor=pointer]
+            - button "10" [ref=f50e211] [cursor=pointer]
+          - generic [ref=f50e212]:
+            - generic [ref=f50e213]:
+              - generic [ref=f50e214]: ตอบแล้ว
+              - strong [ref=f50e215]: "0"
+            - generic [ref=f50e216]:
+              - generic [ref=f50e217]: ยังไม่ตอบ
+              - strong [ref=f50e218]: "10"
+          - button " ส่งคำตอบ" [disabled] [ref=f50e219]:
+            - generic [ref=f50e220]: 
+            - text: ส่งคำตอบ

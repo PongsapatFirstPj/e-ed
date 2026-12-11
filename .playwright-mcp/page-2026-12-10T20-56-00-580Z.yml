@@ -1,0 +1,110 @@
+- generic [ref=f75e3]:
+  - navigation [ref=f75e4]:
+    - link [ref=f75e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f75e6]
+    - link "" [ref=f75e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f75e10]:
+      - generic [ref=f75e11]: Year
+      - combobox "Year" [ref=f75e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f75e13]: /
+      - combobox [ref=f75e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f75e15]:
+      - listitem [ref=f75e16]:
+        - button [ref=f75e17] [cursor=pointer]:
+          - img "avatar" [ref=f75e19]
+  - banner [ref=f75e20]:
+    - generic [ref=f75e21]:
+      - link "0125" [ref=f75e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f75e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f75e29] [cursor=pointer]
+  - generic [ref=f75e32]:
+    - complementary [ref=f75e33]:
+      - generic [ref=f75e34]:
+        - heading "Topics" [level=2] [ref=f75e35]
+        - button "ปิดเมนู Topics" [ref=f75e36] [cursor=pointer]:
+          - generic [ref=f75e37]: 
+    - main [ref=f75e40]:
+      - generic [ref=f75e41]:
+        - generic [ref=f75e42]:
+          - generic [ref=f75e43]: ความคืบหน้าบทเรียน
+          - generic [ref=f75e44]: ดูแล้ว 1
+          - generic [ref=f75e45]: /
+          - generic [ref=f75e46]: ทั้งหมด 1
+        - tablist [ref=f75e48]:
+          - listitem [ref=f75e49]:
+            - button " เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ" [ref=f75e50] [cursor=pointer]:
+              - generic [ref=f75e51]: 
+              - generic [ref=f75e53]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+      - generic [ref=f75e56]:
+        - generic [ref=f75e57]:
+          - generic [ref=f75e58]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f75e59]: ดูครบแล้ว 100%
+        - generic [ref=f75e65]:
+          - text:                    
+          - generic [ref=f75e68]:
+            - generic [ref=f75e69]:
+              - button " Toggle Sidebar" [ref=f75e70] [cursor=pointer]:
+                - text: 
+                - generic: Toggle Sidebar
+              - button " Find" [ref=f75e72] [cursor=pointer]:
+                - text: 
+                - generic: Find
+              - generic [ref=f75e73]:
+                - text: 
+                - button " Next" [ref=f75e74] [cursor=pointer]:
+                  - text: 
+                  - generic: Next
+              - spinbutton "Page" [ref=f75e75]: "1"
+              - generic [ref=f75e76]: of 11
+            - generic [ref=f75e77]:
+              - text:  
+              - button " Print" [ref=f75e78] [cursor=pointer]:
+                - text: 
+                - generic: Print
+              - button " Download" [ref=f75e79] [cursor=pointer]:
+                - text: 
+                - generic: Download
+              - link " Current View" [ref=f75e80] [cursor=pointer]:
+                - /url: "#page=1&zoom=auto,-194,720"
+                - text: 
+                - generic: Current View
+              - button " Tools" [ref=f75e82] [cursor=pointer]:
+                - text: 
+                - generic: Tools
+            - generic [ref=f75e83]:
+              - generic [ref=f75e84]:
+                - button " Zoom Out" [ref=f75e85] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom Out
+                - button " Zoom In" [ref=f75e87] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom In
+              - generic [ref=f75e88]:
+                - combobox "Zoom" [ref=f75e89]:
+                  - option "Automatic Zoom" [selected]
+                  - option "Actual Size"
+                  - option "Page Fit"
+                  - option "Page Width"
+                  - option "50%"
+                  - option "75%"
+                  - option "100%"
+                  - option "125%"
+                  - option "150%"
+                  - option "200%"
+                  - option "300%"
+                  - option "400%"
+                - text: 
+          - generic [ref=f75e91]:
+            - generic "Page 1" [ref=f75e94]
+            - generic "Page 2" [ref=f75e99]

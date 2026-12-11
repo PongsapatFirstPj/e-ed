@@ -1,0 +1,212 @@
+- generic [ref=f22e3]:
+  - navigation [ref=f22e4]:
+    - link [ref=f22e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f22e6]
+    - link "" [ref=f22e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f22e10]:
+      - generic [ref=f22e11]: Year
+      - combobox "Year" [ref=f22e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f22e13]: /
+      - combobox [ref=f22e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f22e15]:
+      - listitem [ref=f22e16]:
+        - button [ref=f22e17] [cursor=pointer]:
+          - img "avatar" [ref=f22e19]
+  - banner [ref=f22e20]:
+    - generic [ref=f22e21]:
+      - link "M122" [ref=f22e23] [cursor=pointer]:
+        - /url: /subject/5718
+      - link "ภาษาอังกฤษเพื่องานธุรกิจ" [ref=f22e26] [cursor=pointer]:
+        - /url: /subject/5718
+      - button "" [ref=f22e29] [cursor=pointer]
+  - generic [ref=f22e32]:
+    - complementary [ref=f22e33]:
+      - generic [ref=f22e34]:
+        - heading "Topics" [level=2] [ref=f22e35]
+        - button "ปิดเมนู Topics" [ref=f22e36] [cursor=pointer]:
+          - generic [ref=f22e37]: 
+      - generic [ref=f22e38]:
+        - generic [ref=f22e39]:
+          - generic [ref=f22e40]: คำอธิบายรายวิชา + Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f22e43] [cursor=pointer]:
+            - /url: /subject/5718/topic/734157/lesson
+            - generic [ref=f22e44]: 
+            - generic [ref=f22e45]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f22e48] [cursor=pointer]:
+            - /url: /subject/5718/topic/734957/lesson
+            - generic [ref=f22e49]: 
+            - generic [ref=f22e50]: Course Syllabus
+        - generic [ref=f22e51]:
+          - generic [ref=f22e52]: "UNIT 1: Signs and Symbols"
+          - generic [ref=f22e54]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f22e56] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852281
+              - generic [ref=f22e57]: 
+              - generic [ref=f22e58]: แบบทดสอบก่อนเรียน
+            - generic [ref=f22e61]:
+              - generic [ref=f22e62]: สอบได้ 75/75 คะแนน
+              - generic [ref=f22e63]: คิดเป็น 100%
+          - link " เนื้อหาการเรียน" [ref=f22e66] [cursor=pointer]:
+            - /url: /subject/5718/topic/843245/lesson
+            - generic [ref=f22e67]: 
+            - generic [ref=f22e68]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f22e71] [cursor=pointer]:
+            - /url: /subject/5718/topic/843253/lesson
+            - generic [ref=f22e72]: 
+            - generic [ref=f22e73]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f22e76] [cursor=pointer]:
+            - /url: /subject/5718/topic/843257/lesson
+            - generic [ref=f22e77]: 
+            - generic [ref=f22e78]: คลิปวีดีโอ
+          - generic [ref=f22e80]:
+            - link " แบบทดสอบหลังเรียน" [ref=f22e82] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852285
+              - generic [ref=f22e83]: 
+              - generic [ref=f22e84]: แบบทดสอบหลังเรียน
+            - generic [ref=f22e87]:
+              - generic [ref=f22e88]: สอบได้ 74/75 คะแนน
+              - generic [ref=f22e89]: คิดเป็น 99%
+        - generic [ref=f22e90]:
+          - generic [ref=f22e91]: "UNIT 2: Welcome to My Workplace"
+          - generic [ref=f22e93]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f22e95] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852289
+              - generic [ref=f22e96]: 
+              - generic [ref=f22e97]: แบบทดสอบก่อนเรียน
+            - generic [ref=f22e100]:
+              - generic [ref=f22e101]: สอบได้ 74/75 คะแนน
+              - generic [ref=f22e102]: คิดเป็น 99%
+          - link " เนื้อหาการเรียน" [ref=f22e105] [cursor=pointer]:
+            - /url: /subject/5718/topic/843273/lesson
+            - generic [ref=f22e106]: 
+            - generic [ref=f22e107]: เนื้อหาการเรียน
+          - generic [ref=f22e110]:
+            - generic [ref=f22e111]: 
+            - generic [ref=f22e112]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f22e115]:
+            - generic [ref=f22e116]: 
+            - generic [ref=f22e117]: คลิปวีดีโอ
+          - generic [ref=f22e119]:
+            - generic [ref=f22e120]: 
+            - generic [ref=f22e121]: แบบทดสอบหลังเรียน
+        - generic [ref=f22e122]:
+          - generic [ref=f22e123]: "UNIT 3: Working with Office Equipment"
+          - generic [ref=f22e125]:
+            - generic [ref=f22e126]: 
+            - generic [ref=f22e127]: แบบทดสอบก่อนเรียน
+          - generic [ref=f22e130]:
+            - generic [ref=f22e131]: 
+            - generic [ref=f22e132]: เนื้อหาการเรียน
+          - generic [ref=f22e135]:
+            - generic [ref=f22e136]: 
+            - generic [ref=f22e137]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f22e140]:
+            - generic [ref=f22e141]: 
+            - generic [ref=f22e142]: คลิปวีดีโอ
+          - generic [ref=f22e144]:
+            - generic [ref=f22e145]: 
+            - generic [ref=f22e146]: แบบทดสอบหลังเรียน
+        - generic [ref=f22e147]:
+          - generic [ref=f22e148]: "UNIT 4: Careers & Job Duties"
+          - generic [ref=f22e150]:
+            - generic [ref=f22e151]: 
+            - generic [ref=f22e152]: แบบทดสอบก่อนเรียน
+          - generic [ref=f22e155]:
+            - generic [ref=f22e156]: 
+            - generic [ref=f22e157]: เนื้อหาการเรียน
+          - generic [ref=f22e160]:
+            - generic [ref=f22e161]: 
+            - generic [ref=f22e162]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f22e165]:
+            - generic [ref=f22e166]: 
+            - generic [ref=f22e167]: คลิปวีดีโอ
+          - generic [ref=f22e169]:
+            - generic [ref=f22e170]: 
+            - generic [ref=f22e171]: แบบทดสอบหลังเรียน
+        - generic [ref=f22e172]:
+          - generic [ref=f22e173]: Final Examination
+          - generic [ref=f22e175]:
+            - generic [ref=f22e176]: 
+            - generic [ref=f22e177]: Final Examination
+    - main [ref=f22e178]:
+      - generic [ref=f22e179]:
+        - generic [ref=f22e180]:
+          - generic [ref=f22e181]: ความคืบหน้าบทเรียน
+          - generic [ref=f22e182]: ดูแล้ว 1
+          - generic [ref=f22e183]: /
+          - generic [ref=f22e184]: ทั้งหมด 1
+        - tablist [ref=f22e186]:
+          - listitem [ref=f22e187]:
+            - button " เนื้อหาการเรียน" [ref=f22e188] [cursor=pointer]:
+              - generic [ref=f22e189]: 
+              - generic [ref=f22e191]: เนื้อหาการเรียน
+      - generic [ref=f22e194]:
+        - generic [ref=f22e195]:
+          - generic [ref=f22e196]: เนื้อหาการเรียน
+          - generic [ref=f22e197]: ดูครบแล้ว 100%
+        - generic [ref=f22e200]:
+          - generic [ref=f22e201]: "-"
+          - generic [ref=f22e204]:
+            - text:                    
+            - generic [ref=f22e207]:
+              - generic [ref=f22e208]:
+                - button " Toggle Sidebar" [ref=f22e209] [cursor=pointer]:
+                  - text: 
+                  - generic: Toggle Sidebar
+                - button " Find" [ref=f22e211] [cursor=pointer]:
+                  - text: 
+                  - generic: Find
+                - generic [ref=f22e212]:
+                  - text: 
+                  - button " Next" [disabled] [ref=f22e213] [cursor=pointer]:
+                    - text: 
+                    - generic: Next
+                - spinbutton "Page" [ref=f22e214]: "0"
+                - generic [ref=f22e215]: of 0
+              - generic [ref=f22e216]:
+                - text:  
+                - button " Print" [ref=f22e217] [cursor=pointer]:
+                  - text: 
+                  - generic: Print
+                - button " Download" [ref=f22e218] [cursor=pointer]:
+                  - text: 
+                  - generic: Download
+                - link " Current View":
+                  - /url: "#"
+                  - text: 
+                  - generic: Current View
+                - button " Tools" [ref=f22e220] [cursor=pointer]:
+                  - text: 
+                  - generic: Tools
+              - generic [ref=f22e221]:
+                - generic [ref=f22e222]:
+                  - button " Zoom Out" [ref=f22e223] [cursor=pointer]:
+                    - text: 
+                    - generic: Zoom Out
+                  - button " Zoom In" [ref=f22e225] [cursor=pointer]:
+                    - text: 
+                    - generic: Zoom In
+                - generic [ref=f22e226]:
+                  - combobox "Zoom" [ref=f22e227]:
+                    - option "Automatic Zoom" [selected]
+                    - option "Actual Size"
+                    - option "Page Fit"
+                    - option "Page Width"
+                    - option "50%"
+                    - option "75%"
+                    - option "100%"
+                    - option "125%"
+                    - option "150%"
+                    - option "200%"
+                    - option "300%"
+                    - option "400%"
+                  - text: 

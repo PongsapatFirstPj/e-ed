@@ -1,0 +1,146 @@
+- generic [ref=f5e3]:
+  - navigation [ref=f5e4]:
+    - link [ref=f5e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f5e6]
+    - link "" [ref=f5e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f5e10]:
+      - generic [ref=f5e11]: Year
+      - combobox "Year" [ref=f5e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f5e13]: /
+      - combobox [ref=f5e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f5e15]:
+      - listitem [ref=f5e16]:
+        - button "avatar ธีรวัฒน์ มีจันทร์" [ref=f5e17] [cursor=pointer]:
+          - img "avatar" [ref=f5e19]
+          - generic [ref=f5e20]: ธีรวัฒน์ มีจันทร์
+  - banner [ref=f5e21]:
+    - generic [ref=f5e22]:
+      - link "0220" [ref=f5e24] [cursor=pointer]:
+        - /url: /subject/6465
+      - link "โปรแกรมจำลองการทำงานด้วยคอมพิวเตอร์ Computer Simulation Program" [ref=f5e27] [cursor=pointer]:
+        - /url: /subject/6465
+        - generic [ref=f5e28]: โปรแกรมจำลองการทำงานด้วยคอมพิวเตอร์
+        - generic [ref=f5e29]: Computer Simulation Program
+      - generic [ref=f5e30]:
+        - generic [ref=f5e31]:
+          - generic [ref=f5e32]: Start Date
+          - generic [ref=f5e33]: 19 ต.ค. 2569
+        - generic [ref=f5e34]:
+          - generic [ref=f5e35]: End Date
+          - generic [ref=f5e36]: 20 ก.พ. 2570
+      - generic [ref=f5e37]: Teacher อ.นริศรา มีใย
+      - text: 
+  - generic [ref=f5e40]:
+    - complementary [ref=f5e41]:
+      - generic [ref=f5e42]:
+        - heading "Topics" [level=2] [ref=f5e43]
+        - text: 
+      - generic [ref=f5e44]:
+        - generic [ref=f5e45]:
+          - generic [ref=f5e46]: คำอธิบายรายวิชา และ Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f5e49] [cursor=pointer]:
+            - /url: /subject/6465/topic/889361/lesson
+            - generic [ref=f5e50]: 
+            - generic [ref=f5e51]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f5e54] [cursor=pointer]:
+            - /url: /subject/6465/topic/889373/lesson
+            - generic [ref=f5e55]: 
+            - generic [ref=f5e56]: Course Syllabus
+        - generic [ref=f5e57]:
+          - generic [ref=f5e58]: หน่วยที่ 1 ศึกษาและวิเคราะห์ความต้องการของระบบและการเขียนโปรแกรมเบื้องต้น (สป.1)
+          - generic [ref=f5e60]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f5e62] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905645
+              - generic [ref=f5e63]: 
+              - generic [ref=f5e64]: แบบทดสอบก่อนเรียน
+            - generic [ref=f5e67]:
+              - generic [ref=f5e68]: สอบได้ 10/10 คะแนน
+              - generic [ref=f5e69]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f5e72] [cursor=pointer]:
+            - /url: /subject/6465/topic/896133/lesson
+            - generic [ref=f5e73]: 
+            - generic [ref=f5e74]: เนื้อหา (2)
+          - link " ศึกษาและวิเคราะห์ความต้องการของระบบและการเขียนโปรแกรมเบื้องต้น - วิดิโอ" [ref=f5e77] [cursor=pointer]:
+            - /url: /subject/6465/topic/901013/lesson
+            - generic [ref=f5e78]: 
+            - generic [ref=f5e79]: ศึกษาและวิเคราะห์ความต้องการของระบบและการเขียนโปรแกรมเบื้องต้น - วิดิโอ
+          - generic [ref=f5e81]:
+            - link " แบบทดสอบหลังเรียน" [ref=f5e83] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905649
+              - generic [ref=f5e84]: 
+              - generic [ref=f5e85]: แบบทดสอบหลังเรียน
+            - generic [ref=f5e88]:
+              - generic [ref=f5e89]: สอบได้ 10/10 คะแนน
+              - generic [ref=f5e90]: คิดเป็น 100%
+        - generic [ref=f5e91]:
+          - generic [ref=f5e92]: หน่วยที่ 2 ออกแบบคลาสและโครงสร้างเชิงวัตถุ (สป.2-5)
+          - generic [ref=f5e94]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f5e96] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905653
+              - generic [ref=f5e97]: 
+              - generic [ref=f5e98]: แบบทดสอบก่อนเรียน
+            - generic [ref=f5e101]:
+              - generic [ref=f5e102]: สอบได้ 10/10 คะแนน
+              - generic [ref=f5e103]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f5e106] [cursor=pointer]:
+            - /url: /subject/6465/topic/901033/lesson
+            - generic [ref=f5e107]: 
+            - generic [ref=f5e108]: เนื้อหา (2)
+          - link " ออกแบบคลาสและโครงสร้างเชิงวัตถุ - วิดิโอ" [ref=f5e111] [cursor=pointer]:
+            - /url: /subject/6465/topic/901057/lesson
+            - generic [ref=f5e112]: 
+            - generic [ref=f5e113]: ออกแบบคลาสและโครงสร้างเชิงวัตถุ - วิดิโอ
+          - generic [ref=f5e115]:
+            - link " แบบทดสอบหลังเรียน" [ref=f5e117] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905657
+              - generic [ref=f5e118]: 
+              - generic [ref=f5e119]: แบบทดสอบหลังเรียน
+            - generic [ref=f5e122]:
+              - generic [ref=f5e123]: สอบได้ 10/10 คะแนน
+              - generic [ref=f5e124]: คิดเป็น 100%
+        - generic [ref=f5e125]:
+          - generic [ref=f5e126]: หน่วยที่ 3 สร้างโปรเจกต์ด้วย Visual Studio 2019 และ เขียนคำสั่ง SQL สำหรับจัดการข้อมูล (สป.6-12)
+          - generic [ref=f5e128]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f5e130] [cursor=pointer]:
+              - /url: /subject/6465/quiz/905661
+              - generic [ref=f5e131]: 
+              - generic [ref=f5e132]: แบบทดสอบก่อนเรียน
+            - generic [ref=f5e135]:
+              - generic [ref=f5e136]: สอบได้ 10/10 คะแนน
+              - generic [ref=f5e137]: คิดเป็น 100%
+          - link " เนื้อหา (2)" [ref=f5e140] [cursor=pointer]:
+            - /url: /subject/6465/topic/901073/lesson
+            - generic [ref=f5e141]: 
+            - generic [ref=f5e142]: เนื้อหา (2)
+          - link " สร้างโปรเจกต์ด้วย Visual Studio 2019 และ เขียนคำสั่ง SQL สำหรับจัดการข้อมูล - วิดิโอ" [ref=f5e145] [cursor=pointer]:
+            - /url: /subject/6465/topic/901077/lesson
+            - generic [ref=f5e146]: 
+            - generic [ref=f5e147]: สร้างโปรเจกต์ด้วย Visual Studio 2019 และ เขียนคำสั่ง SQL สำหรับจัดการข้อมูล - วิดิโอ
+          - link " แบบทดสอบหลังเรียน" [ref=f5e151] [cursor=pointer]:
+            - /url: /subject/6465/quiz/905665
+            - generic [ref=f5e152]: 
+            - generic [ref=f5e153]: แบบทดสอบหลังเรียน
+        - generic [ref=f5e156]:
+          - generic [ref=f5e157]: หน่วยที่ 4 เขียนโปรแกรมเชื่อมกับฐานข้อมูล (สป.13-18)
+          - generic [ref=f5e159]:
+            - generic [ref=f5e160]: 
+            - generic [ref=f5e161]: แบบทดสอบก่อนเรียน
+          - generic [ref=f5e164]:
+            - generic [ref=f5e165]: 
+            - generic [ref=f5e166]: เนื้อหา (2)
+          - generic [ref=f5e169]:
+            - generic [ref=f5e170]: 
+            - generic [ref=f5e171]: เขียนโปรแกรมเชื่อมกับฐานข้อมูล - วิดิโอ
+          - generic [ref=f5e173]:
+            - generic [ref=f5e174]: 
+            - generic [ref=f5e175]: แบบทดสอบหลังเรียน
+    - main [ref=f5e176]

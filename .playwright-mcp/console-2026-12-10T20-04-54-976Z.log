@@ -1,0 +1,6 @@
+[     352ms] [LOG] Start @ https://e-ed.e-tech.ac.th/subject/5718/quiz/852317:32
+[     842ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ https://e-ed.e-tech.ac.th/api/heartbeat:1
+[   21838ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ https://e-ed.e-tech.ac.th/api/heartbeat:1
+[   42874ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ https://e-ed.e-tech.ac.th/api/heartbeat:1
+[   63858ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ https://e-ed.e-tech.ac.th/api/heartbeat:1
+[   84863ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ https://e-ed.e-tech.ac.th/api/heartbeat:1

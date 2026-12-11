@@ -1,0 +1,193 @@
+- generic [ref=f49e3]:
+  - navigation [ref=f49e4]:
+    - link [ref=f49e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f49e6]
+    - link "" [ref=f49e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f49e10]:
+      - generic [ref=f49e11]: Year
+      - combobox "Year" [ref=f49e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f49e13]: /
+      - combobox [ref=f49e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f49e15]:
+      - listitem [ref=f49e16]:
+        - button [ref=f49e17] [cursor=pointer]:
+          - img "avatar" [ref=f49e19]
+  - banner [ref=f49e20]:
+    - generic [ref=f49e21]:
+      - link "0125" [ref=f49e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f49e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f49e29] [cursor=pointer]
+  - generic [ref=f49e32]:
+    - complementary [ref=f49e33]:
+      - generic [ref=f49e34]:
+        - heading "Topics" [level=2] [ref=f49e35]
+        - button "ปิดเมนู Topics" [ref=f49e36] [cursor=pointer]:
+          - generic [ref=f49e37]: 
+      - generic [ref=f49e38]:
+        - generic [ref=f49e39]:
+          - generic [ref=f49e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f49e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f49e44]: 
+            - generic [ref=f49e45]: COURSE SYLLABUS
+        - generic [ref=f49e46]:
+          - generic [ref=f49e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - link " แบบทดสอบก่อนเรียน" [ref=f49e51] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624781
+            - generic [ref=f49e52]: 
+            - generic [ref=f49e53]: แบบทดสอบก่อนเรียน
+          - generic [ref=f49e58]:
+            - generic [ref=f49e59]: 
+            - generic [ref=f49e60]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - generic [ref=f49e63]:
+            - generic [ref=f49e64]: 
+            - generic [ref=f49e65]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f49e67]:
+            - generic [ref=f49e68]: 
+            - generic [ref=f49e69]: แบบทดสอบหลังเรียน
+        - generic [ref=f49e70]:
+          - generic [ref=f49e71]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f49e73]:
+            - generic [ref=f49e74]: 
+            - generic [ref=f49e75]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f49e78]:
+            - generic [ref=f49e79]: 
+            - generic [ref=f49e80]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f49e83]:
+            - generic [ref=f49e84]: 
+            - generic [ref=f49e85]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f49e87]:
+            - generic [ref=f49e88]: 
+            - generic [ref=f49e89]: แบบทดสอบ หลังเรียน
+        - generic [ref=f49e90]:
+          - generic [ref=f49e91]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f49e93]:
+            - generic [ref=f49e94]: 
+            - generic [ref=f49e95]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f49e98]:
+            - generic [ref=f49e99]: 
+            - generic [ref=f49e100]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f49e103]:
+            - generic [ref=f49e104]: 
+            - generic [ref=f49e105]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f49e107]:
+            - generic [ref=f49e108]: 
+            - generic [ref=f49e109]: แบบทดสอบ หลังเรียน
+        - generic [ref=f49e110]:
+          - generic [ref=f49e111]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f49e113]:
+            - generic [ref=f49e114]: 
+            - generic [ref=f49e115]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f49e118]:
+            - generic [ref=f49e119]: 
+            - generic [ref=f49e120]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f49e123]:
+            - generic [ref=f49e124]: 
+            - generic [ref=f49e125]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f49e127]:
+            - generic [ref=f49e128]: 
+            - generic [ref=f49e129]: แบบทดสอบ หลังเรียน
+        - generic [ref=f49e130]:
+          - generic [ref=f49e131]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f49e133]:
+            - generic [ref=f49e134]: 
+            - generic [ref=f49e135]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f49e138]:
+            - generic [ref=f49e139]: 
+            - generic [ref=f49e140]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f49e143]:
+            - generic [ref=f49e144]: 
+            - generic [ref=f49e145]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f49e147]:
+            - generic [ref=f49e148]: 
+            - generic [ref=f49e149]: แบบทดสอบ หลังเรียน
+    - main [ref=f49e150]:
+      - generic [ref=f49e151]:
+        - generic [ref=f49e152]:
+          - generic [ref=f49e153]: ความคืบหน้าบทเรียน
+          - generic [ref=f49e154]: ดูแล้ว 1
+          - generic [ref=f49e155]: /
+          - generic [ref=f49e156]: ทั้งหมด 3
+        - tablist [ref=f49e158]:
+          - listitem [ref=f49e159]:
+            - button " เนื้อหา เรื่องความหลากหลายทางชีวภาพ 1" [ref=f49e160] [cursor=pointer]:
+              - generic [ref=f49e161]: 
+              - generic [ref=f49e163]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ 1
+          - listitem [ref=f49e164]:
+            - button "2 เรื่อง ความหลากหลายทางชีวภาพ 2" [ref=f49e165] [cursor=pointer]:
+              - generic [ref=f49e166]: "2"
+              - generic [ref=f49e167]: เรื่อง ความหลากหลายทางชีวภาพ 2
+          - listitem [ref=f49e168]:
+            - button "3 เรื่อง สารชีวโมเลกุล 2" [ref=f49e169] [cursor=pointer]:
+              - generic [ref=f49e170]: "3"
+              - generic [ref=f49e171]: เรื่อง สารชีวโมเลกุล 2
+      - generic [ref=f49e174]:
+        - generic [ref=f49e175]:
+          - generic [ref=f49e176]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ 1
+          - generic [ref=f49e177]: ดูครบแล้ว 100%
+        - generic [ref=f49e183]:
+          - text:                    
+          - generic [ref=f49e186]:
+            - generic [ref=f49e187]:
+              - button " Toggle Sidebar" [ref=f49e188] [cursor=pointer]:
+                - text: 
+                - generic: Toggle Sidebar
+              - button " Find" [ref=f49e190] [cursor=pointer]:
+                - text: 
+                - generic: Find
+              - generic [ref=f49e191]:
+                - text: 
+                - button " Next" [disabled] [ref=f49e192] [cursor=pointer]:
+                  - text: 
+                  - generic: Next
+              - spinbutton "Page" [ref=f49e193]: "0"
+              - generic [ref=f49e194]: of 0
+            - generic [ref=f49e195]:
+              - text:  
+              - button " Print" [ref=f49e196] [cursor=pointer]:
+                - text: 
+                - generic: Print
+              - button " Download" [ref=f49e197] [cursor=pointer]:
+                - text: 
+                - generic: Download
+              - link " Current View":
+                - /url: "#"
+                - text: 
+                - generic: Current View
+              - button " Tools" [ref=f49e199] [cursor=pointer]:
+                - text: 
+                - generic: Tools
+            - generic [ref=f49e200]:
+              - generic [ref=f49e201]:
+                - button " Zoom Out" [ref=f49e202] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom Out
+                - button " Zoom In" [ref=f49e204] [cursor=pointer]:
+                  - text: 
+                  - generic: Zoom In
+              - generic [ref=f49e205]:
+                - combobox "Zoom" [ref=f49e206]:
+                  - option "Automatic Zoom" [selected]
+                  - option "Actual Size"
+                  - option "Page Fit"
+                  - option "Page Width"
+                  - option "50%"
+                  - option "75%"
+                  - option "100%"
+                  - option "125%"
+                  - option "150%"
+                  - option "200%"
+                  - option "300%"
+                  - option "400%"
+                - text: 

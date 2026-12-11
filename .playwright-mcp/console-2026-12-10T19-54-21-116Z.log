@@ -1,0 +1,7 @@
+[     362ms] [LOG] Start @ https://e-ed.e-tech.ac.th/subject/5718/topic/845189/lesson:32
+[     922ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[    1653ms] [WARNING] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127 @ :1
+[  627743ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[  627753ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[  630383ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ https://e-ed.e-tech.ac.th/api/heartbeat:1
+[  630523ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2

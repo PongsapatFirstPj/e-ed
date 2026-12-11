@@ -1,0 +1,197 @@
+- generic [ref=f4e3]:
+  - navigation [ref=f4e4]:
+    - link [ref=f4e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f4e6]
+    - link "" [ref=f4e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f4e10]:
+      - generic [ref=f4e11]: Year
+      - combobox "Year" [ref=f4e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f4e13]: /
+      - combobox [ref=f4e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f4e15]:
+      - listitem [ref=f4e16]:
+        - button "avatar ธีรวัฒน์ มีจันทร์" [ref=f4e17] [cursor=pointer]:
+          - img "avatar" [ref=f4e19]
+          - generic [ref=f4e20]: ธีรวัฒน์ มีจันทร์
+  - banner [ref=f4e21]:
+    - generic [ref=f4e22]:
+      - link "0220" [ref=f4e24] [cursor=pointer]:
+        - /url: /subject/6465
+      - link "โปรแกรมจำลองการทำงานด้วยคอมพิวเตอร์ Computer Simulation Program" [ref=f4e27] [cursor=pointer]:
+        - /url: /subject/6465
+        - generic [ref=f4e28]: โปรแกรมจำลองการทำงานด้วยคอมพิวเตอร์
+        - generic [ref=f4e29]: Computer Simulation Program
+      - generic [ref=f4e30]:
+        - generic [ref=f4e31]:
+          - generic [ref=f4e32]: Start Date
+          - generic [ref=f4e33]: 19 ต.ค. 2569
+        - generic [ref=f4e34]:
+          - generic [ref=f4e35]: End Date
+          - generic [ref=f4e36]: 20 ก.พ. 2570
+      - generic [ref=f4e37]: Teacher อ.นริศรา มีใย
+      - text: 
+  - generic [ref=f4e40]:
+    - complementary [ref=f4e41]:
+      - generic [ref=f4e42]:
+        - heading "Topics" [level=2] [ref=f4e43]
+        - text: 
+      - generic [ref=f4e44]:
+        - generic [ref=f4e45]:
+          - generic [ref=f4e46]: คอร์ส
+          - link " คอร์ส" [ref=f4e49] [cursor=pointer]:
+            - /url: /subject/6572/topic/950297/lesson
+            - generic [ref=f4e50]: 
+            - generic [ref=f4e51]: คอร์ส
+        - generic [ref=f4e52]:
+          - generic [ref=f4e53]: หลักสูตร
+          - generic [ref=f4e56]:
+            - generic [ref=f4e57]: 
+            - generic [ref=f4e58]: คำอธิบายรายวิชา
+        - generic [ref=f4e59]:
+          - generic [ref=f4e60]: หน่วยที่ 1 ตรวจประเมินข้อกำหนดกฎหมายและบ่งชี้อันตรายในพื้นที่ทำงาน
+          - generic [ref=f4e62]:
+            - generic [ref=f4e63]: 
+            - generic [ref=f4e64]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e67]:
+            - generic [ref=f4e68]: 
+            - generic [ref=f4e69]: เอกสารประกอบการเรียน
+          - generic [ref=f4e72]:
+            - generic [ref=f4e73]: 
+            - generic [ref=f4e74]: VDO
+          - generic [ref=f4e76]:
+            - generic [ref=f4e77]: 
+            - generic [ref=f4e78]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e79]:
+          - generic [ref=f4e80]: หน่วยที่ 2 ประเมินความเสี่ยงและจัดทำแผนควบคุมป้องกันอุบัติเหตุในงานอาชีพ
+          - generic [ref=f4e82]:
+            - generic [ref=f4e83]: 
+            - generic [ref=f4e84]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e87]:
+            - generic [ref=f4e88]: 
+            - generic [ref=f4e89]: เอกสารประกอบการเรียน
+          - generic [ref=f4e92]:
+            - generic [ref=f4e93]: 
+            - generic [ref=f4e94]: VDO
+          - generic [ref=f4e96]:
+            - generic [ref=f4e97]: 
+            - generic [ref=f4e98]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e99]:
+          - generic [ref=f4e100]: หน่วยที่ 3 ประเมินและปรับปรุงสถานีงานตามหลักการยศาสตร์
+          - generic [ref=f4e102]:
+            - generic [ref=f4e103]: 
+            - generic [ref=f4e104]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e107]:
+            - generic [ref=f4e108]: 
+            - generic [ref=f4e109]: เอกสารประกอบการเรียน
+          - generic [ref=f4e112]:
+            - generic [ref=f4e113]: 
+            - generic [ref=f4e114]: VDO
+          - generic [ref=f4e116]:
+            - generic [ref=f4e117]: 
+            - generic [ref=f4e118]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e119]:
+          - generic [ref=f4e120]: หน่วยที่ 4 ตรวจวัดและปรับแต่งสภาพแวดล้อมทางกายภาพในสถานที่ทำงาน
+          - generic [ref=f4e122]:
+            - generic [ref=f4e123]: 
+            - generic [ref=f4e124]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e127]:
+            - generic [ref=f4e128]: 
+            - generic [ref=f4e129]: เอกสารประกอบการเรียน
+          - generic [ref=f4e132]:
+            - generic [ref=f4e133]: 
+            - generic [ref=f4e134]: VDO
+          - generic [ref=f4e136]:
+            - generic [ref=f4e137]: 
+            - generic [ref=f4e138]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e139]:
+          - generic [ref=f4e140]: หน่วยที่ 5 จัดหา ตรวจสอบ และติดตั้งอุปกรณ์ความปลอดภัยพร้อมป้ายสัญลักษณ์เตือนภัย
+          - generic [ref=f4e142]:
+            - generic [ref=f4e143]: 
+            - generic [ref=f4e144]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e147]:
+            - generic [ref=f4e148]: 
+            - generic [ref=f4e149]: เอกสารประกอบการเรียน
+          - generic [ref=f4e152]:
+            - generic [ref=f4e153]: 
+            - generic [ref=f4e154]: VDO
+          - generic [ref=f4e156]:
+            - generic [ref=f4e157]: 
+            - generic [ref=f4e158]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e159]:
+          - generic [ref=f4e160]: หน่วยที่ 6 ปฏิบัติการปฐมพยาบาลและช่วยชีวิตขั้นพื้นฐานในภาวะฉุกเฉิน
+          - generic [ref=f4e162]:
+            - generic [ref=f4e163]: 
+            - generic [ref=f4e164]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e167]:
+            - generic [ref=f4e168]: 
+            - generic [ref=f4e169]: เอกสารประกอบการเรียน
+          - generic [ref=f4e172]:
+            - generic [ref=f4e173]: 
+            - generic [ref=f4e174]: VDO
+          - generic [ref=f4e176]:
+            - generic [ref=f4e177]: 
+            - generic [ref=f4e178]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e179]:
+          - generic [ref=f4e180]: หน่วยที่ 7 คัดแยกและจัดการของเสียอันตรายในกระบวนการทำงาน
+          - generic [ref=f4e182]:
+            - generic [ref=f4e183]: 
+            - generic [ref=f4e184]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e187]:
+            - generic [ref=f4e188]: 
+            - generic [ref=f4e189]: เอกสารประกอบการเรียน
+          - generic [ref=f4e192]:
+            - generic [ref=f4e193]: 
+            - generic [ref=f4e194]: VDO
+          - generic [ref=f4e196]:
+            - generic [ref=f4e197]: 
+            - generic [ref=f4e198]: แบบทดสอบหลังเรียน
+        - generic [ref=f4e199]:
+          - generic [ref=f4e200]: หน่วยที่ 8 ตรวจวัดมลพิษและจัดทำโครงการปรับปรุงสิ่งแวดล้อมในงานอาชีพ
+          - generic [ref=f4e202]:
+            - generic [ref=f4e203]: 
+            - generic [ref=f4e204]: แบบทดสอบก่อนเรียน
+          - generic [ref=f4e207]:
+            - generic [ref=f4e208]: 
+            - generic [ref=f4e209]: เอกสารประกอบการเรียน
+          - generic [ref=f4e212]:
+            - generic [ref=f4e213]: 
+            - generic [ref=f4e214]: VDO
+          - generic [ref=f4e216]:
+            - generic [ref=f4e217]: 
+            - generic [ref=f4e218]: แบบทดสอบหลังเรียน
+    - main [ref=f4e219]:
+      - generic [ref=f4e220]:
+        - heading "ความก้าวหน้าในการเรียน" [level=1] [ref=f4e222]
+        - generic [ref=f4e223]:
+          - article [ref=f4e224]:
+            - generic [ref=f4e225]:
+              - generic [aria-hidden] [ref=f4e226]: 
+              - text: หัวข้อการเรียน
+            - generic [ref=f4e228]:
+              - generic [ref=f4e229]:
+                - generic [ref=f4e230]: 0/0
+                - generic [ref=f4e231]: จำนวน
+              - generic [ref=f4e233]:
+                - generic [ref=f4e234]: 0%
+                - generic [ref=f4e235]: ความก้าวหน้า
+          - article [ref=f4e236]:
+            - generic [ref=f4e237]:
+              - generic [aria-hidden] [ref=f4e238]: 
+              - text: คะแนน
+            - generic [ref=f4e240]:
+              - generic [ref=f4e241]:
+                - generic [ref=f4e242]: 0/0
+                - generic [ref=f4e243]: คะแนนรวม
+              - generic [ref=f4e245]:
+                - generic [ref=f4e246]: 0%
+                - generic [ref=f4e247]: คิดเป็น
+          - text: 

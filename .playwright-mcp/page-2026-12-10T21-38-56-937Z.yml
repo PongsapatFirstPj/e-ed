@@ -1,0 +1,149 @@
+- generic [ref=f67e3]:
+  - navigation [ref=f67e4]:
+    - link [ref=f67e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f67e6]
+    - link "" [ref=f67e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f67e10]:
+      - generic [ref=f67e11]: Year
+      - combobox "Year" [ref=f67e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f67e13]: /
+      - combobox [ref=f67e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f67e15]:
+      - listitem [ref=f67e16]:
+        - button [ref=f67e17] [cursor=pointer]:
+          - img "avatar" [ref=f67e19]
+  - banner [ref=f67e20]:
+    - generic [ref=f67e21]:
+      - link "0130" [ref=f67e23] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม" [ref=f67e26] [cursor=pointer]:
+        - /url: /subject/6572
+      - button "" [ref=f67e29] [cursor=pointer]
+  - generic [ref=f67e32]:
+    - complementary [ref=f67e33]:
+      - generic [ref=f67e34]:
+        - heading "Topics" [level=2] [ref=f67e35]
+        - button "ปิดเมนู Topics" [ref=f67e36] [cursor=pointer]:
+          - generic [ref=f67e37]: 
+      - generic [ref=f67e38]:
+        - generic [ref=f67e39]:
+          - generic [ref=f67e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f67e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f67e44]: 
+            - generic [ref=f67e45]: COURSE SYLLABUS
+        - generic [ref=f67e46]:
+          - generic [ref=f67e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - link " แบบทดสอบก่อนเรียน" [ref=f67e51] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624781
+            - generic [ref=f67e52]: 
+            - generic [ref=f67e53]: แบบทดสอบก่อนเรียน
+          - generic [ref=f67e58]:
+            - generic [ref=f67e59]: 
+            - generic [ref=f67e60]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - generic [ref=f67e63]:
+            - generic [ref=f67e64]: 
+            - generic [ref=f67e65]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f67e67]:
+            - generic [ref=f67e68]: 
+            - generic [ref=f67e69]: แบบทดสอบหลังเรียน
+        - generic [ref=f67e70]:
+          - generic [ref=f67e71]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f67e73]:
+            - generic [ref=f67e74]: 
+            - generic [ref=f67e75]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f67e78]:
+            - generic [ref=f67e79]: 
+            - generic [ref=f67e80]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f67e83]:
+            - generic [ref=f67e84]: 
+            - generic [ref=f67e85]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f67e87]:
+            - generic [ref=f67e88]: 
+            - generic [ref=f67e89]: แบบทดสอบ หลังเรียน
+        - generic [ref=f67e90]:
+          - generic [ref=f67e91]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f67e93]:
+            - generic [ref=f67e94]: 
+            - generic [ref=f67e95]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f67e98]:
+            - generic [ref=f67e99]: 
+            - generic [ref=f67e100]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f67e103]:
+            - generic [ref=f67e104]: 
+            - generic [ref=f67e105]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f67e107]:
+            - generic [ref=f67e108]: 
+            - generic [ref=f67e109]: แบบทดสอบ หลังเรียน
+        - generic [ref=f67e110]:
+          - generic [ref=f67e111]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f67e113]:
+            - generic [ref=f67e114]: 
+            - generic [ref=f67e115]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f67e118]:
+            - generic [ref=f67e119]: 
+            - generic [ref=f67e120]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f67e123]:
+            - generic [ref=f67e124]: 
+            - generic [ref=f67e125]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f67e127]:
+            - generic [ref=f67e128]: 
+            - generic [ref=f67e129]: แบบทดสอบ หลังเรียน
+        - generic [ref=f67e130]:
+          - generic [ref=f67e131]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f67e133]:
+            - generic [ref=f67e134]: 
+            - generic [ref=f67e135]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f67e138]:
+            - generic [ref=f67e139]: 
+            - generic [ref=f67e140]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f67e143]:
+            - generic [ref=f67e144]: 
+            - generic [ref=f67e145]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f67e147]:
+            - generic [ref=f67e148]: 
+            - generic [ref=f67e149]: แบบทดสอบ หลังเรียน
+    - main [ref=f67e150]:
+      - generic [ref=f67e151]:
+        - generic [ref=f67e152]:
+          - generic [ref=f67e153]: ความคืบหน้าบทเรียน
+          - generic [ref=f67e154]: ดูแล้ว 0
+          - generic [ref=f67e155]: /
+          - generic [ref=f67e156]: ทั้งหมด 2
+        - tablist [ref=f67e158]:
+          - listitem [ref=f67e159]:
+            - button "1" [ref=f67e160] [cursor=pointer]
+          - listitem [ref=f67e162]:
+            - button "2" [ref=f67e163] [cursor=pointer]
+      - generic [ref=f67e167]:
+        - generic [ref=f67e171]:
+          - generic [ref=f67e172]:
+            - iframe [ref=f67e174]
+            - generic [ref=f67e175] [cursor=pointer]: 
+          - button "ขยายเต็มจอ" [ref=f67e177] [cursor=pointer]:
+            - generic [ref=f67e178]: 
+        - generic [ref=f67e180]:
+          - generic [ref=f67e181]:
+            - generic [ref=f67e182]: 
+            - generic [ref=f67e183]: ยังไม่ดู
+          - generic [ref=f67e184]:
+            - generic [ref=f67e185]: 
+            - generic [ref=f67e186]: เวลาเต็ม 6 นาที 22 วินาที
+          - generic [ref=f67e187]:
+            - generic [ref=f67e188]: 
+            - generic [ref=f67e189]: 0 วินาที
+          - generic [ref=f67e190]:
+            - generic [ref=f67e191]: 
+            - generic [ref=f67e192]: 0%
+          - generic [ref=f67e193]:
+            - generic [ref=f67e194]: 
+            - generic [ref=f67e195]: ยังไม่มีการบันทึกการดู

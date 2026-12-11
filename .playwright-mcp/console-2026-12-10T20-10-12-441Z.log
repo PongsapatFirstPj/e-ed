@@ -1,0 +1,7 @@
+[     324ms] [LOG] Start @ https://e-ed.e-tech.ac.th/subject/4926/topic/624025/lesson:32
+[     783ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[     797ms] [LOG] using the embedded JSON directory, early way out @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     803ms] [WARNING] could not parse arguments for #print_progress_percent @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     803ms] [LOG] argument {{progress}} for #print_progress_percent is undefined. @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     804ms] [LOG] Warning: Setting up fake worker. @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     928ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ https://e-ed.e-tech.ac.th/subject/4926/topic/624025/lesson:1

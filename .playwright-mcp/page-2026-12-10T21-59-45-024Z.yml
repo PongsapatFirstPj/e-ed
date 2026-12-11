@@ -1,0 +1,200 @@
+- generic [ref=f79e3]:
+  - navigation [ref=f79e4]:
+    - link [ref=f79e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f79e6]
+    - link "" [ref=f79e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f79e10]:
+      - generic [ref=f79e11]: Year
+      - combobox "Year" [ref=f79e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f79e13]: /
+      - combobox [ref=f79e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f79e15]:
+      - listitem [ref=f79e16]:
+        - button [ref=f79e17] [cursor=pointer]:
+          - img "avatar" [ref=f79e19]
+  - banner [ref=f79e20]:
+    - generic [ref=f79e21]:
+      - link "0130" [ref=f79e23] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม" [ref=f79e26] [cursor=pointer]:
+        - /url: /subject/6572
+      - button "" [ref=f79e29] [cursor=pointer]
+  - generic [ref=f79e32]:
+    - complementary [ref=f79e33]:
+      - generic [ref=f79e34]:
+        - heading "Topics" [level=2] [ref=f79e35]
+        - button "ปิดเมนู Topics" [ref=f79e36] [cursor=pointer]:
+          - generic [ref=f79e37]: 
+      - generic [ref=f79e38]:
+        - generic [ref=f79e39]:
+          - generic [ref=f79e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f79e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f79e44]: 
+            - generic [ref=f79e45]: COURSE SYLLABUS
+        - generic [ref=f79e46]:
+          - generic [ref=f79e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - link " แบบทดสอบก่อนเรียน" [ref=f79e51] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624781
+            - generic [ref=f79e52]: 
+            - generic [ref=f79e53]: แบบทดสอบก่อนเรียน
+          - generic [ref=f79e58]:
+            - generic [ref=f79e59]: 
+            - generic [ref=f79e60]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - generic [ref=f79e63]:
+            - generic [ref=f79e64]: 
+            - generic [ref=f79e65]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f79e67]:
+            - generic [ref=f79e68]: 
+            - generic [ref=f79e69]: แบบทดสอบหลังเรียน
+        - generic [ref=f79e70]:
+          - generic [ref=f79e71]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f79e73]:
+            - generic [ref=f79e74]: 
+            - generic [ref=f79e75]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f79e78]:
+            - generic [ref=f79e79]: 
+            - generic [ref=f79e80]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f79e83]:
+            - generic [ref=f79e84]: 
+            - generic [ref=f79e85]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f79e87]:
+            - generic [ref=f79e88]: 
+            - generic [ref=f79e89]: แบบทดสอบ หลังเรียน
+        - generic [ref=f79e90]:
+          - generic [ref=f79e91]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f79e93]:
+            - generic [ref=f79e94]: 
+            - generic [ref=f79e95]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f79e98]:
+            - generic [ref=f79e99]: 
+            - generic [ref=f79e100]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f79e103]:
+            - generic [ref=f79e104]: 
+            - generic [ref=f79e105]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f79e107]:
+            - generic [ref=f79e108]: 
+            - generic [ref=f79e109]: แบบทดสอบ หลังเรียน
+        - generic [ref=f79e110]:
+          - generic [ref=f79e111]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f79e113]:
+            - generic [ref=f79e114]: 
+            - generic [ref=f79e115]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f79e118]:
+            - generic [ref=f79e119]: 
+            - generic [ref=f79e120]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f79e123]:
+            - generic [ref=f79e124]: 
+            - generic [ref=f79e125]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f79e127]:
+            - generic [ref=f79e128]: 
+            - generic [ref=f79e129]: แบบทดสอบ หลังเรียน
+        - generic [ref=f79e130]:
+          - generic [ref=f79e131]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f79e133]:
+            - generic [ref=f79e134]: 
+            - generic [ref=f79e135]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f79e138]:
+            - generic [ref=f79e139]: 
+            - generic [ref=f79e140]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f79e143]:
+            - generic [ref=f79e144]: 
+            - generic [ref=f79e145]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f79e147]:
+            - generic [ref=f79e148]: 
+            - generic [ref=f79e149]: แบบทดสอบ หลังเรียน
+    - main [ref=f79e150]:
+      - generic [ref=f79e151]:
+        - generic [ref=f79e152]:
+          - generic [ref=f79e153]:
+            - generic [ref=f79e154]:
+              - generic [ref=f79e155]: แบบทดสอบหลังเรียน
+              - generic [ref=f79e156]: คำถามที่ 1 จาก 10 ข้อ
+            - generic [ref=f79e157]: 0 / 10
+          - generic [ref=f79e158]:
+            - generic [ref=f79e159]: ข้อ 1
+            - generic [ref=f79e160]:
+              - text: ความหลากหลายทางชีวภาพ (
+              - generic [ref=f79e161]: Biodiversity) แบ่งออกเป็นกี่ระดับหลัก อะไรบ้าง
+              - text: "?"
+            - generic [ref=f79e162]:
+              - generic [ref=f79e163] [cursor=pointer]:
+                - generic [ref=f79e164]: ก.
+                - generic [ref=f79e165]:
+                  - paragraph [ref=f79e166]:
+                    - text: "2 ระดับ: พันธุกรรม"
+                    - generic [ref=f79e167]: ", ชนิดพันธุ์"
+                  - paragraph [ref=f79e168]
+              - generic [ref=f79e169] [cursor=pointer]:
+                - generic [ref=f79e170]: ข.
+                - generic [ref=f79e171]:
+                  - paragraph [ref=f79e172]:
+                    - text: "4 ระดับ: พันธุกรรม"
+                    - generic [ref=f79e173]: ", ชนิดพันธุ์, ประชากร, ระบบนิเวศ"
+                  - paragraph
+                  - paragraph
+              - generic [ref=f79e174] [cursor=pointer]:
+                - generic [ref=f79e175]: ค.
+                - generic [ref=f79e176]:
+                  - paragraph [ref=f79e177]:
+                    - text: "3 ระดับ: พันธุกรรม"
+                    - generic [ref=f79e178]: ", ชนิดพันธุ์, ระบบนิเวศ"
+                  - paragraph [ref=f79e179]
+                  - paragraph
+              - generic [ref=f79e180] [cursor=pointer]:
+                - generic [ref=f79e181]: ง.
+                - generic [ref=f79e182]:
+                  - paragraph [ref=f79e183]:
+                    - text: "3 ระดับ: พืช"
+                    - generic [ref=f79e184]: ", สัตว์, จุลินทรีย์"
+                  - paragraph [ref=f79e185]
+              - generic [ref=f79e186] [cursor=pointer]:
+                - generic [ref=f79e187]: จ.
+                - paragraph [ref=f79e189]:
+                  - text: "4 ระดับ: ดิน"
+                  - generic [ref=f79e190]: ", น้ำ, ป่าไม้, สัตว์ป่า"
+          - generic [ref=f79e191]:
+            - button " ก่อนหน้า" [disabled] [ref=f79e192]:
+              - generic [ref=f79e193]: 
+              - text: ก่อนหน้า
+            - button "ข้อถัดไป " [ref=f79e194] [cursor=pointer]:
+              - text: ข้อถัดไป
+              - generic [ref=f79e195]: 
+        - generic [ref=f79e196]:
+          - generic [ref=f79e197]:
+            - generic [ref=f79e198]: ข้อสอบ
+            - generic [ref=f79e199]: 10 ข้อ
+          - generic [ref=f79e200]:
+            - generic [ref=f79e201]: กำลังทำ
+            - generic [ref=f79e203]: ตอบแล้ว
+            - generic [ref=f79e205]: ยังไม่ตอบ
+          - generic [ref=f79e207]:
+            - button "1" [ref=f79e208] [cursor=pointer]
+            - button "2" [ref=f79e209] [cursor=pointer]
+            - button "3" [ref=f79e210] [cursor=pointer]
+            - button "4" [ref=f79e211] [cursor=pointer]
+            - button "5" [ref=f79e212] [cursor=pointer]
+            - button "6" [ref=f79e213] [cursor=pointer]
+            - button "7" [ref=f79e214] [cursor=pointer]
+            - button "8" [ref=f79e215] [cursor=pointer]
+            - button "9" [ref=f79e216] [cursor=pointer]
+            - button "10" [ref=f79e217] [cursor=pointer]
+          - generic [ref=f79e218]:
+            - generic [ref=f79e219]:
+              - generic [ref=f79e220]: ตอบแล้ว
+              - strong [ref=f79e221]: "0"
+            - generic [ref=f79e222]:
+              - generic [ref=f79e223]: ยังไม่ตอบ
+              - strong [ref=f79e224]: "10"
+          - button " ส่งคำตอบ" [disabled] [ref=f79e225]:
+            - generic [ref=f79e226]: 
+            - text: ส่งคำตอบ

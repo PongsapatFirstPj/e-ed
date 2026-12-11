@@ -1,0 +1,7 @@
+[     331ms] [LOG] Start @ https://e-ed.e-tech.ac.th/:32
+[     903ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://e-ed.e-tech.ac.th/login:1
+[    4476ms] [ERROR] Failed to load resource: the server responded with a status of 429 (Too Many Requests) @ https://e-ed.e-tech.ac.th/api/login:1
+[    4477ms] [ERROR] Error: Request failed with status code 429
+    at e.exports (https://e-ed.e-tech.ac.th/public/js/vendor-c0d76f48.js?id=ad2002146771db7f6a95d11c03cf5249:2:5400)
+    at e.exports (https://e-ed.e-tech.ac.th/public/js/vendor-c0d76f48.js?id=ad2002146771db7f6a95d11c03cf5249:2:7812)
+    at XMLHttpRequest.y (https://e-ed.e-tech.ac.th/public/js/vendor-c0d76f48.js?id=ad2002146771db7f6a95d11c03cf5249:2:752) @ https://e-ed.e-tech.ac.th/public/js/app-c3943e85.js?id=eac4ddca36e1d704a553389e93c8ff8e:1

@@ -1,0 +1,158 @@
+- generic [ref=f52e3]:
+  - navigation [ref=f52e4]:
+    - link [ref=f52e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f52e6]
+    - link "" [ref=f52e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f52e10]:
+      - generic [ref=f52e11]: Year
+      - combobox "Year" [ref=f52e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f52e13]: /
+      - combobox [ref=f52e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f52e15]:
+      - listitem [ref=f52e16]:
+        - button [ref=f52e17] [cursor=pointer]:
+          - img "avatar" [ref=f52e19]
+  - banner [ref=f52e20]:
+    - generic [ref=f52e21]:
+      - link "0125" [ref=f52e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f52e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f52e29] [cursor=pointer]
+  - generic [ref=f52e32]:
+    - complementary [ref=f52e162]:
+      - generic [ref=f52e163]:
+        - heading "Topics" [level=2] [ref=f52e164]
+        - button "ปิดเมนู Topics" [ref=f52e165] [cursor=pointer]:
+          - generic [ref=f52e166]: 
+      - generic [ref=f52e167]:
+        - generic [ref=f52e168]:
+          - generic [ref=f52e169]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f52e172] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f52e173]: 
+            - generic [ref=f52e174]: COURSE SYLLABUS
+        - generic [ref=f52e175]:
+          - generic [ref=f52e176]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - generic [ref=f52e178]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f52e180] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624781
+              - generic [ref=f52e181]: 
+              - generic [ref=f52e182]: แบบทดสอบก่อนเรียน
+            - generic [ref=f52e185]:
+              - generic [ref=f52e186]: สอบได้ 10/10 คะแนน
+              - generic [ref=f52e187]: คิดเป็น 100%
+          - link " เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)" [ref=f52e190] [cursor=pointer]:
+            - /url: /subject/4926/topic/649653/lesson
+            - generic [ref=f52e191]: 
+            - generic [ref=f52e192]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - link " คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)" [ref=f52e195] [cursor=pointer]:
+            - /url: /subject/4926/topic/624837/lesson
+            - generic [ref=f52e196]: 
+            - generic [ref=f52e197]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f52e199]:
+            - generic [ref=f52e200]: 
+            - generic [ref=f52e201]: แบบทดสอบหลังเรียน
+        - generic [ref=f52e202]:
+          - generic [ref=f52e203]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f52e205]:
+            - generic [ref=f52e206]: 
+            - generic [ref=f52e207]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f52e210]:
+            - generic [ref=f52e211]: 
+            - generic [ref=f52e212]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - generic [ref=f52e215]:
+            - generic [ref=f52e216]: 
+            - generic [ref=f52e217]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f52e219]:
+            - generic [ref=f52e220]: 
+            - generic [ref=f52e221]: แบบทดสอบ หลังเรียน
+        - generic [ref=f52e222]:
+          - generic [ref=f52e223]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f52e225]:
+            - generic [ref=f52e226]: 
+            - generic [ref=f52e227]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f52e230]:
+            - generic [ref=f52e231]: 
+            - generic [ref=f52e232]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f52e235]:
+            - generic [ref=f52e236]: 
+            - generic [ref=f52e237]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f52e239]:
+            - generic [ref=f52e240]: 
+            - generic [ref=f52e241]: แบบทดสอบ หลังเรียน
+        - generic [ref=f52e242]:
+          - generic [ref=f52e243]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f52e245]:
+            - generic [ref=f52e246]: 
+            - generic [ref=f52e247]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f52e250]:
+            - generic [ref=f52e251]: 
+            - generic [ref=f52e252]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f52e255]:
+            - generic [ref=f52e256]: 
+            - generic [ref=f52e257]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f52e259]:
+            - generic [ref=f52e260]: 
+            - generic [ref=f52e261]: แบบทดสอบ หลังเรียน
+        - generic [ref=f52e262]:
+          - generic [ref=f52e263]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f52e265]:
+            - generic [ref=f52e266]: 
+            - generic [ref=f52e267]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f52e270]:
+            - generic [ref=f52e271]: 
+            - generic [ref=f52e272]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f52e275]:
+            - generic [ref=f52e276]: 
+            - generic [ref=f52e277]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f52e279]:
+            - generic [ref=f52e280]: 
+            - generic [ref=f52e281]: แบบทดสอบ หลังเรียน
+    - main [ref=f52e153]:
+      - generic [ref=f52e154]:
+        - generic [ref=f52e155]:
+          - generic [ref=f52e156]: ความคืบหน้าบทเรียน
+          - generic [ref=f52e157]: ดูแล้ว 1
+          - generic [ref=f52e158]: /
+          - generic [ref=f52e159]: ทั้งหมด 2
+        - tablist [ref=f52e282]:
+          - listitem [ref=f52e283]:
+            - button "" [ref=f52e284] [cursor=pointer]
+          - listitem [ref=f52e287]:
+            - button "2" [ref=f52e288] [cursor=pointer]
+      - generic [ref=f52e291]:
+        - generic [ref=f52e295]:
+          - generic [ref=f52e296]:
+            - iframe [ref=f52e298]:
+              - generic [ref=f55e1]:
+                - generic "YouTube Video Player" [ref=f55e3]
+                - button "Show player controls" [ref=f55e7] [cursor=pointer]
+            - generic [ref=f52e299] [cursor=pointer]
+          - button "ขยายเต็มจอ" [ref=f52e300] [cursor=pointer]:
+            - generic [ref=f52e301]: 
+        - generic [ref=f52e303]:
+          - generic [ref=f52e304]:
+            - generic [ref=f52e305]: 
+            - generic [ref=f52e306]: ดูแล้ว
+          - generic [ref=f52e307]:
+            - generic [ref=f52e308]: 
+            - generic [ref=f52e309]: เวลาเต็ม 7 นาที 27 วินาที
+          - generic [ref=f52e310]:
+            - generic [ref=f52e311]: 
+            - generic [ref=f52e312]: 1 นาที 52 วินาที
+          - generic [ref=f52e313]:
+            - generic [ref=f52e314]: 
+            - generic [ref=f52e315]: 25%
+          - generic [ref=f52e316]:
+            - generic [ref=f52e317]: 
+            - generic [ref=f52e318]: บันทึกการดูแล้วเมื่อ 2026-12-11 03:20:45

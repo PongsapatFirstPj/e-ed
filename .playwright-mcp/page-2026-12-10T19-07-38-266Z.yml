@@ -1,0 +1,135 @@
+- generic [ref=f20e3]:
+  - navigation [ref=f20e4]:
+    - link [ref=f20e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f20e6]
+    - link "" [ref=f20e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f20e10]:
+      - generic [ref=f20e11]: Year
+      - combobox "Year" [ref=f20e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f20e13]: /
+      - combobox [ref=f20e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f20e15]:
+      - listitem [ref=f20e16]:
+        - button [ref=f20e17] [cursor=pointer]:
+          - img "avatar" [ref=f20e19]
+  - banner [ref=f20e20]:
+    - generic [ref=f20e21]:
+      - link "M122" [ref=f20e23] [cursor=pointer]:
+        - /url: /subject/5718
+      - link "ภาษาอังกฤษเพื่องานธุรกิจ" [ref=f20e26] [cursor=pointer]:
+        - /url: /subject/5718
+      - button "" [ref=f20e29] [cursor=pointer]
+  - generic [ref=f20e32]:
+    - complementary [ref=f20e33]:
+      - generic [ref=f20e34]:
+        - heading "Topics" [level=2] [ref=f20e35]
+        - button "ปิดเมนู Topics" [ref=f20e36] [cursor=pointer]:
+          - generic [ref=f20e37]: 
+      - generic [ref=f20e38]:
+        - generic [ref=f20e39]:
+          - generic [ref=f20e40]: คำอธิบายรายวิชา + Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f20e43] [cursor=pointer]:
+            - /url: /subject/5718/topic/734157/lesson
+            - generic [ref=f20e44]: 
+            - generic [ref=f20e45]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f20e48] [cursor=pointer]:
+            - /url: /subject/5718/topic/734957/lesson
+            - generic [ref=f20e49]: 
+            - generic [ref=f20e50]: Course Syllabus
+        - generic [ref=f20e51]:
+          - generic [ref=f20e52]: "UNIT 1: Signs and Symbols"
+          - generic [ref=f20e54]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f20e56] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852281
+              - generic [ref=f20e57]: 
+              - generic [ref=f20e58]: แบบทดสอบก่อนเรียน
+            - generic [ref=f20e61]:
+              - generic [ref=f20e62]: สอบได้ 75/75 คะแนน
+              - generic [ref=f20e63]: คิดเป็น 100%
+          - link " เนื้อหาการเรียน" [ref=f20e66] [cursor=pointer]:
+            - /url: /subject/5718/topic/843245/lesson
+            - generic [ref=f20e67]: 
+            - generic [ref=f20e68]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f20e71] [cursor=pointer]:
+            - /url: /subject/5718/topic/843253/lesson
+            - generic [ref=f20e72]: 
+            - generic [ref=f20e73]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f20e76] [cursor=pointer]:
+            - /url: /subject/5718/topic/843257/lesson
+            - generic [ref=f20e77]: 
+            - generic [ref=f20e78]: คลิปวีดีโอ
+          - generic [ref=f20e80]:
+            - link " แบบทดสอบหลังเรียน" [ref=f20e82] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852285
+              - generic [ref=f20e83]: 
+              - generic [ref=f20e84]: แบบทดสอบหลังเรียน
+            - generic [ref=f20e87]:
+              - generic [ref=f20e88]: สอบได้ 74/75 คะแนน
+              - generic [ref=f20e89]: คิดเป็น 99%
+        - generic [ref=f20e90]:
+          - generic [ref=f20e91]: "UNIT 2: Welcome to My Workplace"
+          - link " แบบทดสอบก่อนเรียน" [ref=f20e95] [cursor=pointer]:
+            - /url: /subject/5718/quiz/852289
+            - generic [ref=f20e96]: 
+            - generic [ref=f20e97]: แบบทดสอบก่อนเรียน
+          - generic [ref=f20e102]:
+            - generic [ref=f20e103]: 
+            - generic [ref=f20e104]: เนื้อหาการเรียน
+          - generic [ref=f20e107]:
+            - generic [ref=f20e108]: 
+            - generic [ref=f20e109]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f20e112]:
+            - generic [ref=f20e113]: 
+            - generic [ref=f20e114]: คลิปวีดีโอ
+          - generic [ref=f20e116]:
+            - generic [ref=f20e117]: 
+            - generic [ref=f20e118]: แบบทดสอบหลังเรียน
+        - generic [ref=f20e119]:
+          - generic [ref=f20e120]: "UNIT 3: Working with Office Equipment"
+          - generic [ref=f20e122]:
+            - generic [ref=f20e123]: 
+            - generic [ref=f20e124]: แบบทดสอบก่อนเรียน
+          - generic [ref=f20e127]:
+            - generic [ref=f20e128]: 
+            - generic [ref=f20e129]: เนื้อหาการเรียน
+          - generic [ref=f20e132]:
+            - generic [ref=f20e133]: 
+            - generic [ref=f20e134]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f20e137]:
+            - generic [ref=f20e138]: 
+            - generic [ref=f20e139]: คลิปวีดีโอ
+          - generic [ref=f20e141]:
+            - generic [ref=f20e142]: 
+            - generic [ref=f20e143]: แบบทดสอบหลังเรียน
+        - generic [ref=f20e144]:
+          - generic [ref=f20e145]: "UNIT 4: Careers & Job Duties"
+          - generic [ref=f20e147]:
+            - generic [ref=f20e148]: 
+            - generic [ref=f20e149]: แบบทดสอบก่อนเรียน
+          - generic [ref=f20e152]:
+            - generic [ref=f20e153]: 
+            - generic [ref=f20e154]: เนื้อหาการเรียน
+          - generic [ref=f20e157]:
+            - generic [ref=f20e158]: 
+            - generic [ref=f20e159]: สรุปภาพรวมของเนื้อหา
+          - generic [ref=f20e162]:
+            - generic [ref=f20e163]: 
+            - generic [ref=f20e164]: คลิปวีดีโอ
+          - generic [ref=f20e166]:
+            - generic [ref=f20e167]: 
+            - generic [ref=f20e168]: แบบทดสอบหลังเรียน
+        - generic [ref=f20e169]:
+          - generic [ref=f20e170]: Final Examination
+          - generic [ref=f20e172]:
+            - generic [ref=f20e173]: 
+            - generic [ref=f20e174]: Final Examination
+    - main [ref=f20e175]

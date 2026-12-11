@@ -1,0 +1,38 @@
+[     320ms] [LOG] Start @ https://e-ed.e-tech.ac.th/subject/4926/topic/649653/lesson:32
+[     855ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[     871ms] [LOG] using the embedded JSON directory, early way out @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     877ms] [WARNING] could not parse arguments for #print_progress_percent @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     878ms] [LOG] argument {{progress}} for #print_progress_percent is undefined. @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     878ms] [LOG] Warning: Setting up fake worker. @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[     963ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ https://e-ed.e-tech.ac.th/subject/4926/topic/649653/lesson:1
+[    5768ms] [LOG] using the embedded JSON directory, early way out @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[    5776ms] [WARNING] could not parse arguments for #print_progress_percent @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[    5776ms] [LOG] argument {{progress}} for #print_progress_percent is undefined. @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[    5869ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ https://e-ed.e-tech.ac.th/subject/4926/topic/649653/lesson:1
+[    7576ms] [LOG] using the embedded JSON directory, early way out @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[    7582ms] [WARNING] could not parse arguments for #print_progress_percent @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[    7582ms] [LOG] argument {{progress}} for #print_progress_percent is undefined. @ https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2
+[    7589ms] AbortError: signal is aborted without reason
+    at l.cancel (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1143720)
+    at e.on.t.onCancel (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1091084)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1238977
+    at new Promise (<anonymous>)
+    at t.MessageHandler._processStreamMessage (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1238947)
+    at LoopbackPort._onComObjOnMessage (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1233839)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1083285
+    at Array.forEach (<anonymous>)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1083270
+[    7590ms] AbortError: signal is aborted without reason
+    at l.cancel (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1143720)
+    at e.on.t.onCancel (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1091084)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1238977
+    at new Promise (<anonymous>)
+    at t.MessageHandler._processStreamMessage (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1238947)
+    at LoopbackPort._onComObjOnMessage (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1233839)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1083285
+    at Array.forEach (<anonymous>)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:1083270
+[    7590ms] Error: Worker was terminated
+    at _ (https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:71090)
+    at https://e-ed.e-tech.ac.th/public/js/vue3-pdf-app-da0dcdb0.js?id=b054261e09768ccf68df3741b28af8de:2:76660
+[    7671ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ https://e-ed.e-tech.ac.th/subject/4926/topic/649653/lesson:1

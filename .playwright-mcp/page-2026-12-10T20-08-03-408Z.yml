@@ -1,0 +1,267 @@
+- generic [ref=f46e3]:
+  - navigation [ref=f46e4]:
+    - link [ref=f46e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f46e6]
+    - link "" [ref=f46e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f46e10]:
+      - generic [ref=f46e11]: Year
+      - combobox "Year" [ref=f46e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f46e13]: /
+      - combobox [ref=f46e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f46e15]:
+      - listitem [ref=f46e16]:
+        - button [ref=f46e17] [cursor=pointer]:
+          - img "avatar" [ref=f46e19]
+  - banner [ref=f46e20]:
+    - generic [ref=f46e21]:
+      - link "M122" [ref=f46e23] [cursor=pointer]:
+        - /url: /subject/5718
+      - link "ภาษาอังกฤษเพื่องานธุรกิจ" [ref=f46e26] [cursor=pointer]:
+        - /url: /subject/5718
+      - button "" [ref=f46e29] [cursor=pointer]
+  - generic [ref=f46e32]:
+    - complementary [ref=f46e33]:
+      - generic [ref=f46e34]:
+        - heading "Topics" [level=2] [ref=f46e35]
+        - button "ปิดเมนู Topics" [ref=f46e36] [cursor=pointer]:
+          - generic [ref=f46e37]: 
+      - generic [ref=f46e38]:
+        - generic [ref=f46e39]:
+          - generic [ref=f46e40]: คำอธิบายรายวิชา + Course Syllabus
+          - link " คำอธิบายรายวิชา" [ref=f46e43] [cursor=pointer]:
+            - /url: /subject/5718/topic/734157/lesson
+            - generic [ref=f46e44]: 
+            - generic [ref=f46e45]: คำอธิบายรายวิชา
+          - link " Course Syllabus" [ref=f46e48] [cursor=pointer]:
+            - /url: /subject/5718/topic/734957/lesson
+            - generic [ref=f46e49]: 
+            - generic [ref=f46e50]: Course Syllabus
+        - generic [ref=f46e51]:
+          - generic [ref=f46e52]: "UNIT 1: Signs and Symbols"
+          - generic [ref=f46e54]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f46e56] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852281
+              - generic [ref=f46e57]: 
+              - generic [ref=f46e58]: แบบทดสอบก่อนเรียน
+            - generic [ref=f46e61]:
+              - generic [ref=f46e62]: สอบได้ 75/75 คะแนน
+              - generic [ref=f46e63]: คิดเป็น 100%
+          - link " เนื้อหาการเรียน" [ref=f46e66] [cursor=pointer]:
+            - /url: /subject/5718/topic/843245/lesson
+            - generic [ref=f46e67]: 
+            - generic [ref=f46e68]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f46e71] [cursor=pointer]:
+            - /url: /subject/5718/topic/843253/lesson
+            - generic [ref=f46e72]: 
+            - generic [ref=f46e73]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f46e76] [cursor=pointer]:
+            - /url: /subject/5718/topic/843257/lesson
+            - generic [ref=f46e77]: 
+            - generic [ref=f46e78]: คลิปวีดีโอ
+          - generic [ref=f46e80]:
+            - link " แบบทดสอบหลังเรียน" [ref=f46e82] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852285
+              - generic [ref=f46e83]: 
+              - generic [ref=f46e84]: แบบทดสอบหลังเรียน
+            - generic [ref=f46e87]:
+              - generic [ref=f46e88]: สอบได้ 74/75 คะแนน
+              - generic [ref=f46e89]: คิดเป็น 99%
+        - generic [ref=f46e90]:
+          - generic [ref=f46e91]: "UNIT 2: Welcome to My Workplace"
+          - generic [ref=f46e93]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f46e95] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852289
+              - generic [ref=f46e96]: 
+              - generic [ref=f46e97]: แบบทดสอบก่อนเรียน
+            - generic [ref=f46e100]:
+              - generic [ref=f46e101]: สอบได้ 74/75 คะแนน
+              - generic [ref=f46e102]: คิดเป็น 99%
+          - link " เนื้อหาการเรียน" [ref=f46e105] [cursor=pointer]:
+            - /url: /subject/5718/topic/843273/lesson
+            - generic [ref=f46e106]: 
+            - generic [ref=f46e107]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f46e110] [cursor=pointer]:
+            - /url: /subject/5718/topic/843289/lesson
+            - generic [ref=f46e111]: 
+            - generic [ref=f46e112]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f46e115] [cursor=pointer]:
+            - /url: /subject/5718/topic/843301/lesson
+            - generic [ref=f46e116]: 
+            - generic [ref=f46e117]: คลิปวีดีโอ
+          - generic [ref=f46e119]:
+            - link " แบบทดสอบหลังเรียน" [ref=f46e121] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852293
+              - generic [ref=f46e122]: 
+              - generic [ref=f46e123]: แบบทดสอบหลังเรียน
+            - generic [ref=f46e126]:
+              - generic [ref=f46e127]: สอบได้ 74/75 คะแนน
+              - generic [ref=f46e128]: คิดเป็น 99%
+        - generic [ref=f46e129]:
+          - generic [ref=f46e130]: "UNIT 3: Working with Office Equipment"
+          - generic [ref=f46e132]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f46e134] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852297
+              - generic [ref=f46e135]: 
+              - generic [ref=f46e136]: แบบทดสอบก่อนเรียน
+            - generic [ref=f46e139]:
+              - generic [ref=f46e140]: สอบได้ 74/75 คะแนน
+              - generic [ref=f46e141]: คิดเป็น 99%
+          - link " เนื้อหาการเรียน" [ref=f46e144] [cursor=pointer]:
+            - /url: /subject/5718/topic/845169/lesson
+            - generic [ref=f46e145]: 
+            - generic [ref=f46e146]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f46e149] [cursor=pointer]:
+            - /url: /subject/5718/topic/845173/lesson
+            - generic [ref=f46e150]: 
+            - generic [ref=f46e151]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f46e154] [cursor=pointer]:
+            - /url: /subject/5718/topic/845177/lesson
+            - generic [ref=f46e155]: 
+            - generic [ref=f46e156]: คลิปวีดีโอ
+          - generic [ref=f46e158]:
+            - link " แบบทดสอบหลังเรียน" [ref=f46e160] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852301
+              - generic [ref=f46e161]: 
+              - generic [ref=f46e162]: แบบทดสอบหลังเรียน
+            - generic [ref=f46e165]:
+              - generic [ref=f46e166]: สอบได้ 74/75 คะแนน
+              - generic [ref=f46e167]: คิดเป็น 99%
+        - generic [ref=f46e168]:
+          - generic [ref=f46e169]: "UNIT 4: Careers & Job Duties"
+          - generic [ref=f46e171]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f46e173] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852313
+              - generic [ref=f46e174]: 
+              - generic [ref=f46e175]: แบบทดสอบก่อนเรียน
+            - generic [ref=f46e178]:
+              - generic [ref=f46e179]: สอบได้ 75/75 คะแนน
+              - generic [ref=f46e180]: คิดเป็น 100%
+          - link " เนื้อหาการเรียน" [ref=f46e183] [cursor=pointer]:
+            - /url: /subject/5718/topic/845181/lesson
+            - generic [ref=f46e184]: 
+            - generic [ref=f46e185]: เนื้อหาการเรียน
+          - link " สรุปภาพรวมของเนื้อหา" [ref=f46e188] [cursor=pointer]:
+            - /url: /subject/5718/topic/845185/lesson
+            - generic [ref=f46e189]: 
+            - generic [ref=f46e190]: สรุปภาพรวมของเนื้อหา
+          - link " คลิปวีดีโอ" [ref=f46e193] [cursor=pointer]:
+            - /url: /subject/5718/topic/845189/lesson
+            - generic [ref=f46e194]: 
+            - generic [ref=f46e195]: คลิปวีดีโอ
+          - generic [ref=f46e197]:
+            - link " แบบทดสอบหลังเรียน" [ref=f46e199] [cursor=pointer]:
+              - /url: /subject/5718/quiz/852317
+              - generic [ref=f46e200]: 
+              - generic [ref=f46e201]: แบบทดสอบหลังเรียน
+            - generic [ref=f46e204]:
+              - generic [ref=f46e205]: สอบได้ 75/75 คะแนน
+              - generic [ref=f46e206]: คิดเป็น 100%
+        - generic [ref=f46e207]:
+          - generic [ref=f46e208]: Final Examination
+          - link " Final Examination" [ref=f46e212] [cursor=pointer]:
+            - /url: /subject/5718/quiz/859649
+            - generic [ref=f46e213]: 
+            - generic [ref=f46e214]: Final Examination
+    - main [ref=f46e217]:
+      - generic [ref=f46e218]:
+        - generic [ref=f46e219]:
+          - generic [ref=f46e220]:
+            - generic [ref=f46e221]:
+              - generic [ref=f46e222]: final examination
+              - generic [ref=f46e223]: คำถามที่ 1 จาก 40 ข้อ
+            - generic [ref=f46e224]: 0 / 40
+          - generic [ref=f46e225]:
+            - generic [ref=f46e226]: ข้อ 1
+            - paragraph [ref=f46e228]:
+              - generic [ref=f46e230]: Look at the sign. What does it mean?
+            - generic [ref=f46e232]:
+              - generic [ref=f46e233] [cursor=pointer]:
+                - generic [ref=f46e234]: a.
+                - paragraph [ref=f46e236]: You must not park here.
+              - generic [ref=f46e237] [cursor=pointer]:
+                - generic [ref=f46e238]: b.
+                - paragraph [ref=f46e240]: You must not smoke here.
+              - generic [ref=f46e241] [cursor=pointer]:
+                - generic [ref=f46e242]: c.
+                - paragraph [ref=f46e244]: You must not enter here.
+              - generic [ref=f46e245] [cursor=pointer]:
+                - generic [ref=f46e246]: d.
+                - paragraph [ref=f46e248]: You must not take photos here.
+              - generic [ref=f46e249] [cursor=pointer]:
+                - generic [ref=f46e250]: e.
+                - paragraph [ref=f46e252]: You must not eat here.
+          - generic [ref=f46e253]:
+            - button " ก่อนหน้า" [disabled] [ref=f46e254]:
+              - generic [ref=f46e255]: 
+              - text: ก่อนหน้า
+            - button "ข้อถัดไป " [ref=f46e256] [cursor=pointer]:
+              - text: ข้อถัดไป
+              - generic [ref=f46e257]: 
+        - generic [ref=f46e258]:
+          - generic [ref=f46e259]:
+            - generic [ref=f46e260]: ข้อสอบ
+            - generic [ref=f46e261]: 40 ข้อ
+          - generic [ref=f46e262]:
+            - generic [ref=f46e263]: กำลังทำ
+            - generic [ref=f46e265]: ตอบแล้ว
+            - generic [ref=f46e267]: ยังไม่ตอบ
+          - generic [ref=f46e269]:
+            - button "1" [ref=f46e270] [cursor=pointer]
+            - button "2" [ref=f46e271] [cursor=pointer]
+            - button "3" [ref=f46e272] [cursor=pointer]
+            - button "4" [ref=f46e273] [cursor=pointer]
+            - button "5" [ref=f46e274] [cursor=pointer]
+            - button "6" [ref=f46e275] [cursor=pointer]
+            - button "7" [ref=f46e276] [cursor=pointer]
+            - button "8" [ref=f46e277] [cursor=pointer]
+            - button "9" [ref=f46e278] [cursor=pointer]
+            - button "10" [ref=f46e279] [cursor=pointer]
+            - button "11" [ref=f46e280] [cursor=pointer]
+            - button "12" [ref=f46e281] [cursor=pointer]
+            - button "13" [ref=f46e282] [cursor=pointer]
+            - button "14" [ref=f46e283] [cursor=pointer]
+            - button "15" [ref=f46e284] [cursor=pointer]
+            - button "16" [ref=f46e285] [cursor=pointer]
+            - button "17" [ref=f46e286] [cursor=pointer]
+            - button "18" [ref=f46e287] [cursor=pointer]
+            - button "19" [ref=f46e288] [cursor=pointer]
+            - button "20" [ref=f46e289] [cursor=pointer]
+            - button "21" [ref=f46e290] [cursor=pointer]
+            - button "22" [ref=f46e291] [cursor=pointer]
+            - button "23" [ref=f46e292] [cursor=pointer]
+            - button "24" [ref=f46e293] [cursor=pointer]
+            - button "25" [ref=f46e294] [cursor=pointer]
+            - button "26" [ref=f46e295] [cursor=pointer]
+            - button "27" [ref=f46e296] [cursor=pointer]
+            - button "28" [ref=f46e297] [cursor=pointer]
+            - button "29" [ref=f46e298] [cursor=pointer]
+            - button "30" [ref=f46e299] [cursor=pointer]
+            - button "31" [ref=f46e300] [cursor=pointer]
+            - button "32" [ref=f46e301] [cursor=pointer]
+            - button "33" [ref=f46e302] [cursor=pointer]
+            - button "34" [ref=f46e303] [cursor=pointer]
+            - button "35" [ref=f46e304] [cursor=pointer]
+            - button "36" [ref=f46e305] [cursor=pointer]
+            - button "37" [ref=f46e306] [cursor=pointer]
+            - button "38" [ref=f46e307] [cursor=pointer]
+            - button "39" [ref=f46e308] [cursor=pointer]
+            - button "40" [ref=f46e309] [cursor=pointer]
+          - generic [ref=f46e310]:
+            - generic [ref=f46e311]:
+              - generic [ref=f46e312]: ตอบแล้ว
+              - strong [ref=f46e313]: "0"
+            - generic [ref=f46e314]:
+              - generic [ref=f46e315]: ยังไม่ตอบ
+              - strong [ref=f46e316]: "40"
+          - button " ส่งคำตอบ" [disabled] [ref=f46e317]:
+            - generic [ref=f46e318]: 
+            - text: ส่งคำตอบ

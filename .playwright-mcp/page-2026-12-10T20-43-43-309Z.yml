@@ -1,0 +1,212 @@
+- generic [ref=f66e3]:
+  - navigation [ref=f66e4]:
+    - link [ref=f66e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f66e6]
+    - link "" [ref=f66e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f66e10]:
+      - generic [ref=f66e11]: Year
+      - combobox "Year" [ref=f66e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f66e13]: /
+      - combobox [ref=f66e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f66e15]:
+      - listitem [ref=f66e16]:
+        - button [ref=f66e17] [cursor=pointer]:
+          - img "avatar" [ref=f66e19]
+  - banner [ref=f66e20]:
+    - generic [ref=f66e21]:
+      - link "0125" [ref=f66e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f66e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f66e29] [cursor=pointer]
+  - generic [ref=f66e32]:
+    - complementary [ref=f66e33]:
+      - generic [ref=f66e34]:
+        - heading "Topics" [level=2] [ref=f66e35]
+        - button "ปิดเมนู Topics" [ref=f66e36] [cursor=pointer]:
+          - generic [ref=f66e37]: 
+      - generic [ref=f66e38]:
+        - generic [ref=f66e39]:
+          - generic [ref=f66e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f66e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f66e44]: 
+            - generic [ref=f66e45]: COURSE SYLLABUS
+        - generic [ref=f66e46]:
+          - generic [ref=f66e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - generic [ref=f66e49]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f66e51] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624781
+              - generic [ref=f66e52]: 
+              - generic [ref=f66e53]: แบบทดสอบก่อนเรียน
+            - generic [ref=f66e56]:
+              - generic [ref=f66e57]: สอบได้ 10/10 คะแนน
+              - generic [ref=f66e58]: คิดเป็น 100%
+          - link " เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)" [ref=f66e61] [cursor=pointer]:
+            - /url: /subject/4926/topic/649653/lesson
+            - generic [ref=f66e62]: 
+            - generic [ref=f66e63]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - link " คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)" [ref=f66e66] [cursor=pointer]:
+            - /url: /subject/4926/topic/624837/lesson
+            - generic [ref=f66e67]: 
+            - generic [ref=f66e68]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f66e70]:
+            - link " แบบทดสอบหลังเรียน" [ref=f66e72] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624789
+              - generic [ref=f66e73]: 
+              - generic [ref=f66e74]: แบบทดสอบหลังเรียน
+            - generic [ref=f66e77]:
+              - generic [ref=f66e78]: สอบได้ 10/10 คะแนน
+              - generic [ref=f66e79]: คิดเป็น 100%
+        - generic [ref=f66e80]:
+          - generic [ref=f66e81]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f66e83]:
+            - link " แบบทดสอบ ก่อนเรียน" [ref=f66e85] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624813
+              - generic [ref=f66e86]: 
+              - generic [ref=f66e87]: แบบทดสอบ ก่อนเรียน
+            - generic [ref=f66e90]:
+              - generic [ref=f66e91]: สอบได้ 10/10 คะแนน
+              - generic [ref=f66e92]: คิดเป็น 100%
+          - link " เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)" [ref=f66e95] [cursor=pointer]:
+            - /url: /subject/4926/topic/649713/lesson
+            - generic [ref=f66e96]: 
+            - generic [ref=f66e97]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - link " คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)" [ref=f66e100] [cursor=pointer]:
+            - /url: /subject/4926/topic/624665/lesson
+            - generic [ref=f66e101]: 
+            - generic [ref=f66e102]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f66e104]:
+            - link " แบบทดสอบ หลังเรียน" [ref=f66e106] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624817
+              - generic [ref=f66e107]: 
+              - generic [ref=f66e108]: แบบทดสอบ หลังเรียน
+            - generic [ref=f66e111]:
+              - generic [ref=f66e112]: สอบได้ 9/10 คะแนน
+              - generic [ref=f66e113]: คิดเป็น 90%
+        - generic [ref=f66e114]:
+          - generic [ref=f66e115]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - link " แบบทดสอบ ก่อนเรียน" [ref=f66e119] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624993
+            - generic [ref=f66e120]: 
+            - generic [ref=f66e121]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f66e126]:
+            - generic [ref=f66e127]: 
+            - generic [ref=f66e128]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f66e131]:
+            - generic [ref=f66e132]: 
+            - generic [ref=f66e133]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f66e135]:
+            - generic [ref=f66e136]: 
+            - generic [ref=f66e137]: แบบทดสอบ หลังเรียน
+        - generic [ref=f66e138]:
+          - generic [ref=f66e139]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f66e141]:
+            - generic [ref=f66e142]: 
+            - generic [ref=f66e143]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f66e146]:
+            - generic [ref=f66e147]: 
+            - generic [ref=f66e148]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f66e151]:
+            - generic [ref=f66e152]: 
+            - generic [ref=f66e153]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f66e155]:
+            - generic [ref=f66e156]: 
+            - generic [ref=f66e157]: แบบทดสอบ หลังเรียน
+        - generic [ref=f66e158]:
+          - generic [ref=f66e159]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f66e161]:
+            - generic [ref=f66e162]: 
+            - generic [ref=f66e163]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f66e166]:
+            - generic [ref=f66e167]: 
+            - generic [ref=f66e168]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f66e171]:
+            - generic [ref=f66e172]: 
+            - generic [ref=f66e173]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f66e175]:
+            - generic [ref=f66e176]: 
+            - generic [ref=f66e177]: แบบทดสอบ หลังเรียน
+    - main [ref=f66e178]:
+      - generic [ref=f66e179]:
+        - generic [ref=f66e180]:
+          - generic [ref=f66e181]:
+            - generic [ref=f66e182]:
+              - generic [ref=f66e183]: แบบทดสอบ หลังเรียน
+              - generic [ref=f66e184]: คำถามที่ 1 จาก 10 ข้อ
+            - generic [ref=f66e185]: 0 / 10
+          - generic [ref=f66e186]:
+            - generic [ref=f66e187]: ข้อ 1
+            - paragraph [ref=f66e189]:
+              - text: หากวัตถุดิบในร้านอาหารมีกลิ่นเหม็นเปรี้ยว สีเปลี่ยน และมีเนื้อสัมผัสเละ เกิดจากการทำงานของจุลินทรีย์กลุ่มใด
+              - generic [ref=f66e190]: "?"
+            - generic [ref=f66e191]:
+              - generic [ref=f66e192] [cursor=pointer]:
+                - generic [ref=f66e193]: ก.
+                - generic [ref=f66e194]:
+                  - paragraph [ref=f66e195]: จุลินทรีย์ก่อโรค
+                  - paragraph
+              - generic [ref=f66e196] [cursor=pointer]:
+                - generic [ref=f66e197]: ข.
+                - paragraph [ref=f66e199]: แบคทีเรียแลกติก
+              - generic [ref=f66e200] [cursor=pointer]:
+                - generic [ref=f66e201]: ค.
+                - generic [ref=f66e202]:
+                  - paragraph [ref=f66e203]: จุลินทรีย์ที่มีประโยชน์
+                  - paragraph
+              - generic [ref=f66e204] [cursor=pointer]:
+                - generic [ref=f66e205]: ง.
+                - generic [ref=f66e206]:
+                  - paragraph [ref=f66e207]: จุลินทรีย์ที่ทำให้อาหารเสื่อมเสีย
+                  - paragraph
+              - generic [ref=f66e208] [cursor=pointer]:
+                - generic [ref=f66e209]: จ.
+                - generic [ref=f66e210]:
+                  - paragraph [ref=f66e211]: โพรไบโอติกส์ (Probiotics)
+                  - paragraph
+                  - paragraph
+          - generic [ref=f66e212]:
+            - button " ก่อนหน้า" [disabled] [ref=f66e213]:
+              - generic [ref=f66e214]: 
+              - text: ก่อนหน้า
+            - button "ข้อถัดไป " [ref=f66e215] [cursor=pointer]:
+              - text: ข้อถัดไป
+              - generic [ref=f66e216]: 
+        - generic [ref=f66e217]:
+          - generic [ref=f66e218]:
+            - generic [ref=f66e219]: ข้อสอบ
+            - generic [ref=f66e220]: 10 ข้อ
+          - generic [ref=f66e221]:
+            - generic [ref=f66e222]: กำลังทำ
+            - generic [ref=f66e224]: ตอบแล้ว
+            - generic [ref=f66e226]: ยังไม่ตอบ
+          - generic [ref=f66e228]:
+            - button "1" [ref=f66e229] [cursor=pointer]
+            - button "2" [ref=f66e230] [cursor=pointer]
+            - button "3" [ref=f66e231] [cursor=pointer]
+            - button "4" [ref=f66e232] [cursor=pointer]
+            - button "5" [ref=f66e233] [cursor=pointer]
+            - button "6" [ref=f66e234] [cursor=pointer]
+            - button "7" [ref=f66e235] [cursor=pointer]
+            - button "8" [ref=f66e236] [cursor=pointer]
+            - button "9" [ref=f66e237] [cursor=pointer]
+            - button "10" [ref=f66e238] [cursor=pointer]
+          - generic [ref=f66e239]:
+            - generic [ref=f66e240]:
+              - generic [ref=f66e241]: ตอบแล้ว
+              - strong [ref=f66e242]: "0"
+            - generic [ref=f66e243]:
+              - generic [ref=f66e244]: ยังไม่ตอบ
+              - strong [ref=f66e245]: "10"
+          - button " ส่งคำตอบ" [disabled] [ref=f66e246]:
+            - generic [ref=f66e247]: 
+            - text: ส่งคำตอบ

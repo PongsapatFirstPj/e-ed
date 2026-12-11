@@ -1,0 +1,63 @@
+- generic [ref=f54e3]:
+  - navigation [ref=f54e4]:
+    - link [ref=f54e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f54e6]
+    - link "" [ref=f54e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f54e10]:
+      - generic [ref=f54e11]: Year
+      - combobox "Year" [ref=f54e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f54e13]: /
+      - combobox [ref=f54e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f54e15]:
+      - listitem [ref=f54e16]:
+        - button [ref=f54e17] [cursor=pointer]:
+          - img "avatar" [ref=f54e19]
+  - banner [ref=f54e20]:
+    - generic [ref=f54e21]:
+      - link "0130" [ref=f54e23] [cursor=pointer]:
+        - /url: /subject/6572
+      - link "สุขภาพ ความปลอดภัยและสิ่งแวดล้อม" [ref=f54e26] [cursor=pointer]:
+        - /url: /subject/6572
+      - button "" [ref=f54e29] [cursor=pointer]
+  - generic [ref=f54e32]:
+    - complementary [ref=f54e33]:
+      - generic [ref=f54e34]:
+        - heading "Topics" [level=2] [ref=f54e35]
+        - button "ปิดเมนู Topics" [ref=f54e36] [cursor=pointer]:
+          - generic [ref=f54e37]: 
+    - main [ref=f54e40]:
+      - generic [ref=f54e41]:
+        - heading "ความก้าวหน้าในการเรียน" [level=1] [ref=f54e43]
+        - generic [ref=f54e44]:
+          - article [ref=f54e45]:
+            - generic [ref=f54e46]:
+              - generic [aria-hidden] [ref=f54e47]: 
+              - text: หัวข้อการเรียน
+            - generic [ref=f54e49]:
+              - generic [ref=f54e50]:
+                - generic [ref=f54e51]: 0/0
+                - generic [ref=f54e52]: จำนวน
+              - generic [ref=f54e54]:
+                - generic [ref=f54e55]: 0%
+                - generic [ref=f54e56]: ความก้าวหน้า
+          - article [ref=f54e57]:
+            - generic [ref=f54e58]:
+              - generic [aria-hidden] [ref=f54e59]: 
+              - text: คะแนน
+            - generic [ref=f54e61]:
+              - generic [ref=f54e62]:
+                - generic [ref=f54e63]: 0/0
+                - generic [ref=f54e64]: คะแนนรวม
+              - generic [ref=f54e66]:
+                - generic [ref=f54e67]: 0%
+                - generic [ref=f54e68]: คิดเป็น
+          - text: 

@@ -1,0 +1,5 @@
+[     958ms] [LOG] Start @ https://e-ed.e-tech.ac.th/subject/6465/topic/901077/lesson:32
+[    2355ms] [LOG] lessons loaded:  Proxy(Array) @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[    2653ms] [WARNING] Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://www.youtube.com') does not match the recipient window's origin ('https://e-ed.e-tech.ac.th'). @ https://www.youtube.com/s/player/98ec7f09/www-widgetapi.vflset/www-widgetapi.js:164
+[    2901ms] [WARNING] Failed to execute 'postMessage' on 'DOMWindow': The target origin provided ('https://www.youtube.com') does not match the recipient window's origin ('https://e-ed.e-tech.ac.th'). @ https://www.youtube.com/s/player/98ec7f09/www-widgetapi.vflset/www-widgetapi.js:164
+[    5360ms] [WARNING] The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127 @ :1

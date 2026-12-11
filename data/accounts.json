@@ -1,0 +1,68 @@
+[
+  {
+    "id": "91039846-8f26-45f3-bef5-3dab4531f2cd",
+    "label": "ลูกน้ำ",
+    "username": "6811674175292",
+    "encryptedPassword": {
+      "iv": "r0PS7gVzUeAWLr6M",
+      "tag": "hNlidc/VT3UXreL/prF3Bw==",
+      "data": "zJRT9SiRgMs="
+    },
+    "lastActiveAt": "2026-12-10T10:17:33.472Z"
+  },
+  {
+    "id": "9bdf8362-ff4d-4bac-8d65-727cd4f4b6c2",
+    "label": "กัส",
+    "username": "6811675175284",
+    "encryptedPassword": {
+      "iv": "JpMaRvhFH6d5Wj9e",
+      "tag": "l+3GsNnupceZar7oA1Ha0w==",
+      "data": "FPdqb3b4n1s="
+    },
+    "lastActiveAt": "2026-12-03T09:37:33.743Z"
+  },
+  {
+    "id": "08a1290a-e4ec-450f-bca6-068dd59d0b7e",
+    "label": "โฟจ่ายปีหน้า 200",
+    "username": "6811672177502",
+    "encryptedPassword": {
+      "iv": "tCElVyOEYbhElul7",
+      "tag": "6bRcr+qgIr3pScgqhYr1aA==",
+      "data": "h1cMANylqT8="
+    },
+    "lastActiveAt": "2026-12-03T09:40:30.459Z"
+  },
+  {
+    "id": "9916a12b-2fe3-4297-8096-f9131bef90f6",
+    "label": "ไอซ์แก้ คะแนนอังกฤษ",
+    "username": "6811670175481",
+    "encryptedPassword": {
+      "iv": "KS0Ljpkb8fdDaBRA",
+      "tag": "SlbekCKjC/rK1Km+ZnKhgw==",
+      "data": "LV6yraewsjM="
+    },
+    "lastActiveAt": "2026-12-03T22:49:45.420Z"
+  },
+  {
+    "id": "ea787222-b9be-4dff-873a-238b366d5314",
+    "label": "owner",
+    "username": "6811675177615",
+    "encryptedPassword": {
+      "iv": "X6339krxJUCJ56vL",
+      "tag": "QgEjXmkSkchIyU+A0NIiJw==",
+      "data": "pbE6Q7+XN1Y="
+    },
+    "lastActiveAt": "2026-12-07T09:43:25.495Z"
+  },
+  {
+    "id": "aaa846ff-adda-4bd4-b3ee-0a2ef0f25857",
+    "label": "ล่าสุดเหมา",
+    "username": "6811673177486",
+    "encryptedPassword": {
+      "iv": "wjFst+JOSpmxOHeY",
+      "tag": "V5cJ5RTIeLj2Uh20w+Ghvw==",
+      "data": "oaKuQ4PlGO0="
+    },
+    "lastActiveAt": "2026-12-10T10:21:15.391Z"
+  }
+]

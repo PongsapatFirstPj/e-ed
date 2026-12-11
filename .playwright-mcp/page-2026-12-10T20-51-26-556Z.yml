@@ -1,0 +1,209 @@
+- generic [ref=f71e3]:
+  - navigation [ref=f71e4]:
+    - link [ref=f71e5] [cursor=pointer]:
+      - /url: /
+      - img "LOGO" [ref=f71e6]
+    - link "" [ref=f71e8] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f71e10]:
+      - generic [ref=f71e11]: Year
+      - combobox "Year" [ref=f71e12]:
+        - option "2570"
+        - option "2569" [selected]
+        - option "2568"
+        - option "2567"
+      - generic [ref=f71e13]: /
+      - combobox [ref=f71e14]:
+        - option "1"
+        - option "2" [selected]
+        - option "3"
+    - list [ref=f71e15]:
+      - listitem [ref=f71e16]:
+        - button [ref=f71e17] [cursor=pointer]:
+          - img "avatar" [ref=f71e19]
+  - banner [ref=f71e20]:
+    - generic [ref=f71e21]:
+      - link "0125" [ref=f71e23] [cursor=pointer]:
+        - /url: /subject/4926
+      - link "วิทยาศาสตร์เพื่ออาชีพธุรกิจและบริการ" [ref=f71e26] [cursor=pointer]:
+        - /url: /subject/4926
+      - button "" [ref=f71e29] [cursor=pointer]
+  - generic [ref=f71e32]:
+    - complementary [ref=f71e33]:
+      - generic [ref=f71e34]:
+        - heading "Topics" [level=2] [ref=f71e35]
+        - button "ปิดเมนู Topics" [ref=f71e36] [cursor=pointer]:
+          - generic [ref=f71e37]: 
+      - generic [ref=f71e38]:
+        - generic [ref=f71e39]:
+          - generic [ref=f71e40]: คำอธิบายรายวิชา
+          - link " COURSE SYLLABUS" [ref=f71e43] [cursor=pointer]:
+            - /url: /subject/4926/topic/624025/lesson
+            - generic [ref=f71e44]: 
+            - generic [ref=f71e45]: COURSE SYLLABUS
+        - generic [ref=f71e46]:
+          - generic [ref=f71e47]: หน่วย 1 / สัปดาห์ที่ 1-4 การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ
+          - generic [ref=f71e49]:
+            - link " แบบทดสอบก่อนเรียน" [ref=f71e51] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624781
+              - generic [ref=f71e52]: 
+              - generic [ref=f71e53]: แบบทดสอบก่อนเรียน
+            - generic [ref=f71e56]:
+              - generic [ref=f71e57]: สอบได้ 10/10 คะแนน
+              - generic [ref=f71e58]: คิดเป็น 100%
+          - link " เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)" [ref=f71e61] [cursor=pointer]:
+            - /url: /subject/4926/topic/649653/lesson
+            - generic [ref=f71e62]: 
+            - generic [ref=f71e63]: เนื้อหา เรื่องความหลากหลายทางชีวภาพ และสารชีวโมเลกุล (3)
+          - link " คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)" [ref=f71e66] [cursor=pointer]:
+            - /url: /subject/4926/topic/624837/lesson
+            - generic [ref=f71e67]: 
+            - generic [ref=f71e68]: คลิปVDO เรื่อง การประยุกต์ใช้ความหลากหลายทางชีวภาพและสารชีวโมเลกุลในงานอาชีพ (2)
+          - generic [ref=f71e70]:
+            - link " แบบทดสอบหลังเรียน" [ref=f71e72] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624789
+              - generic [ref=f71e73]: 
+              - generic [ref=f71e74]: แบบทดสอบหลังเรียน
+            - generic [ref=f71e77]:
+              - generic [ref=f71e78]: สอบได้ 10/10 คะแนน
+              - generic [ref=f71e79]: คิดเป็น 100%
+        - generic [ref=f71e80]:
+          - generic [ref=f71e81]: หน่วย 2 / สัปดาห์ที่ 5-6 การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ
+          - generic [ref=f71e83]:
+            - link " แบบทดสอบ ก่อนเรียน" [ref=f71e85] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624813
+              - generic [ref=f71e86]: 
+              - generic [ref=f71e87]: แบบทดสอบ ก่อนเรียน
+            - generic [ref=f71e90]:
+              - generic [ref=f71e91]: สอบได้ 10/10 คะแนน
+              - generic [ref=f71e92]: คิดเป็น 100%
+          - link " เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)" [ref=f71e95] [cursor=pointer]:
+            - /url: /subject/4926/topic/649713/lesson
+            - generic [ref=f71e96]: 
+            - generic [ref=f71e97]: เนื้อหา เรื่อง จุลินทรีย์ในอาหาร (2)
+          - link " คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)" [ref=f71e100] [cursor=pointer]:
+            - /url: /subject/4926/topic/624665/lesson
+            - generic [ref=f71e101]: 
+            - generic [ref=f71e102]: คลิป VDO เรื่อง การจัดการและควบคุมจุลินทรีย์ในธุรกิจอาหารและบริการ (2)
+          - generic [ref=f71e104]:
+            - link " แบบทดสอบ หลังเรียน" [ref=f71e106] [cursor=pointer]:
+              - /url: /subject/4926/quiz/624817
+              - generic [ref=f71e107]: 
+              - generic [ref=f71e108]: แบบทดสอบ หลังเรียน
+            - generic [ref=f71e111]:
+              - generic [ref=f71e112]: สอบได้ 9/10 คะแนน
+              - generic [ref=f71e113]: คิดเป็น 90%
+        - generic [ref=f71e114]:
+          - generic [ref=f71e115]: หน่วย 3/ สัปดาห์ที่7-9 การจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - link " แบบทดสอบ ก่อนเรียน" [ref=f71e119] [cursor=pointer]:
+            - /url: /subject/4926/quiz/624993
+            - generic [ref=f71e120]: 
+            - generic [ref=f71e121]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f71e126]:
+            - generic [ref=f71e127]: 
+            - generic [ref=f71e128]: เนื้อหา เรื่อง สารเคมีในชีวิตประจำวันและในงานอาชีพ
+          - generic [ref=f71e131]:
+            - generic [ref=f71e132]: 
+            - generic [ref=f71e133]: คลิปVDoการจัดการสารเคมีในชีวิตประจำวันและในงานอาชีพอย่างปลอดภัย
+          - generic [ref=f71e135]:
+            - generic [ref=f71e136]: 
+            - generic [ref=f71e137]: แบบทดสอบ หลังเรียน
+        - generic [ref=f71e138]:
+          - generic [ref=f71e139]: หน่วย 4/ สัปดาห์10-14 การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ
+          - generic [ref=f71e141]:
+            - generic [ref=f71e142]: 
+            - generic [ref=f71e143]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f71e146]:
+            - generic [ref=f71e147]: 
+            - generic [ref=f71e148]: เนื้อหา เรื่องผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์ (2)
+          - generic [ref=f71e151]:
+            - generic [ref=f71e152]: 
+            - generic [ref=f71e153]: คลิป VDO การประยุกต์ใช้ผลิตภัณฑ์ปิโตรเลียมและพอลิเมอร์เพื่อธุรกิจและบริการ (2)
+          - generic [ref=f71e155]:
+            - generic [ref=f71e156]: 
+            - generic [ref=f71e157]: แบบทดสอบ หลังเรียน
+        - generic [ref=f71e158]:
+          - generic [ref=f71e159]: หน่วย 5/ สัปดาห์ที่15-18 การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน
+          - generic [ref=f71e161]:
+            - generic [ref=f71e162]: 
+            - generic [ref=f71e163]: แบบทดสอบ ก่อนเรียน
+          - generic [ref=f71e166]:
+            - generic [ref=f71e167]: 
+            - generic [ref=f71e168]: เนื้อหา เรื่องพลังงานไฟฟ้าและพลังงานสีเขียว (2)
+          - generic [ref=f71e171]:
+            - generic [ref=f71e172]: 
+            - generic [ref=f71e173]: คลิป VDO การจัดการพลังงานไฟฟ้าและพลังงานสีเขียวเพื่อการดำเนินธุรกิจอย่างยั่งยืน (2)
+          - generic [ref=f71e175]:
+            - generic [ref=f71e176]: 
+            - generic [ref=f71e177]: แบบทดสอบ หลังเรียน
+    - main [ref=f71e178]:
+      - generic [ref=f71e179]:
+        - generic [ref=f71e180]:
+          - generic [ref=f71e181]:
+            - generic [ref=f71e182]:
+              - generic [ref=f71e183]: แบบทดสอบ ก่อนเรียน
+              - generic [ref=f71e184]: คำถามที่ 1 จาก 10 ข้อ
+            - generic [ref=f71e185]: 0 / 10
+          - generic [ref=f71e186]:
+            - generic [ref=f71e187]: ข้อ 1
+            - paragraph [ref=f71e189]:
+              - text: ธุรกิจบริการในข้อใดต่อไปนี้ มีความจำเป็นต้องใช้สารเคมีประเภท "ผลิตภัณฑ์ทำความสะอาด" ในการดำเนินงานมากที่สุด
+              - generic [ref=f71e190]: "?"
+            - generic [ref=f71e191]:
+              - generic [ref=f71e192] [cursor=pointer]:
+                - generic [ref=f71e193]: ก.
+                - generic [ref=f71e194]:
+                  - paragraph [ref=f71e195]: ร้านซักรีดและโรงแรม
+                  - paragraph
+              - generic [ref=f71e196] [cursor=pointer]:
+                - generic [ref=f71e197]: ข.
+                - generic [ref=f71e198]:
+                  - paragraph [ref=f71e199]: ร้านขายเสื้อผ้าแฟชั่น
+                  - paragraph
+              - generic [ref=f71e200] [cursor=pointer]:
+                - generic [ref=f71e201]: ค.
+                - paragraph [ref=f71e203]: คลินิกทันตกรรม
+              - generic [ref=f71e204] [cursor=pointer]:
+                - generic [ref=f71e205]: ง.
+                - paragraph [ref=f71e207]: คลินิกทันตกรรม
+              - generic [ref=f71e208] [cursor=pointer]:
+                - generic [ref=f71e209]: จ.
+                - generic [ref=f71e210]:
+                  - paragraph [ref=f71e211]: ร้านขายหนังสือ
+                  - paragraph
+          - generic [ref=f71e212]:
+            - button " ก่อนหน้า" [disabled] [ref=f71e213]:
+              - generic [ref=f71e214]: 
+              - text: ก่อนหน้า
+            - button "ข้อถัดไป " [ref=f71e215] [cursor=pointer]:
+              - text: ข้อถัดไป
+              - generic [ref=f71e216]: 
+        - generic [ref=f71e217]:
+          - generic [ref=f71e218]:
+            - generic [ref=f71e219]: ข้อสอบ
+            - generic [ref=f71e220]: 10 ข้อ
+          - generic [ref=f71e221]:
+            - generic [ref=f71e222]: กำลังทำ
+            - generic [ref=f71e224]: ตอบแล้ว
+            - generic [ref=f71e226]: ยังไม่ตอบ
+          - generic [ref=f71e228]:
+            - button "1" [ref=f71e229] [cursor=pointer]
+            - button "2" [ref=f71e230] [cursor=pointer]
+            - button "3" [ref=f71e231] [cursor=pointer]
+            - button "4" [ref=f71e232] [cursor=pointer]
+            - button "5" [ref=f71e233] [cursor=pointer]
+            - button "6" [ref=f71e234] [cursor=pointer]
+            - button "7" [ref=f71e235] [cursor=pointer]
+            - button "8" [ref=f71e236] [cursor=pointer]
+            - button "9" [ref=f71e237] [cursor=pointer]
+            - button "10" [ref=f71e238] [cursor=pointer]
+          - generic [ref=f71e239]:
+            - generic [ref=f71e240]:
+              - generic [ref=f71e241]: ตอบแล้ว
+              - strong [ref=f71e242]: "0"
+            - generic [ref=f71e243]:
+              - generic [ref=f71e244]: ยังไม่ตอบ
+              - strong [ref=f71e245]: "10"
+          - button " ส่งคำตอบ" [disabled] [ref=f71e246]:
+            - generic [ref=f71e247]: 
+            - text: ส่งคำตอบ

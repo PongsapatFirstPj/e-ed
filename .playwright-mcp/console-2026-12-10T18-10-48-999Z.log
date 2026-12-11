@@ -1,0 +1,4 @@
+[     889ms] [LOG] Start @ https://e-ed.e-tech.ac.th/login:32
+[    2001ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://e-ed.e-tech.ac.th/login:1
+[    9295ms] [LOG] setDefaule  {year: 2569, term: 2} @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2
+[    9307ms] [LOG] function Object() { [native code] } @ https://e-ed.e-tech.ac.th/public/js/app-065e2edf.js?id=7890d1fccceb5d78df08ed6dc4623a7a:2

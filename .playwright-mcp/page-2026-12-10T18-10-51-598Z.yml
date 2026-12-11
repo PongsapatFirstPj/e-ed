@@ -1,0 +1,23 @@
+- generic [ref=e3]:
+  - main [ref=e4]:
+    - img "Logo" [ref=e6]
+    - generic [ref=e7]:
+      - img "LOGIN" [ref=e9]
+      - generic [ref=e10]:
+        - generic [ref=e11]:
+          - generic [ref=e12]: Username
+          - generic [aria-hidden]: 
+          - textbox "Username" [ref=e13]
+        - generic [ref=e14]:
+          - generic [ref=e15]: Password
+          - generic [aria-hidden]: 
+          - textbox "Password" [ref=e16]
+        - generic [ref=e17]:
+          - generic [ref=e18]: Host
+          - generic [aria-hidden]: 
+          - generic [ref=e19]: E.TECH
+        - button "Login" [ref=e22] [cursor=pointer]
+  - contentinfo [ref=e23]:
+    - generic [ref=e25]:
+      - heading "E-tech education" [level=4] [ref=e26]
+      - paragraph [ref=e27]: Copyright © 2022 · All Rights Reserved ·
