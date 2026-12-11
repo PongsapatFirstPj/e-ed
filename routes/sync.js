@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const express = require('express');
 const edClient = require('../services/edClient');
 const db = require('../services/db');
@@ -48,12 +49,24 @@ function quizSessionKey(token, itemId, recid) {
 const REVIEW_FLOOR_MS = 85000;
 const REVIEW_PER_QUESTION_MS = 5500;
 
+// Dwell overrides exist so tests can run without real waits; production
+// defaults (85s floor, 5.5s/question) are unchanged when unset.
+function reviewFloorMs() {
+  const value = Number(process.env.QUIZ_DWELL_FLOOR_MS);
+  return Number.isFinite(value) && value >= 0 ? value : REVIEW_FLOOR_MS;
+}
+
+function reviewPerQuestionMs() {
+  const value = Number(process.env.QUIZ_DWELL_PER_QUESTION_MS);
+  return Number.isFinite(value) && value >= 0 ? value : REVIEW_PER_QUESTION_MS;
+}
+
 // Required dwell: max(client pace, 5.5s/question, 85s floor), capped at 5 min.
 function requiredDwellMs(payload, delayOverride) {
   const count = Array.isArray(payload?.ans) ? payload.ans.length : 0;
   const raw = Number(delayOverride ?? payload?.delayMs);
   const fromClient = Number.isInteger(raw) && raw > 0 ? raw : 0;
-  return Math.min(300000, Math.max(fromClient, count * REVIEW_PER_QUESTION_MS, REVIEW_FLOOR_MS));
+  return Math.min(300000, Math.max(fromClient, count * reviewPerQuestionMs(), reviewFloorMs()));
 }
 
 // Returns the opened session entry for this token+item+recid, opening a
@@ -91,6 +104,70 @@ async function reportLearnProgress(itemId, payload, startedAt, token) {
   } catch (error) {
     console.warn(`[setLearnProgress item ${itemId}] HTTP ${error.status || 502}: ${error.message}`);
   }
+}
+
+// In-memory background jobs for quiz submission: the dwell wait (~85s) must
+// not hold the HTTP request open (proxy timeouts / frozen button). POST
+// /sync/record and /sync/batch return 202 + jobId immediately; the client
+// polls GET /sync/job/:jobId for { status, remainingSeconds, result, error }.
+const quizJobs = new Map();
+const QUIZ_JOB_TTL_MS = 30 * 60 * 1000;
+const QUIZ_JOB_MAX = 200;
+
+function pruneQuizJobs() {
+  const now = Date.now();
+  for (const [jobId, job] of quizJobs) {
+    if (job.status !== 'running' && now - job.updatedAt > QUIZ_JOB_TTL_MS) quizJobs.delete(jobId);
+  }
+  while (quizJobs.size > QUIZ_JOB_MAX) {
+    const oldest = quizJobs.keys().next().value;
+    if (oldest === undefined) break;
+    quizJobs.delete(oldest);
+  }
+}
+
+function startQuizJob(itemId, waitMs, run) {
+  pruneQuizJobs();
+  const jobId = crypto.randomUUID();
+  const now = Date.now();
+  const job = {
+    jobId,
+    itemId: String(itemId),
+    status: 'running',
+    startedAt: now,
+    endsAt: now + Math.max(0, waitMs),
+    updatedAt: now,
+    result: null,
+    error: null,
+    httpStatus: null
+  };
+  quizJobs.set(jobId, job);
+  (async () => {
+    try {
+      job.result = await run();
+      job.status = 'done';
+    } catch (error) {
+      job.status = 'error';
+      job.error = error.message || 'ส่งคำตอบไม่สำเร็จ';
+      job.httpStatus = error.status || 502;
+    } finally {
+      job.updatedAt = Date.now();
+    }
+  })();
+  return job;
+}
+
+function quizJobView(job) {
+  return {
+    jobId: job.jobId,
+    status: job.status,
+    remainingSeconds: job.status === 'running'
+      ? Math.max(0, Math.ceil((job.endsAt - Date.now()) / 1000))
+      : 0,
+    result: job.result,
+    error: job.error,
+    httpStatus: job.httpStatus
+  };
 }
 
 function tokenFromRequest(req) {
@@ -262,6 +339,18 @@ router.post('/sync/fallback-log/:itemId', (req, res) => {
   return res.status(204).end();
 });
 
+router.get('/sync/job/:jobId', async (req, res) => {
+  const token = tokenFromRequest(req);
+  if (!token) {
+    return res.status(400).json({ error: 'ข้อมูลรายการหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+  const job = quizJobs.get(req.params.jobId);
+  if (!job) {
+    return res.status(404).json({ error: 'ไม่พบงานส่งคำตอบ หรือหมดอายุแล้ว' });
+  }
+  return res.status(200).json(quizJobView(job));
+});
+
 router.post('/sync/record/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
@@ -294,24 +383,34 @@ router.post('/sync/record/:itemId', async (req, res) => {
       ans: solution.ansJson,
       is_learn: true
     };
-    // Open the attempt browser-style (only-item -> quiz fetch), dwell for
-    // the required review pace, then submit under the same app headers.
-    const startedAt = Date.now();
-    const session = await edClient.beginQuizSession(itemId, token, { courseid: quizSession.courseid });
-    quizSessions.set(quizSessionKey(token, itemId, quizSession.recid), { startedAt, session });
-    const remainingMs = requiredDwellMs(cachedPayload, delayMs) - (Date.now() - startedAt);
-    if (remainingMs > 0) await sleep(remainingMs);
-    const sendPayload = normalizeAnswerPayload(cachedPayload, itemId);
-    const data = await sendQuizAnswerWithInterval(itemId, sendPayload, token, interval, session);
-    // HTTP 200 reached: completion tracking (never before submit).
-    await reportLearnProgress(itemId, sendPayload, startedAt, token);
-    const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
-    const complete = candidates.some((entry) => entry && typeof entry === 'object' && (
-      entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
-    ));
-    // In the SQLite model, we don't cache full records in sync_records. The quiz_solutions table
-    // already contains the verified answers.
-    return res.status(200).json({ found: true, complete, data });
+    // Async job: open the attempt browser-style (only-item -> quiz fetch),
+    // dwell for the required review pace, then submit under the same app
+    // headers — in the background, so this request returns 202 immediately
+    // instead of holding the connection open for the whole dwell.
+    const waitMs = requiredDwellMs(cachedPayload, delayMs);
+    const job = startQuizJob(itemId, waitMs, async () => {
+      const startedAt = Date.now();
+      const session = await edClient.beginQuizSession(itemId, token, { courseid: quizSession.courseid });
+      quizSessions.set(quizSessionKey(token, itemId, quizSession.recid), { startedAt, session });
+      const remainingMs = waitMs - (Date.now() - startedAt);
+      if (remainingMs > 0) await sleep(remainingMs);
+      const sendPayload = normalizeAnswerPayload(cachedPayload, itemId);
+      const data = await sendQuizAnswerWithInterval(itemId, sendPayload, token, interval, session);
+      // HTTP 200 reached: completion tracking (never before submit).
+      await reportLearnProgress(itemId, sendPayload, startedAt, token);
+      const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
+      const complete = candidates.some((entry) => entry && typeof entry === 'object' && (
+        entry.pass === true || (entry.score != null && entry.full_score != null && Number(entry.score) === Number(entry.full_score))
+      ));
+      // In the SQLite model, we don't cache full records in sync_records. The quiz_solutions table
+      // already contains the verified answers.
+      return { found: true, complete, data };
+    });
+    return res.status(202).json({
+      jobId: job.jobId,
+      status: 'running',
+      waitSeconds: Math.ceil(waitMs / 1000)
+    });
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
   }
@@ -328,29 +427,42 @@ router.post('/sync/batch/:itemId', async (req, res) => {
   if (interval == null) return;
   try {
     const payload = req.body || {};
-    // Uncached submissions reach here without an opened upstream attempt:
-    // open one browser-style (only-item -> quiz fetch) and enforce the
-    // review pace between session open and sendAnswer, otherwise upstream
-    // rejects with 403 "ใจเย็น ค่อย ๆ ทบทวนข้อสอบก่อน". Hill-climbing
-    // probes reuse the active session and its app-no/app-time headers, so
-    // only the remaining pace (if any) is waited out.
-    const entry = await ensureQuizSession(itemId, token, payload);
-    if (entry) {
-      const remainingMs = requiredDwellMs(payload) - (Date.now() - entry.startedAt);
-      if (remainingMs > 0) await sleep(remainingMs);
-    }
-    // delayMs is a local pacing hint, not part of the upstream contract;
-    // send the exact browser payload types.
-    const { delayMs: _delayMs, ...rawPayload } = payload;
-    const sendPayload = normalizeAnswerPayload(rawPayload, itemId);
-    const data = await sendQuizAnswerWithInterval(itemId, sendPayload, token, interval, entry?.session);
-    // HTTP 200 reached on a freshly opened attempt: report completion
-    // progress once per attempt (never before submit, never on probes).
-    if (entry?.fresh) await reportLearnProgress(itemId, sendPayload, entry.startedAt, token);
-    const candidates = [data, data?.data, data?.result, Array.isArray(data?.data) ? data.data[0] : null];
-    // In the SQLite model, we don't cache full records in sync_records. The quiz_solutions table
-    // already contains the verified answers.
-    return res.status(200).json(data);
+    // Estimate the dwell the background job will wait (fresh session: full
+    // dwell; reused session: only what is left) for the 202 response.
+    const existing = payload?.recid != null
+      ? quizSessions.get(quizSessionKey(token, itemId, String(payload.recid)))
+      : null;
+    const waitMs = existing && Date.now() - existing.startedAt < QUIZ_SESSION_TTL_MS
+      ? Math.max(0, requiredDwellMs(payload) - (Date.now() - existing.startedAt))
+      : requiredDwellMs(payload);
+    // Async job (same contract as /sync/record): upstream rejects with 403
+    // "ใจเย็น ค่อย ๆ ทบทวนข้อสอบก่อน" when the review pace between session
+    // open and sendAnswer is too short, so the wait still happens — in the
+    // background. Hill-climbing probes reuse the active session and its
+    // app-no/app-time headers, so only the remaining pace (if any) is waited.
+    const job = startQuizJob(itemId, waitMs, async () => {
+      const entry = await ensureQuizSession(itemId, token, payload);
+      if (entry) {
+        const remainingMs = requiredDwellMs(payload) - (Date.now() - entry.startedAt);
+        if (remainingMs > 0) await sleep(remainingMs);
+      }
+      // delayMs is a local pacing hint, not part of the upstream contract;
+      // send the exact browser payload types.
+      const { delayMs: _delayMs, ...rawPayload } = payload;
+      const sendPayload = normalizeAnswerPayload(rawPayload, itemId);
+      const data = await sendQuizAnswerWithInterval(itemId, sendPayload, token, interval, entry?.session);
+      // HTTP 200 reached on a freshly opened attempt: report completion
+      // progress once per attempt (never before submit, never on probes).
+      if (entry?.fresh) await reportLearnProgress(itemId, sendPayload, entry.startedAt, token);
+      // In the SQLite model, we don't cache full records in sync_records. The quiz_solutions table
+      // already contains the verified answers.
+      return data;
+    });
+    return res.status(202).json({
+      jobId: job.jobId,
+      status: 'running',
+      waitSeconds: Math.ceil(waitMs / 1000)
+    });
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
   }

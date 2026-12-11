@@ -749,6 +749,42 @@ async function loadCourseProgress(courseId, recid) {
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Quiz submissions run as background jobs server-side (POST returns 202 +
+// jobId). Poll every 2s, mirroring the server's remainingSeconds onto the
+// button, and resolve with the job result once status === 'done'.
+async function pollSyncJob(jobId, btn, questionCount) {
+  const deadline = Date.now() + 10 * 60 * 1000;
+  for (;;) {
+    if (Date.now() > deadline) {
+      const error = new Error('หมดเวลารอการส่งคำตอบ');
+      error.status = 408;
+      throw error;
+    }
+    const res = await fetch(`/api/sync/job/${encodeURIComponent(jobId)}`, {
+      headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const error = new Error(data.error || `ตรวจสอบสถานะการส่งคำตอบไม่สำเร็จ (${res.status})`);
+      error.status = res.status;
+      throw error;
+    }
+    if (data.status === 'done') return data.result;
+    if (data.status === 'error') {
+      const error = new Error(data.error || 'ส่งคำตอบไม่สำเร็จ');
+      error.status = data.httpStatus || 502;
+      throw error;
+    }
+    const remaining = Math.max(0, Number(data.remainingSeconds) || 0);
+    if (btn) {
+      btn.textContent = remaining > 0
+        ? `Reviewing ${questionCount} questions... submitting in ${remaining}s`
+        : 'กำลังส่งคำตอบ...';
+    }
+    await delay(2000);
+  }
+}
+
 async function fetchKvLookup(prompt, candidates) {
   const response = await fetch('/api/sync/kv/lookup', {
     method: 'POST',
@@ -1242,8 +1278,11 @@ async function processItemSync(btn, course, itemData) {
         body: JSON.stringify(payload)
       });
 
-      const data = await res.json();
-      if (!res.ok) {
+      let data = await res.json();
+      if (res.status === 202 && data.jobId) {
+        // Background job: poll until the dwell + sendAnswer finish.
+        data = await pollSyncJob(data.jobId, btn, stateList.length);
+      } else if (!res.ok) {
         const error = new Error(data.error || `ส่งคำตอบไม่สำเร็จ (${res.status})`);
         error.status = res.status;
         throw error;
@@ -1268,31 +1307,25 @@ async function processItemSync(btn, course, itemData) {
       return { val, maxVal };
     };
 
-    const reviewEndsAt = Date.now() + totalDelayMs;
-    const updateReviewCountdown = () => {
-      const secondsLeft = Math.max(0, Math.ceil((reviewEndsAt - Date.now()) / 1000));
-      btn.textContent = `Reviewing ${questionCount} questions... submitting in ${secondsLeft}s`;
-    };
-    updateReviewCountdown();
-    const reviewCountdown = setInterval(updateReviewCountdown, 1000);
+    // The server now runs the review dwell + submission as a background
+    // job and answers 202 immediately; pollSyncJob mirrors the server's
+    // remainingSeconds onto the button every 2s until it completes.
     let recordRes;
     let recordResult;
-    try {
-      recordRes = await fetch(`/api/sync/record/${itemId}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-EED-Token': token,
-          'X-Request-Interval-Seconds': requestIntervalInput.value,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ recid, openid, courseid: courseId, delayMs: totalDelayMs })
-      });
-      recordResult = await recordRes.json();
-    } finally {
-      clearInterval(reviewCountdown);
-    }
-    if (!recordRes.ok) {
+    recordRes = await fetch(`/api/sync/record/${itemId}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'X-EED-Token': token,
+        'X-Request-Interval-Seconds': requestIntervalInput.value,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ recid, openid, courseid: courseId, delayMs: totalDelayMs })
+    });
+    recordResult = await recordRes.json();
+    if (recordRes.status === 202 && recordResult.jobId) {
+      recordResult = await pollSyncJob(recordResult.jobId, btn, questionCount);
+    } else if (!recordRes.ok) {
       const error = new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
       error.status = recordRes.status;
       throw error;

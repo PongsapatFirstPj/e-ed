@@ -329,24 +329,64 @@ async function postHeartbeat(payload, token) {
 }
 
 
+// Progressive heartbeat steps for videos: 0%, 25%, 50%, 75%, 90%, 100%.
+// Docs (duration = 0) keep the single-shot final step to preserve live behavior.
+function buildHeartbeatSteps(duration) {
+  const videoDuration = Number(duration) || 0;
+  if (videoDuration === 0) {
+    return [{ percent: 100, position: 0, view_time: 0, ended: 1, item_complete: 'Y', complete_lesson: 1 }];
+  }
+
+  // 0%, 25%, 50%, 75%, 90%, 100%
+  const steps = [
+    { percent: 0, position: 0, view_time: 0, ended: 0, item_complete: 'N', complete_lesson: 0 },
+    { percent: 25, position: Math.floor(videoDuration * 0.25), view_time: Math.floor(videoDuration * 0.25), ended: 0, item_complete: 'N', complete_lesson: 0 },
+    { percent: 50, position: Math.floor(videoDuration * 0.50), view_time: Math.floor(videoDuration * 0.50), ended: 0, item_complete: 'N', complete_lesson: 0 },
+    { percent: 75, position: Math.floor(videoDuration * 0.75), view_time: Math.floor(videoDuration * 0.75), ended: 0, item_complete: 'N', complete_lesson: 0 },
+    { percent: 90, position: Math.floor(videoDuration * 0.90), view_time: Math.floor(videoDuration * 0.90), ended: 0, item_complete: 'N', complete_lesson: 0 },
+    { percent: 100, position: videoDuration, view_time: videoDuration, ended: 1, item_complete: 'Y', complete_lesson: 1 }
+  ];
+  // Dedupe consecutive identical positions (very short videos round to the
+  // same second); always keep the final 100% step.
+  return steps.filter((step, index) => index === 0 || step.position > steps[index - 1].position);
+}
+
+function heartbeatStepDelayMs() {
+  const raw = Number(process.env.HEARTBEAT_STEP_DELAY_MS);
+  return Number.isFinite(raw) && raw >= 0 ? raw : 1750;
+}
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function completeLesson(lessonId, itemId, recid, duration, token) {
   const videoDuration = Number(duration) || 0;
-  return postHeartbeat({
-    itemid: String(itemId),
-    lessonid: Number(lessonId),
-    recid: Number(recid),
-    success: true,
-    view_time: videoDuration,
-    position: videoDuration,
-    ended: 1,
-    duration: videoDuration,
-    percent: 100,
-    full_time: videoDuration,
-    item_complete: 'Y',
-    count_lesson: 1,
-    complete_lesson: 1,
-    skipped: true
-  }, token);
+  const steps = buildHeartbeatSteps(videoDuration);
+  let lastResponse = null;
+
+  // Send progressive steps with a real pause between them so upstream
+  // registers watch progression; docs are a single shot (no pause).
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index];
+    if (index > 0) await sleepMs(heartbeatStepDelayMs());
+    lastResponse = await postHeartbeat({
+      itemid: String(itemId),
+      lessonid: Number(lessonId),
+      recid: Number(recid),
+      success: true,
+      view_time: step.view_time,
+      position: step.position,
+      ended: step.ended,
+      duration: videoDuration,
+      percent: step.percent,
+      full_time: videoDuration,
+      item_complete: step.item_complete,
+      count_lesson: 1,
+      complete_lesson: step.complete_lesson,
+      skipped: false
+    }, token);
+  }
+
+  return lastResponse;
 }
 
 function upstreamRequest(url, options = {}) {
@@ -613,4 +653,4 @@ function getQuizAnswers(itemId, courseid) {
   return solution.ansJson;
 }
 
-module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, buildHeartbeatSteps, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
