@@ -1876,6 +1876,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   let stalledBeats = 0;
   // Generous beat budget: drive view_time all the way to the full real
   // duration (e.g. 382s), never bail out after a fixed number of steps.
+  // Uses min step 20s for worst-case beat count (random 20-30s steps may need fewer).
   const maxBeats = Math.max(80, Math.ceil(duration / LESSON_STEP_SECONDS) + 60);
   // LOCAL position counter (see edClient.completeLesson): the server
   // credits based on the previous beat's position, so deriving the
@@ -1911,10 +1912,15 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
 
   for (let beat = 1; beat < maxBeats && percent < 100; beat++) {
     if (stalledBeats > 20) break;
-    // Space beats by the step's worth of REAL seconds: credit is
-    // elapsed-based, rapid-fire beats earn nothing (verified live).
-    await delay(LESSON_STEP_SECONDS * 1000);
-    localPosition = Math.min(duration, localPosition + LESSON_STEP_SECONDS);
+    // Random 20-30s step per beat with exact remainder clamping.
+    // rawStep is 20..30 inclusive; actualStep clamps to remaining so
+    // final beat lands exactly on duration (e.g., 12s when 12s remain).
+    // Wait delay matches actualStep so final remainder finishes faster.
+    const rawStep = Math.floor(Math.random() * 11) + 20;
+    const remaining = Math.max(0, duration - localPosition);
+    const actualStep = Math.min(rawStep, remaining);
+    await delay(actualStep * 1000);
+    localPosition = Math.min(duration, localPosition + actualStep);
     const isEnd = localPosition >= duration;
     applyResponse(
       await postLessonHeartbeatStep(itemId, {

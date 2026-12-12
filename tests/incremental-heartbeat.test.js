@@ -155,6 +155,115 @@ test('long video 382s: drives view_time all the way to 382 (100%), never stops a
   assert.equal(result.complete_lesson, 1);
 });
 
+test('buildHeartbeatSteps: every non-final step is random 20-30s, final step clamps to exact remainder', () => {
+  for (let run = 0; run < 50; run++) {
+    const steps = edClient.buildHeartbeatSteps(1000);
+    const positions = steps.map((s) => s.position);
+    assert.equal(positions[positions.length - 1], 1000);
+    assert.equal(steps[steps.length - 1].ended, 1);
+    for (let i = 1; i < positions.length; i++) {
+      const delta = positions[i] - positions[i - 1];
+      assert.ok(Number.isInteger(delta), `delta must be integer (got ${delta})`);
+      if (i < positions.length - 1) {
+        assert.ok(delta >= 20 && delta <= 30, `non-final delta ${delta} must be in [20,30]`);
+        assert.equal(steps[i].ended, 0);
+      } else {
+        assert.ok(delta >= 1 && delta <= 30, `final clamped delta ${delta} must be in [1,30]`);
+      }
+    }
+  }
+});
+
+test('buildHeartbeatSteps: exact remainder clamping (12s remain, raw roll 30 -> step 12 to duration)', () => {
+  const originalRandom = Math.random;
+  Math.random = () => 0.99; // rawStep = floor(0.99*11)+20 = 30
+  try {
+    const nearEnd = edClient.buildHeartbeatSteps(100, { initialViewTime: 88 });
+    assert.deepEqual(nearEnd.map((s) => s.position), [88, 100]);
+    assert.equal(nearEnd[nearEnd.length - 1].ended, 1);
+
+    const fromStart = edClient.buildHeartbeatSteps(100);
+    assert.deepEqual(fromStart.map((s) => s.position), [0, 30, 60, 90, 100]);
+    assert.equal(fromStart[fromStart.length - 1].ended, 1);
+  } finally {
+    Math.random = originalRandom;
+  }
+});
+
+test('completeLesson: pacing beats advance random 20-30s, clamp final beat exactly to duration, reach percent 100', async () => {
+  const result = await edClient.completeLesson(4370533, 954301, 2356941, 300, 'test-token', { delayMs: 0 });
+  const pacingPositions = heartbeatCalls.slice(1).map((c) => c.position);
+  const unique = [...new Set(pacingPositions)]; // final beat may repeat at duration while server confirms
+  assert.ok(unique.length >= 2);
+  assert.equal(unique[unique.length - 1], 300, 'must land exactly on duration, never overshoot');
+  let prev = 0;
+  for (let i = 0; i < unique.length; i++) {
+    const delta = unique[i] - prev;
+    if (i < unique.length - 1) {
+      assert.ok(delta >= 20 && delta <= 30, `pacing delta ${delta} must be in [20,30]`);
+    } else {
+      assert.ok(delta >= 1 && delta <= 30, `final clamped delta ${delta} must be in [1,30]`);
+    }
+    prev = unique[i];
+  }
+  const final = heartbeatCalls[heartbeatCalls.length - 1];
+  assert.equal(final.position, 300);
+  assert.equal(final.ended, 1);
+  assert.equal(final.duration, 300);
+  assert.equal(result.percent, 100);
+  assert.equal(result.view_time, 300);
+});
+
+// Capture sleep delays without real waiting: forwards callback to real timer at 0ms.
+function stubTimers(delays) {
+  const original = global.setTimeout;
+  global.setTimeout = (cb, ms, ...args) => { delays.push(ms); return original(cb, 0, ...args); };
+  return () => { global.setTimeout = original; };
+}
+
+test('completeLesson: real-time wait matches actualStep (final 12s remainder waits 12000ms, not raw 30s)', async () => {
+  const delays = [];
+  const restoreTimers = stubTimers(delays);
+  const originalRandom = Math.random;
+  const originalEnv = process.env.HEARTBEAT_STEP_DELAY_MS;
+  Math.random = () => 0.99; // rawStep 30
+  delete process.env.HEARTBEAT_STEP_DELAY_MS; // production mode: no test speed override
+  try {
+    const result = await edClient.completeLesson(4370533, 954301, 2356941, 100, 'test-token', { initialViewTime: 88 });
+    assert.equal(result.percent, 100);
+    assert.equal(delays[0], 12000, `first pacing wait must be clamped remainder 12s*1000 (got ${delays[0]})`);
+    const pacing = heartbeatCalls.slice(1);
+    assert.equal(pacing[0].position, 100, 'first pacing beat lands exactly on duration (88+12)');
+    assert.equal(pacing[0].ended, 1);
+  } finally {
+    restoreTimers();
+    Math.random = originalRandom;
+    if (originalEnv === undefined) delete process.env.HEARTBEAT_STEP_DELAY_MS;
+    else process.env.HEARTBEAT_STEP_DELAY_MS = originalEnv;
+  }
+});
+
+test('completeLesson: HEARTBEAT_STEP_DELAY_MS env override is respected (tests stay fast)', async () => {
+  const delays = [];
+  const restoreTimers = stubTimers(delays);
+  const originalRandom = Math.random;
+  const originalEnv = process.env.HEARTBEAT_STEP_DELAY_MS;
+  Math.random = () => 0.99;
+  process.env.HEARTBEAT_STEP_DELAY_MS = '0';
+  try {
+    const result = await edClient.completeLesson(4370533, 954301, 2356941, 100, 'test-token', { initialViewTime: 88 });
+    assert.equal(result.percent, 100);
+    // waitMs=0 skips sleepMs entirely, so no timer is ever armed with a real delay.
+    assert.ok(delays.every((d) => d === 0),
+      `env delay override 0 must govern every wait (got ${delays.slice(0, 3).join(',')})`);
+  } finally {
+    restoreTimers();
+    Math.random = originalRandom;
+    if (originalEnv === undefined) delete process.env.HEARTBEAT_STEP_DELAY_MS;
+    else process.env.HEARTBEAT_STEP_DELAY_MS = originalEnv;
+  }
+});
+
 test('buildHeartbeatSteps: monotonic unique positions, always ends at full duration', () => {
   for (const duration of [1, 2, 7, 10, 61, 406]) {
     const steps = edClient.buildHeartbeatSteps(duration);

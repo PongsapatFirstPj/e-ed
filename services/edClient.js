@@ -382,18 +382,28 @@ function heartbeatStepDelayMs() {
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Planned beats from a credited resume point: positions advance by
-// stepSeconds ALL the way to the full duration (never stopping at a
-// partial step), then one ended beat at full duration.
+// random 20-30s steps ALL the way to the full duration (never stopping
+// at a partial step), with exact remainder clamping on the final beat.
 function buildHeartbeatSteps(duration, options = {}) {
   const videoDuration = Math.floor(Number(duration) || 0);
   if (videoDuration === 0) return [{ ended: 0 }];
-  const stepSeconds = Math.max(1, Math.floor(Number(options.stepSeconds) || heartbeatStepSeconds()));
+  const fixedStep = options.stepSeconds != null && Number.isFinite(Number(options.stepSeconds)) && Number(options.stepSeconds) > 0
+    ? Math.max(1, Math.floor(Number(options.stepSeconds)))
+    : null;
   const start = Math.max(0, Math.min(videoDuration, Math.floor(Number(options.initialViewTime) || 0)));
   const steps = [{ position: start, ended: 0 }];
-  for (let position = start + stepSeconds; position < videoDuration; position += stepSeconds) {
-    steps.push({ position, ended: 0 });
+  let position = start;
+  while (position < videoDuration) {
+    const rawStep = fixedStep ?? (Math.floor(Math.random() * 11) + 20);
+    const remaining = videoDuration - position;
+    const actualStep = Math.min(rawStep, remaining);
+    position = Math.min(videoDuration, position + actualStep);
+    steps.push({ position, ended: position >= videoDuration ? 1 : 0 });
   }
-  steps.push({ position: videoDuration, ended: 1 });
+  // Ensure final ended beat at exact duration
+  if (steps[steps.length - 1].position !== videoDuration || steps[steps.length - 1].ended !== 1) {
+    steps.push({ position: videoDuration, ended: 1 });
+  }
   return steps.filter((step, index) => index === 0 || step.ended === 1 || step.position > steps[index - 1].position);
 }
 
@@ -420,9 +430,20 @@ async function completeLesson(lessonId, itemId, recid, duration, token, options 
   }
 
   const stepSeconds = Math.max(1, Math.floor(Number(options.stepSeconds) || heartbeatStepSeconds()));
-  const delayMs = options.delayMs != null && Number.isFinite(Number(options.delayMs))
+  // Explicit fixed step only when caller asks for one; otherwise random 20-30s per beat.
+  const fixedStep = options.stepSeconds != null && Number.isFinite(Number(options.stepSeconds)) && Number(options.stepSeconds) > 0
+    ? Math.max(1, Math.floor(Number(options.stepSeconds)))
+    : null;
+  // Wait override hierarchy: explicit options.delayMs, then env
+  // HEARTBEAT_STEP_DELAY_MS (tests set 0 for speed), else actualStep*1000
+  // in the loop below so the real wait matches the clamped step.
+  const envDelayRaw = process.env.HEARTBEAT_STEP_DELAY_MS;
+  const envDelayMs = envDelayRaw != null && envDelayRaw !== '' && Number.isFinite(Number(envDelayRaw))
+    ? Number(envDelayRaw)
+    : null;
+  const delayOverrideMs = options.delayMs != null && Number.isFinite(Number(options.delayMs))
     ? Number(options.delayMs)
-    : heartbeatStepDelayMs();
+    : envDelayMs;
 
   // Resume from the server-credited view_time when known (the browser
   // resumes YouTube playback at view_time); caller hint is the fallback.
@@ -443,6 +464,7 @@ async function completeLesson(lessonId, itemId, recid, duration, token, options 
   let stalledBeats = 0;
   // Generous beat budget: the loop must be able to drive view_time all
   // the way to the full duration (e.g. 382s), never bail out early.
+  // Uses stepSeconds (20) as min-step estimate; random 20-30s steps may need fewer beats.
   const maxBeats = Math.max(80, Math.ceil(videoDuration / stepSeconds) + 60);
   // LOCAL position counter. The server credits a beat based on the
   // PREVIOUS beat's position, so deriving the next position from the
@@ -480,11 +502,17 @@ async function completeLesson(lessonId, itemId, recid, duration, token, options 
   let beats = 1;
   while (percent < 100 && beats < maxBeats) {
     if (stalledBeats > 20) break;
-    // Beats must be spaced by the step's worth of REAL seconds: credit
-    // is elapsed-based, so rapid-fire beats earn nothing. delayMs
-    // defaults to stepSeconds*1000 (1x lockstep).
-    if (delayMs > 0) await sleepMs(delayMs);
-    localPosition = Math.min(videoDuration, localPosition + stepSeconds);
+    // Random 20-30s step per beat with exact remainder clamping.
+    // rawStep is 20..30 inclusive; actualStep clamps to remaining so
+    // final beat lands exactly on duration (e.g., 12s when 12s remain).
+    const rawStep = fixedStep ?? (Math.floor(Math.random() * 11) + 20);
+    const remaining = Math.max(0, videoDuration - localPosition);
+    const actualStep = Math.min(rawStep, remaining);
+    // Match real-time wait to actualStep (final beat waits ~12s, not 25s).
+    // Explicit options.delayMs / env HEARTBEAT_STEP_DELAY_MS override (tests).
+    const waitMs = delayOverrideMs != null ? delayOverrideMs : actualStep * 1000;
+    if (waitMs > 0) await sleepMs(waitMs);
+    localPosition = Math.min(videoDuration, localPosition + actualStep);
     const isEnd = localPosition >= videoDuration;
     applyResponse(await sendLessonHeartbeat({
       lessonid: lessonId, itemid: itemId, recid, position: localPosition,
