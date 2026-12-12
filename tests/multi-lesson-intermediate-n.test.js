@@ -24,28 +24,39 @@ function fakeResponse(jsonBody) {
 }
 
 const LESSON_DURATIONS = { 4098745: 299, 4098746: 300, 4370533: 300 };
-
+let serverState;
 function fakeHeartbeatResponse(payload) {
   const duration = Number(payload.duration) || LESSON_DURATIONS[payload.lessonid] || 0;
-  const position = Number(payload.position) || 0;
-  const ended = Boolean(payload.ended);
-
-  const percent = duration > 0 ? Math.floor((position / duration) * 100) : 100;
+  if (duration === 0) {
+    return {
+      success: true, view_time: 0, percent: 100, full_time: 0,
+      last_date_view: new Date().toISOString(), item_complete: 'Y',
+      count_lesson: 1, complete_lesson: 1, skipped: true
+    };
+  }
+  const st = serverState.get(payload.lessonid) || { view: 0, prevPos: 0 };
+  const credited = Math.min(st.prevPos, st.view + 10);
+  st.view = Math.max(st.view, credited);
+  if (payload.position != null) st.prevPos = Number(payload.position);
+  serverState.set(payload.lessonid, st);
+  const percent = Math.floor((st.view / duration) * 100);
+  const done = Boolean(payload.ended) && percent >= 100;
   return {
     success: true,
-    view_time: position,
+    view_time: st.view,
     percent,
     full_time: duration,
     last_date_view: new Date().toISOString(),
-    item_complete: ended && percent >= 100 ? 'Y' : 'N',
+    item_complete: done ? 'Y' : 'N',
     count_lesson: 1,
-    complete_lesson: ended && percent >= 100 ? 1 : 0,
+    complete_lesson: done ? 1 : 0,
     skipped: false
   };
 }
 
 beforeEach(() => {
   heartbeatCalls = [];
+  serverState = new Map();
   originalFetch = global.fetch;
   global.fetch = async (url, options = {}) => {
     const u = String(url);

@@ -1630,15 +1630,21 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   if (percent >= 100) return { percent: 100, view_time: credited, lessonid };
 
   let lastResponse = null;
-  let endedTried = false;
   let stalledBeats = 0;
-  const maxBeats = Math.max(50, Math.ceil(duration / LESSON_STEP_SECONDS) + 30);
+  // Generous beat budget: drive view_time all the way to the full real
+  // duration (e.g. 382s), never bail out after a fixed number of steps.
+  const maxBeats = Math.max(80, Math.ceil(duration / LESSON_STEP_SECONDS) + 60);
+  // LOCAL position counter (see edClient.completeLesson): the server
+  // credits based on the previous beat's position, so deriving the
+  // next position from the lagging credited view_time stalls progress.
+  let localPosition = credited;
 
   const applyResponse = (response, sentPosition) => {
     lastResponse = response;
     const previousCredited = credited;
     if (response?.seeked === true && response.resume_position != null && Number.isFinite(Number(response.resume_position))) {
       credited = Number(response.resume_position);
+      localPosition = credited;
     } else if (response?.view_time != null && Number.isFinite(Number(response.view_time))) {
       credited = Number(response.view_time);
     } else {
@@ -1651,30 +1657,28 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     btn.textContent = `${label()} (${percent}%)...`;
   };
 
-  // Opening beat at the resume point (browser switchLesson beat), so a
-  // stale lessons snapshot resyncs to the server-credited position.
-  applyResponse(await postLessonHeartbeatStep(itemId, { lessonid, recid, position: credited }), credited);
+  // Attempt 1 — direct full-duration shot. Also primes the server's
+  // previous-position cap at `duration` so pacing below credits at the
+  // full 1x rate from the first step. If upstream accepts it outright
+  // (percent>=100), we are done in one beat.
+  applyResponse(
+    await postLessonHeartbeatStep(itemId, { lessonid, recid, position: duration, duration, ended: true }),
+    duration
+  );
 
   for (let beat = 1; beat < maxBeats && percent < 100; beat++) {
-    if (stalledBeats > 12) break;
-    if (percent >= 60 && !endedTried) {
-      // Seek lock lifts at 60% in the web UI; send the player-ended beat.
-      endedTried = true;
-      applyResponse(
-        await postLessonHeartbeatStep(itemId, { lessonid, recid, position: duration, duration, ended: true }),
-        duration
-      );
-      continue;
-    }
+    if (stalledBeats > 20) break;
+    // Space beats by the step's worth of REAL seconds: credit is
+    // elapsed-based, rapid-fire beats earn nothing (verified live).
     await delay(LESSON_STEP_SECONDS * 1000);
-    const position = Math.min(duration, credited + LESSON_STEP_SECONDS);
-    const isEnd = position >= duration;
+    localPosition = Math.min(duration, localPosition + LESSON_STEP_SECONDS);
+    const isEnd = localPosition >= duration;
     applyResponse(
       await postLessonHeartbeatStep(itemId, {
-        lessonid, recid, position,
+        lessonid, recid, position: localPosition,
         ...(isEnd ? { duration, ended: true } : {})
       }),
-      position
+      localPosition
     );
   }
 

@@ -26,31 +26,39 @@ function fakeResponse(jsonBody) {
 }
 
 const LESSON_DURATIONS = { 4098745: 299, 4098746: 300, 4370533: 300, 999001: 0, 999002: 0 };
-
+let serverState;
 function fakeHeartbeatResponse(payload) {
   const duration = Number(payload.duration) || LESSON_DURATIONS[payload.lessonid] || 0;
-  const position = Number(payload.position) || 0;
-  const ended = Boolean(payload.ended);
-
-  const view_time = position;
-  const percent = duration > 0 ? Math.floor((view_time / duration) * 100) : 100;
-  const item_complete = ended && percent >= 100 ? 'Y' : 'N';
-
+  if (duration === 0) {
+    return {
+      success: true, view_time: 0, percent: 100, full_time: 0,
+      last_date_view: new Date().toISOString(), item_complete: 'Y',
+      count_lesson: 1, complete_lesson: 1, skipped: true
+    };
+  }
+  const st = serverState.get(payload.lessonid) || { view: 0, prevPos: 0 };
+  const credited = Math.min(st.prevPos, st.view + 10);
+  st.view = Math.max(st.view, credited);
+  if (payload.position != null) st.prevPos = Number(payload.position);
+  serverState.set(payload.lessonid, st);
+  const percent = Math.floor((st.view / duration) * 100);
+  const done = Boolean(payload.ended) && percent >= 100;
   return {
     success: true,
-    view_time,
+    view_time: st.view,
     percent,
     full_time: duration,
     last_date_view: new Date().toISOString(),
-    item_complete,
+    item_complete: done ? 'Y' : 'N',
     count_lesson: 1,
-    complete_lesson: ended && percent >= 100 ? 1 : 0,
+    complete_lesson: done ? 1 : 0,
     skipped: false
   };
 }
 
 beforeEach(() => {
   heartbeatCalls = [];
+  serverState = new Map();
   originalFetch = global.fetch;
   global.fetch = async (url, options = {}) => {
     const u = String(url);
@@ -91,14 +99,18 @@ test('multi-lesson video (2): clip 1 paces in 1x lockstep and ends with ended be
     assert.equal(call.lessonid, 4098745);
     assert.equal(call.itemid, '624717');
   }
-  // Positions strictly increase by stepSeconds (1x lockstep), except the
-  // final ended beat jumps to full duration after the 60% gate.
-  const positions = heartbeatCalls.map((c) => c.position);
+  // Attempt 1 is the direct full-duration prime beat; the pacing loop
+  // that follows increases position every beat (1x lockstep) until it
+  // pins at full duration (the final ended beat may repeat once while
+  // the server confirms percent=100).
+  assert.equal(heartbeatCalls[0].position, 299, 'first beat is the direct full-duration attempt');
+  const positions = heartbeatCalls.slice(1).map((c) => c.position);
   for (let i = 1; i < positions.length; i++) {
-    assert.ok(positions[i] > positions[i - 1], `position ${i} should increase`);
+    assert.ok(positions[i] > positions[i - 1] || positions[i] === 299,
+      `pacing position ${i} should increase until pinned at duration`);
   }
-  for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.notEqual(call.ended, 1, 'intermediate steps have no ended flag');
+  for (const call of heartbeatCalls.slice(1, -1)) {
+    if (call.ended === 1) assert.equal(call.position, 299, 'ended only at full duration');
   }
   const final = heartbeatCalls[heartbeatCalls.length - 1];
   assert.equal(final.ended, 1, 'final beat is the player-ended beat');

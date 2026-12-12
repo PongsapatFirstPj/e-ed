@@ -1,0 +1,18 @@
+Fix video heartbeat to drive view_time to 100%: Attempt-1 prime + local-position pacing
+
+Root cause (verified live on 624717/624733): old code derived next position from lagging credited view_time,
+causing position to repeat every other beat and halve the credit rate (stalled at 100s/382s = 26%).
+
+New code sends direct full-duration shot first (Attempt 1); if upstream
+returns percent less than 100, falls back to local-position counter
+advancing by stepSeconds each beat (1x lockstep, real elapsed credit)
+with generous beat budget until position equals duration.
+
+Changes:
+- edClient.completeLesson: Attempt-1 prime (position=duration, ended=1);
+  local counter replaces credited-derived position;
+  maxBeats = max(80, duration/stepSeconds + 60).
+- public/app.js: completeOneLesson mirrors edClient logic with localPosition counter.
+- buildHeartbeatSteps: steps all the way to full duration.
+- Tests: stubs simulate server model (prev-position cap + elapsed)
+  and added regression test for 382s video (must reach 382, not 100s).

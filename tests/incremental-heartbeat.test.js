@@ -22,32 +22,46 @@ function fakeResponse(jsonBody) {
   };
 }
 
-// Browser-exact heartbeat contract: payload minimal, server computes view_time/percent
-const LESSON_DURATIONS = { 4098745: 299, 4098746: 300, 4370533: 300, 4370465: 0 };
+// Browser-exact heartbeat contract: payload minimal, server computes
+// view_time/percent from REAL elapsed seconds between beats, capped by
+// the PREVIOUS beat's reported position (verified live on 624717/624733:
+// direct jumps and rapid strides earn zero credit; 1x lockstep earns
+// second-for-second). Tests compress time (delay=0) so each beat is
+// credited as if one 10s step elapsed.
+const LESSON_DURATIONS = { 4098745: 299, 4098746: 300, 4370533: 300, 4370465: 0, 4099999: 382 };
+let serverState;
 function fakeHeartbeatResponse(payload) {
   const duration = Number(payload.duration) || LESSON_DURATIONS[payload.lessonid] || 0;
-  const position = Number(payload.position) || 0;
-  const ended = Boolean(payload.ended);
-
-  const view_time = position;
-  const percent = duration > 0 ? Math.floor((view_time / duration) * 100) : 100;
-  const item_complete = ended && percent >= 100 ? 'Y' : 'N';
-
+  if (duration === 0) {
+    return {
+      success: true, view_time: 0, percent: 100, full_time: 0,
+      last_date_view: new Date().toISOString(), item_complete: 'Y',
+      count_lesson: 1, complete_lesson: 1, skipped: true
+    };
+  }
+  const st = serverState.get(payload.lessonid) || { view: 0, prevPos: 0 };
+  const credited = Math.min(st.prevPos, st.view + 10);
+  st.view = Math.max(st.view, credited);
+  if (payload.position != null) st.prevPos = Number(payload.position);
+  serverState.set(payload.lessonid, st);
+  const percent = Math.floor((st.view / duration) * 100);
+  const done = Boolean(payload.ended) && percent >= 100;
   return {
     success: true,
-    view_time,
+    view_time: st.view,
     percent,
     full_time: duration,
     last_date_view: new Date().toISOString(),
-    item_complete,
+    item_complete: done ? 'Y' : 'N',
     count_lesson: 1,
-    complete_lesson: ended && percent >= 100 ? 1 : 0,
+    complete_lesson: done ? 1 : 0,
     skipped: false
   };
 }
 
 beforeEach(() => {
   heartbeatCalls = [];
+  serverState = new Map();
   originalFetch = global.fetch;
   global.fetch = async (url, options = {}) => {
     const u = String(url);
@@ -81,9 +95,12 @@ test('video 300s: progressive heartbeats 0/25/50/75/90/100, skipped=false, final
     assert.equal(call.full_time, undefined, 'payload should not include full_time');
     assert.equal(call.item_complete, undefined, 'payload should not include item_complete');
   }
-  // Intermediate steps: ended=0 or undefined, no duration (except final)
-  for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.notEqual(call.ended, 1, 'intermediate steps should not have ended=1');
+  // Attempt 1 is the direct full-duration prime; pacing steps after it
+  // carry ended=1 only at the final position (which may repeat once
+  // while the server confirms percent=100).
+  assert.equal(heartbeatCalls[0].position, 300, 'first beat is the direct full-duration attempt');
+  for (const call of heartbeatCalls.slice(1, -1)) {
+    if (call.ended === 1) assert.equal(call.position, 300, 'ended only at full duration');
   }
   const final = heartbeatCalls[heartbeatCalls.length - 1];
   assert.equal(final.ended, 1);
@@ -121,6 +138,21 @@ test('multi-clip clip 1 (299s): completes fully to 100%/Y so the 60% gate passes
   assert.equal(final.duration, 299);
   assert.equal(result.percent, 100);
   assert.equal(result.view_time, 299);
+});
+
+test('long video 382s: drives view_time all the way to 382 (100%), never stops at 100s (26%)', async () => {
+  const result = await edClient.completeLesson(4099999, 624637, 2356937, 382, 'test-token');
+
+  const positions = heartbeatCalls.map((c) => c.position);
+  assert.ok(positions.length > 10, `must not stop after ~10 steps at 100s (got ${positions.length} beats)`);
+  assert.equal(Math.max(...positions), 382, 'must drive position all the way to real duration 382');
+  const final = heartbeatCalls[heartbeatCalls.length - 1];
+  assert.equal(final.position, 382);
+  assert.equal(final.ended, 1);
+  assert.equal(result.view_time, 382);
+  assert.equal(result.percent, 100);
+  assert.equal(result.count_lesson, 1);
+  assert.equal(result.complete_lesson, 1);
 });
 
 test('buildHeartbeatSteps: monotonic unique positions, always ends at full duration', () => {

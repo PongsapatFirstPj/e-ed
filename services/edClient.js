@@ -382,18 +382,17 @@ function heartbeatStepDelayMs() {
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Planned beats from a credited resume point: positions advance by
-// stepSeconds up to the 60% gate, then one ended beat at full duration.
+// stepSeconds ALL the way to the full duration (never stopping at a
+// partial step), then one ended beat at full duration.
 function buildHeartbeatSteps(duration, options = {}) {
   const videoDuration = Math.floor(Number(duration) || 0);
   if (videoDuration === 0) return [{ ended: 0 }];
   const stepSeconds = Math.max(1, Math.floor(Number(options.stepSeconds) || heartbeatStepSeconds()));
   const start = Math.max(0, Math.min(videoDuration, Math.floor(Number(options.initialViewTime) || 0)));
-  const gatePosition = Math.ceil(videoDuration * 0.6);
   const steps = [{ position: start, ended: 0 }];
-  for (let position = start + stepSeconds; position < gatePosition; position += stepSeconds) {
+  for (let position = start + stepSeconds; position < videoDuration; position += stepSeconds) {
     steps.push({ position, ended: 0 });
   }
-  if (gatePosition < videoDuration && steps[steps.length - 1].position < gatePosition) steps.push({ position: gatePosition, ended: 0 });
   steps.push({ position: videoDuration, ended: 1 });
   return steps.filter((step, index) => index === 0 || step.ended === 1 || step.position > steps[index - 1].position);
 }
@@ -441,49 +440,57 @@ async function completeLesson(lessonId, itemId, recid, duration, token, options 
 
   let lastResponse = null;
   let percent = Math.min(100, Math.floor((credited / videoDuration) * 100));
-  let endedTried = false;
-  let beats = 0;
   let stalledBeats = 0;
-  const maxBeats = Math.max(50, Math.ceil(videoDuration / stepSeconds) + 30);
+  // Generous beat budget: the loop must be able to drive view_time all
+  // the way to the full duration (e.g. 382s), never bail out early.
+  const maxBeats = Math.max(80, Math.ceil(videoDuration / stepSeconds) + 60);
+  // LOCAL position counter. The server credits a beat based on the
+  // PREVIOUS beat's position, so deriving the next position from the
+  // (lagging) credited view_time repeats the same position every other
+  // beat and halves the credit rate — the old loop stalled out below
+  // 100%. Advancing a local counter by one step per beat keeps credit
+  // flowing at the full 1x lockstep rate until position == duration.
+  let localPosition = credited;
 
   const applyResponse = (response, sentPosition) => {
     lastResponse = response;
+    const previousCredited = credited;
     const nextCredited = creditedFromResponse(response, sentPosition);
-    if (nextCredited != null) {
-      stalledBeats = nextCredited > credited ? 0 : stalledBeats + 1;
-      credited = nextCredited;
+    if (nextCredited != null) credited = nextCredited;
+    // Server clamped/seeked us back: resume pacing from its resume point.
+    if (response && response.seeked === true && response.resume_position != null
+      && Number.isFinite(Number(response.resume_position))) {
+      localPosition = Number(response.resume_position);
     }
+    stalledBeats = credited > previousCredited ? 0 : stalledBeats + 1;
     percent = response && response.percent != null && Number.isFinite(Number(response.percent))
       ? Number(response.percent)
       : Math.min(100, Math.floor((credited / videoDuration) * 100));
   };
 
-  // Opening beat at the resume position (browser switchLesson beat).
-  applyResponse(
-    await sendLessonHeartbeat({ lessonid: lessonId, itemid: itemId, recid, position: credited }, token),
-    credited
-  );
-  beats++;
+  // Attempt 1 — direct full-duration shot (also primes the server's
+  // previous-position cap at `duration`). On upstream variants that
+  // accept it, this alone returns percent=100; otherwise fall through
+  // to the pacing loop below.
+  applyResponse(await sendLessonHeartbeat({
+    lessonid: lessonId, itemid: itemId, recid,
+    position: videoDuration, duration: videoDuration, ended: 1
+  }, token), videoDuration);
 
+  let beats = 1;
   while (percent < 100 && beats < maxBeats) {
+    if (stalledBeats > 20) break;
+    // Beats must be spaced by the step's worth of REAL seconds: credit
+    // is elapsed-based, so rapid-fire beats earn nothing. delayMs
+    // defaults to stepSeconds*1000 (1x lockstep).
     if (delayMs > 0) await sleepMs(delayMs);
-    if (percent >= 60 && !endedTried) {
-      // Player-ended beat, exactly as the web UI sends it at natural end.
-      endedTried = true;
-      applyResponse(await sendLessonHeartbeat({
-        lessonid: lessonId, itemid: itemId, recid,
-        position: videoDuration, duration: videoDuration, ended: 1
-      }, token), videoDuration);
-    } else {
-      const position = Math.min(videoDuration, credited + stepSeconds);
-      const isEnd = position >= videoDuration;
-      applyResponse(await sendLessonHeartbeat({
-        lessonid: lessonId, itemid: itemId, recid, position,
-        duration: isEnd ? videoDuration : undefined, ended: isEnd ? 1 : 0
-      }, token), position);
-    }
+    localPosition = Math.min(videoDuration, localPosition + stepSeconds);
+    const isEnd = localPosition >= videoDuration;
+    applyResponse(await sendLessonHeartbeat({
+      lessonid: lessonId, itemid: itemId, recid, position: localPosition,
+      duration: isEnd ? videoDuration : undefined, ended: isEnd ? 1 : 0
+    }, token), localPosition);
     beats++;
-    if (stalledBeats > 12) break;
   }
 
   if (percent < 100) {
