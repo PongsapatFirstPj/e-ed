@@ -170,31 +170,40 @@ function isItemCompletedInStorage(itemid) {
 }
 
 // === Cross-Course Parallel Video Execution ===
-// Simple worker pool for parallel video processing across courses
+// High-concurrency worker pool for parallel video processing across courses.
+// Max 15 workers with 300-500ms staggered launches to avoid burst rate limits.
 class VideoWorkerPool {
-  constructor(maxWorkers = 5) {
+  constructor(maxWorkers = 15) {
     this.maxWorkers = maxWorkers;
     this.queue = [];
     this.active = new Map();
     this.completed = 0;
     this.failed = 0;
   }
-  
+
   async add(task) {
     return new Promise((resolve, reject) => {
       this.queue.push({ task, resolve, reject });
       this.process();
     });
   }
-  
+
   async process() {
     while (this.active.size < this.maxWorkers && this.queue.length > 0) {
-      if (allCoursesAbortRequested) break;
+      if (allCoursesAbortRequested) {
+        // Drain queued tasks as Cancelled so their add() promises settle;
+        // otherwise Promise.allSettled in Phase 2 would hang after a stop.
+        while (this.queue.length > 0) {
+          const queued = this.queue.shift();
+          queued.reject(new Error('Cancelled'));
+        }
+        break;
+      }
       const { task, resolve, reject } = this.queue.shift();
       const workerId = `worker-${Date.now()}-${Math.random()}`;
       this.active.set(workerId, task);
-      // Stagger start by 500-1000ms to avoid burst collisions
-      const staggerMs = 500 + Math.random() * 500;
+      // Stagger start by 300-500ms to avoid burst collisions (12-15 workers launch over 4-6s)
+      const staggerMs = 300 + Math.floor(Math.random() * 201);
       await delay(staggerMs);
       task.execute()
         .then((result) => {
@@ -211,7 +220,7 @@ class VideoWorkerPool {
         });
     }
   }
-  
+
   getStatus() {
     return {
       active: this.active.size,
@@ -1249,7 +1258,7 @@ async function runAllCoursesInParallel() {
 
   let completedCourses = 0;
   const skippedCourses = [];
-  const videoPool = new VideoWorkerPool(5);
+  const videoPool = new VideoWorkerPool(15);
 
   try {
     // Phase 1: Sweep all incomplete documents & quizzes first (in order)
@@ -1287,20 +1296,22 @@ async function runAllCoursesInParallel() {
       }
     }
 
-    // Phase 2: Cross-course parallel video pool
+    // Phase 2: Cross-course parallel video pool (up to 15 simultaneous clips)
     if (!allCoursesAbortRequested) {
-      allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน (${incompleteCourses.length} วิชา)`;
       const videoTasks = incompleteCourses.map((card, idx) => ({
         idx,
         course: card.courseData,
         label: `${card.courseData?.module_code || 'วิชา'} ${card.courseData?.subject_th || ''}`.trim() || `วิชาที่ ${idx + 1}`,
         execute: async () => {
+          const live = videoPool.getStatus();
+          allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${live.active} คลิป ข้าม ${incompleteCourses.length} วิชา (เหลือ ${live.active + live.queued} รายการ)...`;
           if (allCoursesAbortRequested) throw new Error('Cancelled');
           await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
           const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'video-only' });
           return result;
         }
       }));
+      allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${Math.min(videoPool.maxWorkers, videoTasks.length)} คลิป ข้าม ${incompleteCourses.length} วิชา (เหลือ ${videoTasks.length} รายการ)...`;
 
       const videoResults = await Promise.allSettled(videoTasks.map(t => videoPool.add(t)));
       videoResults.forEach((res, i) => {
