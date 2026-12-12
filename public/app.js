@@ -84,14 +84,70 @@ function backupQuizSolutionToLocalStorage(itemid, ansJson, courseid) {
   } catch {}
 }
 
-// Check if a lesson_link indicates a video lesson (YouTube, stream, or video file)
+// === Video classification (self-contained: unit-tested by extraction) ===
+// Accepts a lesson_link string, a lesson object, or (via isVideoItem) a DOM row.
+// A lesson is a video when its link/title looks like video OR duration > 0
+// (Thai-titled lessons often have neither "video" in the URL nor a video
+// extension, but always carry duration > 0 — the old URL-only check missed them).
 function isVideoLink(lessonLink) {
   if (!lessonLink) return false;
+  if (typeof lessonLink === 'object') {
+    if (Number(lessonLink.duration || 0) > 0) return true;
+    if (String(lessonLink.type || '').toLowerCase() === 'video') return true;
+    const isVideoFlag = String(lessonLink.is_video ?? '').toLowerCase();
+    if (isVideoFlag === 'y' || isVideoFlag === 'true' || lessonLink.is_video === true) return true;
+    const link = lessonLink.lesson_link || lessonLink.href || lessonLink.url || '';
+    if (link && isVideoLink(String(link))) return true;
+    const titleText = String(lessonLink.title || lessonLink.name || lessonLink.lesson_title || '');
+    return /คลิป|วิดีโอ|vdo|video|youtube|youtu\.be|\.mp4|\.webm|\.m3u8|stream|vimeo/i.test(titleText);
+  }
   const url = String(lessonLink).toLowerCase();
   return /youtube\.com|youtu\.be/.test(url) ||
     /\.(mp4|webm|ogg|m3u8|mpd|flv|avi|mov)(\?|#|$)/i.test(url) ||
     /stream/i.test(url) ||
-    /video|vdo|vimeo/i.test(url);
+    /video|vdo|vimeo|คลิป|วิดีโอ/i.test(url);
+}
+
+// Robust video detection for a rendered course row. True when ANY holds:
+//  1. Action button says ดูคลิป/ดูทั้งหมด/กำลังดู/ดูครบแล้ว (not อ่านแล้ว/เริ่มทำ/คะแนน),
+//     carries the unit-item-video class, or dataset marks it as video.
+//  2. Any loaded sub-lesson or the item metadata indicates video
+//     (duration > 0, type === 'video', is_video flag, video lesson_link).
+//  3. Title/URL matches คลิป|วิดีโอ|VDO|video|youtube|.mp4|.webm|.m3u8.
+// Quiz rows (row.isQuiz / item_type 'Q') are never videos.
+function isVideoItem(row) {
+  if (!row || typeof row !== 'object') return false;
+  if (row.isQuiz === true) return false;
+  const itemData = row.itemData && typeof row.itemData === 'object' ? row.itemData : null;
+  if (itemData && String(itemData.item_type || '').toUpperCase() === 'Q') return false;
+
+  // 1. Action button signals
+  const button = row.actionButton ||
+    (typeof row.querySelector === 'function' ? row.querySelector('.unit-item-action') : null);
+  if (button) {
+    const text = String(button.textContent || '').trim();
+    const isDocOrQuizLabel = /อ่านแล้ว|เสร็จสิ้น|ได้\s*\d+\s*คะแนน/.test(text);
+    if (!isDocOrQuizLabel && /ดูคลิป|ดูทั้งหมด|กำลังดู|ดูครบแล้ว/.test(text)) return true;
+    if (button.classList && typeof button.classList.contains === 'function'
+      && button.classList.contains('unit-item-video')) return true;
+    const ds = button.dataset || {};
+    if (String(ds.type || '').toLowerCase() === 'video' || ds.video === 'true' || ds.isVideo === 'true') return true;
+    if (button.href && isVideoLink(String(button.href))) return true;
+  }
+
+  // 2. Loaded sub-lessons / item metadata
+  if (Array.isArray(row.lessons) && row.lessons.some((lesson) => isVideoLink(lesson))) return true;
+  if (itemData && isVideoLink(itemData)) return true;
+  if (isVideoLink(row)) return true; // row-as-item: duration/type/title fields on the row itself
+
+  // 3. Rendered title text (Thai titles mentioning clips/videos)
+  if (typeof row.querySelector === 'function') {
+    try {
+      const titleText = String(row.querySelector('.unit-item-title')?.textContent || '');
+      if (/คลิป|วิดีโอ|vdo|video/i.test(titleText)) return true;
+    } catch { /* title probe is best-effort */ }
+  }
+  return false;
 }
 
 // Completed items persistence (survives page reload, shows green styling immediately)
@@ -1041,8 +1097,9 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null 
         continue;
       }
       // Filter support for two-phase processing (docs/quizzes first, then videos)
+      // Uses isVideoItem(row) which checks button text, duration, and URL patterns
       if (filter) {
-        const isVideo = row.lessons?.some((l) => isVideoLink(l.lesson_link));
+        const isVideo = isVideoItem(row);
         if (filter === 'non-video' && isVideo) continue;
         if (filter === 'video-only' && !isVideo) continue;
       }
@@ -1232,7 +1289,7 @@ async function runAllCoursesInParallel() {
 
     // Phase 2: Cross-course parallel video pool
     if (!allCoursesAbortRequested) {
-      allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิพพร้อมกัน (${incompleteCourses.length} วิชา)`;
+      allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน (${incompleteCourses.length} วิชา)`;
       const videoTasks = incompleteCourses.map((card, idx) => ({
         idx,
         course: card.courseData,
@@ -2091,7 +2148,7 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
 
   // Helper to get completed label based on item type
   const getCompletedLabel = () => {
-    const isVideoItem = lessons.some((l) => isVideoLink(l.lesson_link));
+    const isVideoItem = lessons.some((l) => isVideoLink(l));
     if (lessons.length > 1) {
       return isVideoItem ? `✓ ดูครบแล้ว (${lessons.length}/${lessons.length})` : `✓ เสร็จสิ้น (${lessons.length}/${lessons.length})`;
     }
@@ -2364,19 +2421,19 @@ async function renderCourseItems(data, courseId, course) {
           // heartbeat API accepts beats and proactive prerequisites
           // (same-unit เนื้อหา, then clips in order) handle gating.
           actionBtn.disabled = false;
-          actionBtn.className = `unit-item-action ${loadedLessons.some((lesson) => isVideoLink(lesson.lesson_link)) ? 'unit-item-video' : 'unit-item-sync'}`;
+          actionBtn.className = `unit-item-action ${loadedLessons.some((lesson) => isVideoLink(lesson)) ? 'unit-item-video' : 'unit-item-sync'}`;
           const lessonCount = Number(itemData.count_lesson);
           const completedLessons = Number(itemData.complete_lesson);
           const lessonMetadataComplete = itemData.item_complete === 'Y' && lessonCount > 0 && completedLessons >= lessonCount;
           if (loadedLessons.length > 1) {
-            const videoCount = loadedLessons.filter((lesson) => isVideoLink(lesson.lesson_link)).length;
+            const videoCount = loadedLessons.filter((lesson) => isVideoLink(lesson)).length;
             actionBtn.textContent = videoCount === loadedLessons.length
               ? `ดูทั้งหมด (${loadedLessons.length} คลิป)`
               : videoCount ? `ดูคลิป (${loadedLessons.length})` : `เริ่มทำ (${loadedLessons.length} รายการ)`;
             actionBtn.runItemAction = () => processLessonSequence(actionBtn, courseContext, itemData, loadedLessons, '', 'ทำครบแล้ว');
           } else {
             const lesson = loadedLessons[0];
-            const isVideo = isVideoLink(lesson.lesson_link);
+            const isVideo = isVideoLink(lesson);
             actionBtn.textContent = isVideo ? 'ดูคลิป' : 'เริ่มทำ';
             actionBtn.runItemAction = () => processLessonSequence(
               actionBtn,
@@ -2393,7 +2450,7 @@ async function renderCourseItems(data, courseId, course) {
           const isComplete = lessonMetadataComplete || allLessonsComplete || storageComplete;
           
           if (isComplete) {
-            const isVideoItem = loadedLessons.some((l) => isVideoLink(l.lesson_link));
+            const isVideoItem = loadedLessons.some((l) => isVideoLink(l));
             if (loadedLessons.length > 1) {
               actionBtn.textContent = isVideoItem 
                 ? `✓ ดูครบแล้ว (${completedLessons}/${lessonCount})`
