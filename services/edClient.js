@@ -218,6 +218,37 @@ function sendHeartbeat(payload, token) {
   return postHeartbeat(payload, token);
 }
 
+// Browser-exact lesson heartbeat (upstream lesson page `setheartbeat`):
+// the web UI posts ONLY {lessonid, itemid, recid} plus, for videos,
+// `position` (player seconds) on every beat and {ended:1, position,
+// duration} on the ended beat. view_time/percent/item_complete are
+// computed SERVER-side from the real elapsed time between beats and the
+// reported position — explicit view_time/percent/skipped fields, or
+// position jumps ahead of elapsed playback, earn no credit (verified
+// live against item 624717: rapid-fire ended jumps stayed at percent 0,
+// while 1x-paced beats credited view_time second-for-second).
+function buildLessonHeartbeatPayload({ lessonid, itemid, recid, position, duration, ended } = {}) {
+  const payload = {
+    lessonid: Number(lessonid),
+    itemid: String(itemid),
+    recid: Number(recid)
+  };
+  if (position != null && Number.isFinite(Number(position)) && Number(position) >= 0) {
+    payload.position = Math.floor(Number(position));
+  }
+  if (ended) {
+    payload.ended = 1;
+    if (duration != null && Number.isFinite(Number(duration)) && Number(duration) > 0) {
+      payload.duration = Math.floor(Number(duration));
+    }
+  }
+  return payload;
+}
+
+function sendLessonHeartbeat(beat, token) {
+  return postHeartbeat(buildLessonHeartbeatPayload(beat), token);
+}
+
 function getQuizAnswerEndpoint(itemId) {
   return `${UPSTREAM_BASE}/api/quiz/v2/${encodeURIComponent(itemId)}/sendAnswer`;
 }
@@ -283,7 +314,7 @@ async function postHeartbeat(payload, token) {
     let csrfRetried = false;
     let rateLimitRetries = 0;
     while (true) {
-      const response = await fetch(`${UPSTREAM_BASE}/heartbeat`, {
+      const response = await fetch(`${UPSTREAM_BASE}/api/heartbeat`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -329,124 +360,135 @@ async function postHeartbeat(payload, token) {
 }
 
 
-// Progressive heartbeat steps for videos: 0%, 25%, 50%, 75%, 90%, 100%.
-// Docs (duration = 0) keep the single-shot final step to preserve live behavior.
-// Proven upstream contract (captured payload for itemid 624717): every individual
-// sub-lesson uses count_lesson=1 and complete_lesson=1 on completion (0 on
-// intermediate steps), regardless of whether the parent item has multiple
-// sub-lessons. The lessonIndex/countLesson options are accepted for API
-// compatibility but ignored for payload values.
-function buildHeartbeatSteps(duration, options = {}) {
-  const videoDuration = Number(duration) || 0;
-  // Per proven upstream contract: always complete_lesson 0 (intermediate) / 1 (final),
-  // count_lesson always 1. lessonIndex/countLesson options ignored.
-  const intermediateComplete = 0;
-  const finalComplete = 1;
-
-  if (videoDuration === 0) {
-    return [{ percent: 100, position: 0, view_time: 0, ended: 1, item_complete: 'Y', complete_lesson: finalComplete }];
-  }
-
-  // 0%, 25%, 50%, 75%, 90%, 100%
-  const steps = [
-    { percent: 0, position: 0, view_time: 0, ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
-    { percent: 25, position: Math.floor(videoDuration * 0.25), view_time: Math.floor(videoDuration * 0.25), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
-    { percent: 50, position: Math.floor(videoDuration * 0.50), view_time: Math.floor(videoDuration * 0.50), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
-    { percent: 75, position: Math.floor(videoDuration * 0.75), view_time: Math.floor(videoDuration * 0.75), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
-    { percent: 90, position: Math.floor(videoDuration * 0.90), view_time: Math.floor(videoDuration * 0.90), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
-    { percent: 100, position: videoDuration, view_time: videoDuration, ended: 1, item_complete: 'Y', complete_lesson: finalComplete }
-  ];
-  // Dedupe consecutive identical positions (very short videos round to the
-  // same second); always keep the final 100% step.
-  return steps.filter((step, index) => index === 0 || step.position > steps[index - 1].position);
+// Browser pacing: the upstream lesson page beats while playing and the
+// server credits view_time from real elapsed time between beats, so
+// position must advance in 1x lockstep with the beat interval. Once the
+// server reports >=60% the web UI lifts its seek lock and the player
+// ends with {ended:1, position:duration, duration}; if that beat is
+// clamped (percent < 100), pacing continues from the server-credited
+// view_time until percent reaches 100. Docs (duration=0) are a single
+// bare beat. Step size/delay are env-tunable for tests.
+function heartbeatStepSeconds() {
+  const raw = Number(process.env.HEARTBEAT_STEP_SECONDS);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 10;
 }
 
 function heartbeatStepDelayMs() {
   const raw = Number(process.env.HEARTBEAT_STEP_DELAY_MS);
-  return Number.isFinite(raw) && raw >= 0 ? raw : 1750;
+  if (Number.isFinite(raw) && raw >= 0) return raw;
+  return heartbeatStepSeconds() * 1000;
 }
 
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Planned beats from a credited resume point: positions advance by
+// stepSeconds up to the 60% gate, then one ended beat at full duration.
+function buildHeartbeatSteps(duration, options = {}) {
+  const videoDuration = Math.floor(Number(duration) || 0);
+  if (videoDuration === 0) return [{ ended: 0 }];
+  const stepSeconds = Math.max(1, Math.floor(Number(options.stepSeconds) || heartbeatStepSeconds()));
+  const start = Math.max(0, Math.min(videoDuration, Math.floor(Number(options.initialViewTime) || 0)));
+  const gatePosition = Math.ceil(videoDuration * 0.6);
+  const steps = [{ position: start, ended: 0 }];
+  for (let position = start + stepSeconds; position < gatePosition; position += stepSeconds) {
+    steps.push({ position, ended: 0 });
+  }
+  if (gatePosition < videoDuration && steps[steps.length - 1].position < gatePosition) steps.push({ position: gatePosition, ended: 0 });
+  steps.push({ position: videoDuration, ended: 1 });
+  return steps.filter((step, index) => index === 0 || step.ended === 1 || step.position > steps[index - 1].position);
+}
+
+function creditedFromResponse(response, fallbackPosition) {
+  if (!response || typeof response !== 'object') return null;
+  // Server clamps seeked beats to a resume_position (the web UI seeks
+  // the player back there); continue pacing from that credited point.
+  if (response.seeked === true && response.resume_position != null && Number.isFinite(Number(response.resume_position))) {
+    return Number(response.resume_position);
+  }
+  if (response.view_time != null && response.view_time !== '' && Number.isFinite(Number(response.view_time))) {
+    return Number(response.view_time);
+  }
+  return fallbackPosition != null && Number.isFinite(Number(fallbackPosition)) ? Number(fallbackPosition) : null;
+}
+
 async function completeLesson(lessonId, itemId, recid, duration, token, options = {}) {
-  const videoDuration = Number(duration) || 0;
-  // Per proven upstream contract: always send count_lesson=1, complete_lesson=0 (intermediate) / 1 (final).
-  // lessonIndex/countLesson options are ignored for payload values (only used for API compatibility).
-  const intermediateComplete = 0;
-  const finalComplete = 1;
-  const isVideo = videoDuration > 0;
+  const videoDuration = Math.floor(Number(duration) || 0);
 
-  let lastResponse = null;
-
-  // Progressive video steps with pause between them; docs are single-shot
-  // (no pause, skipped=true).
-  if (isVideo) {
-    const steps = buildHeartbeatSteps(videoDuration);
-    for (let index = 0; index < steps.length; index++) {
-      const step = steps[index];
-      if (index > 0) await sleepMs(heartbeatStepDelayMs());
-      lastResponse = await postHeartbeat({
-        itemid: String(itemId),
-        lessonid: Number(lessonId),
-        recid: Number(recid),
-        success: true,
-        view_time: step.view_time,
-        position: step.position,
-        ended: step.ended,
-        duration: videoDuration,
-        percent: step.percent,
-        full_time: videoDuration,
-        item_complete: step.item_complete,
-        count_lesson: 1,
-        complete_lesson: step.complete_lesson,
-        skipped: false
-      }, token);
-    }
-
-    // Fallback: if progressive sequence returns zero progress (view_time=0, percent=0, not Y),
-    // retry with direct final heartbeat (skipped=true) to cover upstream variations.
-    if (lastResponse) {
-      const viewTime = Number(lastResponse.view_time);
-      const percent = Number(lastResponse.percent);
-      if (viewTime === 0 && percent === 0 && lastResponse.item_complete !== 'Y') {
-        lastResponse = await postHeartbeat({
-          itemid: String(itemId),
-          lessonid: Number(lessonId),
-          recid: Number(recid),
-          success: true,
-          view_time: videoDuration,
-          position: videoDuration,
-          ended: 1,
-          duration: videoDuration,
-          percent: 100,
-          full_time: videoDuration,
-          item_complete: 'Y',
-          count_lesson: 1,
-          complete_lesson: finalComplete,
-          skipped: true
-        }, token);
-      }
-    }
-  } else {
-    // Document lesson (duration=0): single-shot final heartbeat
-    lastResponse = await postHeartbeat({
-      itemid: String(itemId),
-      lessonid: Number(lessonId),
-      recid: Number(recid),
-      success: true,
-      view_time: 0,
-      position: 0,
-      ended: 1,
-      duration: 0,
-      percent: 100,
-      full_time: 0,
-      item_complete: 'Y',
-      count_lesson: 1,
-      complete_lesson: finalComplete,
-      skipped: true
-    }, token);
+  // Document lesson: the browser sends one bare beat and the server
+  // instantly credits percent=100 (verified live for item 649769).
+  if (videoDuration === 0) {
+    return sendLessonHeartbeat({ lessonid: lessonId, itemid: itemId, recid }, token);
   }
 
+  const stepSeconds = Math.max(1, Math.floor(Number(options.stepSeconds) || heartbeatStepSeconds()));
+  const delayMs = options.delayMs != null && Number.isFinite(Number(options.delayMs))
+    ? Number(options.delayMs)
+    : heartbeatStepDelayMs();
+
+  // Resume from the server-credited view_time when known (the browser
+  // resumes YouTube playback at view_time); caller hint is the fallback.
+  let credited = Number.isFinite(Number(options.initialViewTime)) ? Number(options.initialViewTime) : 0;
+  try {
+    const lessons = await getItemLessons(itemId, recid, token);
+    const current = Array.isArray(lessons)
+      ? lessons.find((lesson) => Number(lesson.lessonid) === Number(lessonId))
+      : null;
+    if (current && current.view_time != null && Number.isFinite(Number(current.view_time))) {
+      credited = Number(current.view_time);
+    }
+  } catch { /* resume is best-effort; pacing adapts from beat responses */ }
+  if (!Number.isFinite(credited) || credited < 0) credited = 0;
+
+  let lastResponse = null;
+  let percent = Math.min(100, Math.floor((credited / videoDuration) * 100));
+  let endedTried = false;
+  let beats = 0;
+  let stalledBeats = 0;
+  const maxBeats = Math.max(50, Math.ceil(videoDuration / stepSeconds) + 30);
+
+  const applyResponse = (response, sentPosition) => {
+    lastResponse = response;
+    const nextCredited = creditedFromResponse(response, sentPosition);
+    if (nextCredited != null) {
+      stalledBeats = nextCredited > credited ? 0 : stalledBeats + 1;
+      credited = nextCredited;
+    }
+    percent = response && response.percent != null && Number.isFinite(Number(response.percent))
+      ? Number(response.percent)
+      : Math.min(100, Math.floor((credited / videoDuration) * 100));
+  };
+
+  // Opening beat at the resume position (browser switchLesson beat).
+  applyResponse(
+    await sendLessonHeartbeat({ lessonid: lessonId, itemid: itemId, recid, position: credited }, token),
+    credited
+  );
+  beats++;
+
+  while (percent < 100 && beats < maxBeats) {
+    if (delayMs > 0) await sleepMs(delayMs);
+    if (percent >= 60 && !endedTried) {
+      // Player-ended beat, exactly as the web UI sends it at natural end.
+      endedTried = true;
+      applyResponse(await sendLessonHeartbeat({
+        lessonid: lessonId, itemid: itemId, recid,
+        position: videoDuration, duration: videoDuration, ended: 1
+      }, token), videoDuration);
+    } else {
+      const position = Math.min(videoDuration, credited + stepSeconds);
+      const isEnd = position >= videoDuration;
+      applyResponse(await sendLessonHeartbeat({
+        lessonid: lessonId, itemid: itemId, recid, position,
+        duration: isEnd ? videoDuration : undefined, ended: isEnd ? 1 : 0
+      }, token), position);
+    }
+    beats++;
+    if (stalledBeats > 12) break;
+  }
+
+  if (percent < 100) {
+    throw new UpstreamError(502, `e-ed ยังบันทึกบทเรียนไม่สำเร็จ (percent=${percent})`);
+  }
   return lastResponse;
 }
 
@@ -714,4 +756,4 @@ function getQuizAnswers(itemId, courseid) {
   return solution.ansJson;
 }
 
-module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, buildHeartbeatSteps, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, buildHeartbeatSteps, buildLessonHeartbeatPayload, sendLessonHeartbeat, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };

@@ -1,6 +1,7 @@
-// Multi-lesson intermediate N: intermediate heartbeats return item_complete="N"
-// until final percent=100 step. Per proven contract, count_lesson always 1,
-// complete_lesson 0 (intermediate) / 1 (final).
+// Multi-lesson intermediate N: intermediate beats return
+// item_complete="N" until the ended beat reports percent=100.
+// Browser-exact contract: payload is minimal, percent (never
+// view_time>0 alone) is the per-sub-lesson success signal.
 process.env.HEARTBEAT_STEP_DELAY_MS = '0';
 
 const { test, beforeEach, afterEach } = require('node:test');
@@ -22,6 +23,27 @@ function fakeResponse(jsonBody) {
   };
 }
 
+const LESSON_DURATIONS = { 4098745: 299, 4098746: 300, 4370533: 300 };
+
+function fakeHeartbeatResponse(payload) {
+  const duration = Number(payload.duration) || LESSON_DURATIONS[payload.lessonid] || 0;
+  const position = Number(payload.position) || 0;
+  const ended = Boolean(payload.ended);
+
+  const percent = duration > 0 ? Math.floor((position / duration) * 100) : 100;
+  return {
+    success: true,
+    view_time: position,
+    percent,
+    full_time: duration,
+    last_date_view: new Date().toISOString(),
+    item_complete: ended && percent >= 100 ? 'Y' : 'N',
+    count_lesson: 1,
+    complete_lesson: ended && percent >= 100 ? 1 : 0,
+    skipped: false
+  };
+}
+
 beforeEach(() => {
   heartbeatCalls = [];
   originalFetch = global.fetch;
@@ -30,19 +52,7 @@ beforeEach(() => {
     if (u.endsWith('/heartbeat')) {
       const payload = JSON.parse(options.body);
       heartbeatCalls.push(payload);
-      // Simulate upstream behavior: intermediate steps return item_complete='N',
-      // only final step returns 'Y'
-      const isFinal = payload.percent === 100;
-      return fakeResponse({
-        success: true,
-        view_time: payload.view_time,
-        percent: payload.percent,
-        full_time: payload.full_time,
-        item_complete: isFinal ? 'Y' : 'N',
-        count_lesson: payload.count_lesson,
-        complete_lesson: payload.complete_lesson,
-        skipped: payload.skipped
-      });
+      return fakeResponse(fakeHeartbeatResponse(payload));
     }
     return fakeResponse({});
   };
@@ -52,85 +62,67 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-test('multi-lesson video (2): clip 1 progressive steps use count_lesson=1, complete_lesson 0->1', async () => {
-  // Clip 1 of 2: per proven contract, count_lesson always 1
+test('multi-lesson video (2): clip 1 completes at percent=100 despite intermediate item_complete=N', async () => {
   const result = await edClient.completeLesson(4098745, 624717, 2356937, 299, 'test-token', {
     lessonIndex: 1,
     countLesson: 2
   });
 
-  // Should succeed and return the final step's response
-  assert.ok(heartbeatCalls.length >= 2);
-  
-  // All steps should have count_lesson=1 (proven contract)
+  assert.ok(heartbeatCalls.length >= 2, 'should succeed and return the final ended response');
   for (const call of heartbeatCalls) {
-    assert.equal(call.count_lesson, 1);
-    assert.equal(call.skipped, false, 'video progressive uses skipped=false');
+    assert.equal(call.view_time, undefined);
+    assert.equal(call.percent, undefined);
+    assert.equal(call.skipped, undefined);
   }
-  
-  // Intermediate steps: complete_lesson=0, item_complete='N', percent < 100
-  for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.equal(call.complete_lesson, 0);
-    assert.equal(call.item_complete, 'N');
-    assert.ok(call.percent < 100);
-  }
-  
-  // Final step: complete_lesson=1, item_complete='Y', percent=100
   const final = heartbeatCalls[heartbeatCalls.length - 1];
-  assert.equal(final.complete_lesson, 1);
-  assert.equal(final.item_complete, 'Y');
-  assert.equal(final.percent, 100);
-  
-  // completeLesson returns the final step's response (success)
+  assert.equal(final.ended, 1);
+  assert.equal(final.position, 299);
+  assert.equal(result.percent, 100);
   assert.equal(result.item_complete, 'Y');
 });
 
-test('multi-lesson video (2): clip 2 uses count_lesson=1, complete_lesson 0->1', async () => {
-  // Clip 2 of 2: same contract - count_lesson=1, complete_lesson 0->1
+test('multi-lesson video (2): clip 2 completes at percent=100', async () => {
   const result = await edClient.completeLesson(4098746, 624717, 2356937, 300, 'test-token', {
     lessonIndex: 2,
     countLesson: 2
   });
 
   assert.ok(heartbeatCalls.length >= 2);
-  
-  for (const call of heartbeatCalls) {
-    assert.equal(call.count_lesson, 1);
-    assert.equal(call.skipped, false);
-  }
-  
-  // Intermediate steps: complete_lesson=0 (NOT 1)
-  for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.equal(call.complete_lesson, 0);
-    assert.equal(call.item_complete, 'N');
-  }
-  
-  // Final step: complete_lesson=1 (NOT 2)
-  const final = heartbeatCalls[heartbeatCalls.length - 1];
-  assert.equal(final.complete_lesson, 1);
-  assert.equal(final.item_complete, 'Y');
-  assert.equal(final.percent, 100);
-  
+  assert.equal(heartbeatCalls[heartbeatCalls.length - 1].ended, 1);
+  assert.equal(result.percent, 100);
   assert.equal(result.item_complete, 'Y');
 });
 
-test('single lesson (backward compat): still returns item_complete="Y" on final step', async () => {
-  // Single lesson: should still work as before
+test('single lesson (backward compat): completes at percent=100 / Y', async () => {
   const result = await edClient.completeLesson(4370533, 954301, 2356941, 300, 'test-token');
 
   assert.ok(heartbeatCalls.length >= 2);
-  for (const call of heartbeatCalls) {
-    assert.equal(call.count_lesson, 1);
-    assert.equal(call.skipped, false);
-  }
-  
-  for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.equal(call.complete_lesson, 0);
-    assert.equal(call.item_complete, 'N');
-  }
-  
-  const final = heartbeatCalls[heartbeatCalls.length - 1];
-  assert.equal(final.complete_lesson, 1);
-  assert.equal(final.item_complete, 'Y');
+  assert.equal(heartbeatCalls[heartbeatCalls.length - 1].ended, 1);
+  assert.equal(result.percent, 100);
   assert.equal(result.item_complete, 'Y');
+});
+
+test('stalled credit: completeLesson throws when server percent stays <100', async () => {
+  // Server that never credits (view_time stays 0): pacing must fail loudly
+  // instead of reporting success, so the caller can retry prerequisites.
+  const stalledFetch = global.fetch;
+  global.fetch = async (url, options = {}) => {
+    const u = String(url);
+    if (u.endsWith('/heartbeat')) {
+      heartbeatCalls.push(JSON.parse(options.body));
+      return fakeResponse({
+        success: true, view_time: 0, percent: 0, full_time: 300,
+        item_complete: 'N', count_lesson: 1, complete_lesson: 0, skipped: true
+      });
+    }
+    return fakeResponse({});
+  };
+  try {
+    await assert.rejects(
+      () => edClient.completeLesson(4370533, 954301, 2356941, 300, 'test-token'),
+      /percent=0/
+    );
+  } finally {
+    global.fetch = stalledFetch;
+  }
 });

@@ -265,7 +265,7 @@ router.get('/sync/inspect/:itemId', async (req, res) => {
 router.post('/sync/lesson/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
-  const { lessonid, recid, duration, lessonIndex, countLesson } = req.body || {};
+  const { lessonid, recid, duration, lessonIndex, countLesson, viewTime } = req.body || {};
   const videoDuration = Number(duration ?? 0);
   if (!token || !/^\d+$/.test(String(itemId || '')) || !/^\d+$/.test(String(lessonid || '')) || !/^\d+$/.test(String(recid || '')) || !Number.isFinite(videoDuration) || videoDuration < 0) {
     return res.status(400).json({ error: 'ข้อมูลบทเรียนหรือการเข้าสู่ระบบไม่ถูกต้อง' });
@@ -290,11 +290,54 @@ router.post('/sync/lesson/:itemId', async (req, res) => {
   try {
     const data = await edClient.completeLesson(lessonid, itemId, recid, videoDuration, token, {
       lessonIndex: parsedLessonIndex,
-      countLesson: parsedCountLesson
+      countLesson: parsedCountLesson,
+      initialViewTime: viewTime != null && Number.isFinite(Number(viewTime)) && Number(viewTime) >= 0 ? Number(viewTime) : undefined
     });
     return res.status(200).json(data);
   } catch (error) {
     console.error(`[/api/sync/lesson/${itemId}] HTTP ${error.status || 502}: ${error.message}`);
+    return res.status(error.status || 502).json({ error: error.message });
+  }
+});
+
+// Single browser-exact heartbeat beat. The portal frontend drives the
+// 1x pacing loop (one short request per beat, button shows live %), so
+// no request ever holds open for a whole clip. Payload mirrors the
+// upstream lesson page: {lessonid,itemid,recid[,position][,ended,duration]}.
+router.post('/sync/lesson/:itemId/step', async (req, res) => {
+  const token = tokenFromRequest(req);
+  const itemId = req.params.itemId;
+  const { lessonid, recid, position, duration, ended } = req.body || {};
+  if (!token || !/^\d+$/.test(String(itemId || '')) || !/^\d+$/.test(String(lessonid || '')) || !/^\d+$/.test(String(recid || ''))) {
+    return res.status(400).json({ error: 'ข้อมูลบทเรียนหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+  }
+  let parsedPosition;
+  if (position != null) {
+    parsedPosition = Number(position);
+    if (!Number.isFinite(parsedPosition) || parsedPosition < 0) {
+      return res.status(400).json({ error: 'ข้อมูลตำแหน่งบทเรียนไม่ถูกต้อง' });
+    }
+  }
+  let parsedDuration;
+  if (duration != null) {
+    parsedDuration = Number(duration);
+    if (!Number.isFinite(parsedDuration) || parsedDuration < 0) {
+      return res.status(400).json({ error: 'ข้อมูลความยาวบทเรียนไม่ถูกต้อง' });
+    }
+  }
+
+  try {
+    const data = await edClient.sendLessonHeartbeat({
+      lessonid,
+      itemid: itemId,
+      recid,
+      position: parsedPosition,
+      duration: parsedDuration,
+      ended: ended ? 1 : 0
+    }, token);
+    return res.status(200).json(data);
+  } catch (error) {
+    console.error(`[/api/sync/lesson/${itemId}/step] HTTP ${error.status || 502}: ${error.message}`);
     return res.status(error.status || 502).json({ error: error.message });
   }
 });

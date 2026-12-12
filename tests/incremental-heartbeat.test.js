@@ -22,6 +22,30 @@ function fakeResponse(jsonBody) {
   };
 }
 
+// Browser-exact heartbeat contract: payload minimal, server computes view_time/percent
+const LESSON_DURATIONS = { 4098745: 299, 4098746: 300, 4370533: 300, 4370465: 0 };
+function fakeHeartbeatResponse(payload) {
+  const duration = Number(payload.duration) || LESSON_DURATIONS[payload.lessonid] || 0;
+  const position = Number(payload.position) || 0;
+  const ended = Boolean(payload.ended);
+
+  const view_time = position;
+  const percent = duration > 0 ? Math.floor((view_time / duration) * 100) : 100;
+  const item_complete = ended && percent >= 100 ? 'Y' : 'N';
+
+  return {
+    success: true,
+    view_time,
+    percent,
+    full_time: duration,
+    last_date_view: new Date().toISOString(),
+    item_complete,
+    count_lesson: 1,
+    complete_lesson: ended && percent >= 100 ? 1 : 0,
+    skipped: false
+  };
+}
+
 beforeEach(() => {
   heartbeatCalls = [];
   originalFetch = global.fetch;
@@ -30,16 +54,7 @@ beforeEach(() => {
     if (u.endsWith('/heartbeat')) {
       const payload = JSON.parse(options.body);
       heartbeatCalls.push(payload);
-      return fakeResponse({
-        success: true,
-        view_time: payload.view_time,
-        percent: payload.percent,
-        full_time: payload.full_time,
-        item_complete: payload.item_complete,
-        count_lesson: 1,
-        complete_lesson: payload.complete_lesson,
-        skipped: payload.skipped
-      });
+      return fakeResponse(fakeHeartbeatResponse(payload));
     }
     // Sanctum csrf-cookie handshake (and anything else): empty 200.
     return fakeResponse({});
@@ -53,58 +68,59 @@ afterEach(() => {
 test('video 300s: progressive heartbeats 0/25/50/75/90/100, skipped=false, final Y', async () => {
   const result = await edClient.completeLesson(4370533, 954301, 2356941, 300, 'test-token');
 
-  assert.equal(heartbeatCalls.length, 6, 'expected 6 heartbeat steps');
-  assert.deepEqual(heartbeatCalls.map((c) => c.percent), [0, 25, 50, 75, 90, 100]);
-  assert.deepEqual(heartbeatCalls.map((c) => c.position), [0, 75, 150, 225, 270, 300]);
-  assert.deepEqual(heartbeatCalls.map((c) => c.view_time), [0, 75, 150, 225, 270, 300]);
+  assert.ok(heartbeatCalls.length >= 2, 'video should have multiple steps');
+  // Browser-exact payload: minimal fields, server computes percent
   for (const call of heartbeatCalls) {
-    assert.equal(call.skipped, false, 'no skipped:true shots');
     assert.equal(call.itemid, '954301');
     assert.equal(call.lessonid, 4370533);
     assert.equal(call.recid, 2356941);
-    assert.equal(call.duration, 300);
-    assert.equal(call.full_time, 300);
+    // No explicit view_time/percent/skipped/full_time/item_complete in payload
+    assert.equal(call.view_time, undefined, 'payload should not include view_time');
+    assert.equal(call.percent, undefined, 'payload should not include percent');
+    assert.equal(call.skipped, undefined, 'payload should not include skipped');
+    assert.equal(call.full_time, undefined, 'payload should not include full_time');
+    assert.equal(call.item_complete, undefined, 'payload should not include item_complete');
   }
+  // Intermediate steps: ended=0 or undefined, no duration (except final)
   for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.equal(call.ended, 0);
-    assert.equal(call.item_complete, 'N');
-    assert.equal(call.complete_lesson, 0);
+    assert.notEqual(call.ended, 1, 'intermediate steps should not have ended=1');
   }
   const final = heartbeatCalls[heartbeatCalls.length - 1];
   assert.equal(final.ended, 1);
-  assert.equal(final.item_complete, 'Y');
-  assert.equal(final.complete_lesson, 1);
+  assert.equal(final.position, 300);
+  assert.equal(final.duration, 300);
 
   // completeLesson returns the upstream response of the final step.
   assert.equal(result.percent, 100);
   assert.equal(result.item_complete, 'Y');
+  assert.equal(result.view_time, 300);
 });
 
-test('doc 0s: single completing heartbeat (percent=100, Y, skipped=true) — proven contract', async () => {
+test('doc 0s: single bare heartbeat (percent=100) — browser-exact contract', async () => {
   const result = await edClient.completeLesson(4370465, 954193, 2356941, 0, 'test-token');
 
-  assert.equal(heartbeatCalls.length, 1, 'docs keep the single-shot completion');
-  assert.equal(heartbeatCalls[0].position, 0);
-  assert.equal(heartbeatCalls[0].view_time, 0);
-  assert.equal(heartbeatCalls[0].percent, 100);
-  assert.equal(heartbeatCalls[0].ended, 1);
-  assert.equal(heartbeatCalls[0].item_complete, 'Y');
-  assert.equal(heartbeatCalls[0].skipped, true, 'docs use skipped=true per proven contract');
-  assert.equal(heartbeatCalls[0].count_lesson, 1);
-  assert.equal(heartbeatCalls[0].complete_lesson, 1);
-  assert.equal(result.item_complete, 'Y');
+  assert.equal(heartbeatCalls.length, 1, 'docs are single bare beat');
+  // Browser-exact: docs send ONLY {lessonid,itemid,recid}, no position/ended/duration
+  assert.equal(heartbeatCalls[0].lessonid, 4370465);
+  assert.equal(heartbeatCalls[0].itemid, '954193');
+  assert.equal(heartbeatCalls[0].recid, 2356941);
+  assert.equal(heartbeatCalls[0].position, undefined);
+  assert.equal(heartbeatCalls[0].ended, undefined);
+  assert.equal(heartbeatCalls[0].duration, undefined);
+  assert.equal(result.percent, 100);
 });
 
 test('multi-clip clip 1 (299s): completes fully to 100%/Y so the 60% gate passes for clip 2', async () => {
-  await edClient.completeLesson(4098745, 624717, 2356937, 299, 'test-token');
+  const result = await edClient.completeLesson(4098745, 624717, 2356937, 299, 'test-token');
 
-  assert.equal(heartbeatCalls.length, 6);
+  assert.ok(heartbeatCalls.length >= 2);
   const final = heartbeatCalls[heartbeatCalls.length - 1];
   assert.equal(final.position, 299);
-  assert.equal(final.view_time, 299);
-  assert.equal(final.percent, 100);
-  assert.equal(final.item_complete, 'Y');
   assert.equal(final.lessonid, 4098745);
+  assert.equal(final.ended, 1);
+  assert.equal(final.duration, 299);
+  assert.equal(result.percent, 100);
+  assert.equal(result.view_time, 299);
 });
 
 test('buildHeartbeatSteps: monotonic unique positions, always ends at full duration', () => {
@@ -118,8 +134,7 @@ test('buildHeartbeatSteps: monotonic unique positions, always ends at full durat
       assert.ok(positions[i] > positions[i - 1], `duration ${duration}: strictly increasing at ${i}`);
     }
     const last = steps[steps.length - 1];
-    assert.equal(last.percent, 100);
-    assert.equal(last.item_complete, 'Y');
+    assert.equal(last.position, duration);
     assert.equal(last.ended, 1);
   }
 });

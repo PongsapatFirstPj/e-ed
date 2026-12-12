@@ -818,7 +818,14 @@ async function fetchKvSave(prompt, option) {
 
 function isRowCompleted(row, button = row.actionButton) {
   if (!button) return false;
+  // Upstream truth wins over button text: a row whose sub-lessons are
+  // all at percent>=100 is complete even if its label is stale.
+  if (Array.isArray(row.lessons) && row.lessons.length > 0
+    && row.lessons.every((lesson) => Number(lesson.percent) >= 100)) return true;
   const text = button.textContent.trim();
+  // Live pacing labels like "คลิป 1/2 (60%)..." are never complete.
+  const pctMatch = text.match(/\(\s*(\d+(?:\.\d+)?)\s*%\s*\)/);
+  if (pctMatch && Number(pctMatch[1]) < 100) return false;
   if (/ได้\s*\d+\s*คะแนน/.test(text)) return true;
   if (/ดูคลิป|เริ่มทำ|ลองใหม่/.test(text)) return false;
   return /เสร็จสิ้น|ดูแล้ว|สำเร็จ/.test(text);
@@ -1561,26 +1568,28 @@ async function openCourse(course, push = true, { isCancelled = () => false } = {
   if (!itemsLoaded) throw new Error('โหลดเนื้อหารายวิชาไม่สำเร็จ');
 }
 
-async function postLessonCompletion(itemId, recid, lesson, lessonIndex, countLesson) {
-  const lessonid = Number(lesson.lessonid || lesson.id || '');
-  const duration = Number(lesson.duration || 0);
-  if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
+// Browser-exact pacing (verified live on upstream item 624717): the
+// lesson page beats {lessonid,itemid,recid,position} while playing and
+// the server credits view_time from real elapsed seconds between
+// beats. Position jumps earn nothing beyond elapsed time, and a
+// sub-lesson is only done when upstream reports percent>=100. Docs
+// (duration=0) complete with one bare beat. Each beat is a short
+// request; this loop sleeps in 1x lockstep between beats and mirrors
+// the credited percent onto the button.
+const LESSON_STEP_SECONDS = 10;
 
-  const payload = { lessonid, recid, duration };
-  if (lessonIndex != null) payload.lessonIndex = lessonIndex;
-  if (countLesson != null) payload.countLesson = countLesson;
-
-  const response = await fetch(`/api/sync/lesson/${itemId}`, {
+async function postLessonHeartbeatStep(itemId, payload) {
+  const response = await fetch(`/api/sync/lesson/${encodeURIComponent(itemId)}/step`, {
     method: 'POST',
     credentials: 'same-origin',
     headers: {
       Authorization: `Bearer ${token}`,
-        'X-EED-Token': token,
+      'X-EED-Token': token,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(payload)
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
     error.status = response.status;
@@ -1594,15 +1603,96 @@ async function postLessonCompletion(itemId, recid, lesson, lessonIndex, countLes
   return data;
 }
 
-// Find preceding incomplete content (เนื้อหา) rows in the same unit.
-// Used when a video returns zero progress because prerequisite content
-// hasn't been completed yet. Returns rows before currentRow in DOM order
-// that are incomplete, non-quiz, and have an executeAction.
-function findPrecedingIncompleteContentRows(currentRow) {
+function zeroProgressError(rawResult) {
+  const error = new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+  error.zeroProgress = true;
+  error.rawResult = rawResult;
+  return error;
+}
+
+async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalLessons) {
+  const lessonid = Number(lesson.lessonid || lesson.id || '');
+  const duration = Math.floor(Number(lesson.duration || 0));
+  if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
+  const label = () => (totalLessons > 1 ? `คลิป ${lessonIndex}/${totalLessons}` : 'คลิป');
+
+  // Document: one bare beat; upstream instantly reports percent=100.
+  if (duration === 0) {
+    const result = await postLessonHeartbeatStep(itemId, { lessonid, recid });
+    if (Number(result?.percent) >= 100) return result;
+    throw zeroProgressError(result);
+  }
+
+  let credited = Number.isFinite(Number(lesson.view_time)) && lesson.view_time != null ? Number(lesson.view_time) : 0;
+  let percent = Number.isFinite(Number(lesson.percent)) && lesson.percent != null
+    ? Number(lesson.percent)
+    : Math.min(100, Math.floor((credited / duration) * 100));
+  if (percent >= 100) return { percent: 100, view_time: credited, lessonid };
+
+  let lastResponse = null;
+  let endedTried = false;
+  let stalledBeats = 0;
+  const maxBeats = Math.max(50, Math.ceil(duration / LESSON_STEP_SECONDS) + 30);
+
+  const applyResponse = (response, sentPosition) => {
+    lastResponse = response;
+    const previousCredited = credited;
+    if (response?.seeked === true && response.resume_position != null && Number.isFinite(Number(response.resume_position))) {
+      credited = Number(response.resume_position);
+    } else if (response?.view_time != null && Number.isFinite(Number(response.view_time))) {
+      credited = Number(response.view_time);
+    } else {
+      credited = sentPosition;
+    }
+    stalledBeats = credited > previousCredited ? 0 : stalledBeats + 1;
+    percent = response?.percent != null && Number.isFinite(Number(response.percent))
+      ? Number(response.percent)
+      : Math.min(100, Math.floor((credited / duration) * 100));
+    btn.textContent = `${label()} (${percent}%)...`;
+  };
+
+  // Opening beat at the resume point (browser switchLesson beat), so a
+  // stale lessons snapshot resyncs to the server-credited position.
+  applyResponse(await postLessonHeartbeatStep(itemId, { lessonid, recid, position: credited }), credited);
+
+  for (let beat = 1; beat < maxBeats && percent < 100; beat++) {
+    if (stalledBeats > 12) break;
+    if (percent >= 60 && !endedTried) {
+      // Seek lock lifts at 60% in the web UI; send the player-ended beat.
+      endedTried = true;
+      applyResponse(
+        await postLessonHeartbeatStep(itemId, { lessonid, recid, position: duration, duration, ended: true }),
+        duration
+      );
+      continue;
+    }
+    await delay(LESSON_STEP_SECONDS * 1000);
+    const position = Math.min(duration, credited + LESSON_STEP_SECONDS);
+    const isEnd = position >= duration;
+    applyResponse(
+      await postLessonHeartbeatStep(itemId, {
+        lessonid, recid, position,
+        ...(isEnd ? { duration, ended: true } : {})
+      }),
+      position
+    );
+  }
+
+  if (percent < 100) throw zeroProgressError(lastResponse);
+  return lastResponse;
+}
+
+// Find preceding incomplete content rows before currentRow in DOM order.
+// Default scope is the same unit (used proactively before any video);
+// {allUnits:true} widens the reactive fallback to the whole course, with
+// {documentsOnly:true} limiting outside-unit rows to instant document
+// items so earlier units' videos are never paced unexpectedly.
+function findPrecedingIncompleteContentRows(currentRow, { allUnits = false, documentsOnly = false } = {}) {
   if (!currentRow) return [];
   const unitList = currentRow.closest('.unit-item-list');
-  if (!unitList) return [];
-  const rows = [...unitList.querySelectorAll('.unit-item')];
+  const rows = allUnits
+    ? [...document.querySelectorAll('#course-items-list .unit-item')]
+    : [...(unitList?.querySelectorAll('.unit-item') || [])];
   const currentIndex = rows.indexOf(currentRow);
   if (currentIndex < 0) return [];
   const preceding = rows.slice(0, currentIndex);
@@ -1619,6 +1709,13 @@ function findPrecedingIncompleteContentRows(currentRow) {
     const countLesson = Number(data?.count_lesson);
     const completeLesson = Number(data?.complete_lesson);
     if (countLesson > 0 && completeLesson >= countLesson) return false;
+    if (Array.isArray(row.lessons) && row.lessons.length > 0
+      && row.lessons.every((lesson) => Number(lesson.percent) >= 100)) return false;
+    if (documentsOnly && unitList && !unitList.contains(row)) {
+      const lessons = row.lessons;
+      if (!Array.isArray(lessons) || !lessons.length
+        || !lessons.every((lesson) => Number(lesson.duration || 0) === 0)) return false;
+    }
     return true;
   });
 }
@@ -1628,6 +1725,24 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
   const itemId = Number(itemData.itemid || itemData.item_id);
   const recid = String(course.recid || '');
   btn.disabled = true;
+
+  // Proactive prerequisites: BEFORE any video beat, complete every
+  // preceding incomplete item in the same unit (เนื้อหา docs first,
+  // top-to-bottom). Docs finish instantly; the 403 retry below remains
+  // as a fallback for any wider gate upstream enforces.
+  const currentRow = btn.closest('.unit-item');
+  const hasVideoLesson = Array.isArray(lessons) && lessons.some((lesson) => Number(lesson.duration || 0) > 0);
+  if (hasVideoLesson) {
+    for (const row of findPrecedingIncompleteContentRows(currentRow)) {
+      btn.textContent = 'กำลังทำเนื้อหาก่อนหน้า...';
+      try {
+        await row.executeAction();
+      } catch (prereqError) {
+        console.warn('[Auto-complete] Preceding content failed:', prereqError.message || prereqError);
+      }
+      await delay(500);
+    }
+  }
 
   // Wrap sequence in retry-once logic for prerequisite auto-complete:
   // Handles both zero-progress (200 with view_time=0, percent=0) AND 403
@@ -1647,8 +1762,8 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
   };
 
   const completePrecedingAndRetry = async () => {
-    const currentRow = btn.closest('.unit-item');
-    const precedingRows = findPrecedingIncompleteContentRows(currentRow);
+    const retryRow = btn.closest('.unit-item');
+    const precedingRows = findPrecedingIncompleteContentRows(retryRow, { allUnits: true, documentsOnly: true });
     if (precedingRows.length === 0) return false;
     console.info(`[Auto-complete] Prerequisite incomplete; completing ${precedingRows.length} preceding content item(s) first`);
     btn.textContent = 'กำลังทำเนื้อหาก่อนหน้า...';
@@ -1664,64 +1779,22 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
     return true;
   };
 
-  const runSequence = async (lessonsToRun) => {
-    for (let i = 0; i < lessonsToRun.length; i++) {
+  // Entries carry the ORIGINAL 1-based sub-lesson index so button
+  // labels (คลิป 2/2 (60%)...) stay correct during verification retries.
+  const allEntries = () => lessons.map((lesson, i) => ({ lesson, idx: i + 1 }));
+
+  const runSequence = async (entries) => {
+    for (let i = 0; i < entries.length; i++) {
+      const { lesson, idx } = entries[i];
       btn.textContent = lessons.length > 1
-        ? `กำลังดำเนินการ (${i + 1}/${lessons.length})...`
+        ? `คลิป ${idx}/${lessons.length} (${Number(lesson.percent) || 0}%)...`
         : pendingText;
-      const result = await postLessonCompletion(
-        itemId,
-        recid,
-        lessonsToRun[i],
-        i + 1,
-        lessons.length
-      );
-      // Proven upstream contract: per-lesson heartbeats use count_lesson=1,
-      // complete_lesson=1 on final step. Parent item_complete only flips to 'Y'
-      // after ALL sub-lessons complete, so intermediate sub-lessons may return 'N'.
-      // 
-      // Intermediate (i < lessons.length - 1): succeed if progress recorded
-      // (percent >= 100 OR complete_lesson >= 1 OR view_time > 0 OR Y).
-      // Final (i === lessons.length - 1): succeed if Y OR percent >= 100 OR view_time > 0.
-      // Only throw on zero progress (view_time=0, percent=0, not Y).
-      const isFinal = i === lessonsToRun.length - 1;
-      const percent = Number(result?.percent);
-      const completeLesson = Number(result?.complete_lesson);
-      const viewTime = Number(result?.view_time);
-      const hasProgress = (Number.isFinite(percent) && percent >= 100)
-        || (Number.isFinite(completeLesson) && completeLesson >= 1)
-        || (Number.isFinite(viewTime) && viewTime > 0)
-        || result?.item_complete === 'Y';
-      
-      if (!isFinal) {
-        // Intermediate: throw only if truly zero progress
-        const zeroProgress = (percent === 0 || !Number.isFinite(percent))
-          && (completeLesson === 0 || !Number.isFinite(completeLesson))
-          && (viewTime === 0 || !Number.isFinite(viewTime))
-          && result?.item_complete !== 'Y';
-        if (zeroProgress) {
-          const err = new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
-          err.zeroProgress = true;
-          err.rawResult = result;
-          throw err;
-        }
-        // Otherwise advance to next sub-lesson
-      } else {
-        // Final: check Y OR percent >= 100 OR view_time > 0
-        const finalSuccess = result?.item_complete === 'Y'
-          || (Number.isFinite(percent) && percent >= 100)
-          || (Number.isFinite(viewTime) && viewTime > 0);
-        const zeroProgress = (percent === 0 || !Number.isFinite(percent))
-          && (viewTime === 0 || !Number.isFinite(viewTime))
-          && result?.item_complete !== 'Y';
-        if (!finalSuccess && zeroProgress) {
-          const err = new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
-          err.zeroProgress = true;
-          err.rawResult = result;
-          throw err;
-        }
-      }
-      if (i < lessonsToRun.length - 1) await delay(1000);
+      // Strict per sub-lesson: completeOneLesson only resolves when
+      // upstream reports percent>=100; intermediate sub-lessons return
+      // item_complete='N' upstream until ALL clips finish, so percent
+      // (never view_time>0) is the success signal for every clip.
+      await completeOneLesson(btn, itemId, recid, lesson, idx, lessons.length);
+      if (i < entries.length - 1) await delay(1000);
     }
   };
 
@@ -1742,16 +1815,29 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
       if (incomplete.length === 0) return true;
       console.info(`[Verify] ${incomplete.length} sub-lesson(s) still incomplete after sequence; re-running`);
       btn.textContent = 'กำลังยืนยันความคืบหน้า...';
-      await runSequence(incomplete);
+      const incompleteEntries = freshLessons
+        .map((lesson, i) => ({ lesson, idx: i + 1 }))
+        .filter((entry) => incomplete.includes(entry.lesson));
+      await runSequence(incompleteEntries);
+      // Never report success while upstream still shows percent<100:
+      // re-fetch and fail loudly (retryable) if anything remains.
+      const recheck = await fetchItemLessons(itemId, recid);
+      const stillIncomplete = (Array.isArray(recheck) ? recheck : []).filter((lesson) => {
+        const pct = Number(lesson.percent ?? lesson.view_percent);
+        return !(lesson.view_success === 'Y' || lesson.view_success === true
+          || lesson.item_complete === 'Y' || (Number.isFinite(pct) && pct >= 100));
+      });
+      if (stillIncomplete.length) throw zeroProgressError({ percent: Number(stillIncomplete[0].percent) || 0 });
       return true;
     } catch (verifyError) {
+      if (verifyError?.zeroProgress) throw verifyError;
       console.warn('[Verify] Completion check failed:', verifyError.message || verifyError);
-      return true; // Non-fatal: assume success if verification fetch fails
+      throw verifyError;
     }
   };
 
   try {
-    await runSequence(lessons);
+    await runSequence(allEntries());
     await verifyAndRetryIncomplete();
     btn.textContent = 'เสร็จสิ้น';
     btn.classList.add('is-complete');
@@ -1770,7 +1856,7 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
       if (completedPrereqs) {
         // Retry the target item from sub-lesson 1 now that prerequisites are done
         try {
-          await runSequence(lessons);
+          await runSequence(allEntries());
           await verifyAndRetryIncomplete();
           btn.textContent = 'เสร็จสิ้น';
           btn.classList.add('is-complete');
@@ -1821,27 +1907,20 @@ async function inspectHeartbeatPayload(button, course, itemData, lessons) {
   document.querySelector('#preview-modal-close').focus();
 
   const lessonList = Array.isArray(lessons) ? lessons : [];
+  // Browser-exact shapes: docs send one bare beat; videos send the
+  // player-ended beat {ended:1, position:duration, duration} at the end
+  // of 1x-paced position beats. Server computes percent/view_time.
   const payloads = lessonList.map((lesson) => {
     const duration = Number(lesson.duration || 0);
-    return {
-      itemid: Number(itemId),
+    const base = {
       lessonid: Number(lesson.lessonid || lesson.id || itemId),
-      recid: recid ? Number(recid) : '',
-      success: true,
-      view_time: duration,
-      position: duration,
-      ended: 1,
-      duration,
-      percent: 100,
-      full_time: duration,
-      item_complete: 'Y',
-      count_lesson: 1,
-      complete_lesson: 1,
-      skipped: true
+      itemid: String(itemId),
+      recid: recid ? Number(recid) : ''
     };
+    return duration > 0 ? { ...base, ended: 1, position: duration, duration } : base;
   });
 
-  previewModalEndpoint.value = 'https://e-ed.e-tech.ac.th/heartbeat';
+  previewModalEndpoint.value = 'https://e-ed.e-tech.ac.th/api/heartbeat';
   previewModalContent.textContent = JSON.stringify(payloads.length > 1 ? payloads : payloads[0] ?? [], null, 4);
 }
 
@@ -2014,7 +2093,11 @@ async function renderCourseItems(data, courseId, course) {
         row.initializeLessons = (loadedLessons) => {
           if (!Array.isArray(loadedLessons) || !loadedLessons.length) throw new Error('ไม่พบรายการบทเรียน');
           row.lessons = loadedLessons;
-          actionBtn.disabled = !canOpen;
+          // Sync stays clickable even when upstream can_view='N' (the
+          // locked state only gates the external lesson link): the
+          // heartbeat API accepts beats and proactive prerequisites
+          // (same-unit เนื้อหา, then clips in order) handle gating.
+          actionBtn.disabled = false;
           actionBtn.className = `unit-item-action ${loadedLessons.some((lesson) => isVideoLink(lesson.lesson_link)) ? 'unit-item-video' : 'unit-item-sync'}`;
           const lessonCount = Number(itemData.count_lesson);
           const completedLessons = Number(itemData.complete_lesson);
@@ -2057,8 +2140,10 @@ async function renderCourseItems(data, courseId, course) {
           row.initializeLessons(row.lessons);
         } else {
           actionBtn.className = 'unit-item-action unit-item-sync';
-          actionBtn.disabled = !canOpen;
-          actionBtn.textContent = !canOpen ? 'ไม่พร้อม' : Array.isArray(row.lessons) ? 'ไม่พบบทเรียน' : 'โหลดรายการไม่สำเร็จ';
+          // Clickable regardless of can_view: executeAction loads the
+          // lessons first, then runs the paced sequence.
+          actionBtn.disabled = false;
+          actionBtn.textContent = Array.isArray(row.lessons) ? 'ไม่พบบทเรียน' : 'โหลดรายการไม่สำเร็จ';
         }
         actionBtn.addEventListener('click', async () => {
           try {
