@@ -1,0 +1,20 @@
+HOTFIX: Define isVideoLink globally, add green row+button styling for completed items on page load
+
+Fixes:
+1. ReferenceError: isVideoLink is not defined
+   - Defined isVideoLink() globally at top of public/app.js (checks YouTube, stream, video file extensions)
+   - Removed local shadow definition inside renderCourseItems that caused scope issues
+   - All helpers (processLessonSequence, runCurrentCourseQueue) now have access
+
+2. Completed items visually distinct on page load
+   - CSS: Added .unit-item.is-complete { background: #f0fdf4; border-left: 4px solid #22c55e }
+   - CSS: Strengthened .unit-item-action.is-complete { background: #dcfce7; color: #15803d; border: 1.5px solid #22c55e; font-weight: 700 }
+   - JS: renderCourseItems checks completion via metadata (item_complete='Y', view_success='Y', percent>=100, complete_lesson>=count_lesson), localStorage persistence, and all-lessons-100% to add .is-complete to BOTH row and button on initial render
+   - Quizzes: Scored quizzes (hasFullScore) get .is-complete on row+button with label "✓ ได้ X คะแนน (ทำซ้ำ)"
+   - Documents/Videos: Completed items show "✓ อ่านแล้ว (100%)" / "✓ ดูครบแล้ว (100%)" / "✓ ดูครบแล้ว (2/2)"
+   - localStorage: markItemCompleted() persists itemids when items finish at 100%; isItemCompletedInStorage() checks on load (survives page reload)
+   - Buttons remain clickable when complete (never disabled)
+
+Files changed:
+- public/app.js: isVideoLink definition, localStorage helpers, row class additions in initializeLessons and quiz rendering, markItemCompleted calls
+- public/style.css: .unit-item.is-complete row styling, stronger button theme

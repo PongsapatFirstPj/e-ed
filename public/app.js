@@ -84,6 +84,35 @@ function backupQuizSolutionToLocalStorage(itemid, ansJson, courseid) {
   } catch {}
 }
 
+// Check if a lesson_link indicates a video lesson (YouTube, stream, or video file)
+function isVideoLink(lessonLink) {
+  if (!lessonLink) return false;
+  const url = String(lessonLink).toLowerCase();
+  return /youtube\.com|youtu\.be/.test(url) ||
+    /\.(mp4|webm|ogg|m3u8|mpd|flv|avi|mov)(\?|#|$)/i.test(url) ||
+    /stream/i.test(url) ||
+    /video|vdo|vimeo/i.test(url);
+}
+
+// Completed items persistence (survives page reload, shows green styling immediately)
+const COMPLETED_ITEMS_KEY = 'e-ed.completedItems';
+function markItemCompleted(itemid) {
+  try {
+    const completed = JSON.parse(localStorage.getItem(COMPLETED_ITEMS_KEY) || '[]');
+    const id = String(itemid);
+    if (!completed.includes(id)) {
+      completed.push(id);
+      localStorage.setItem(COMPLETED_ITEMS_KEY, JSON.stringify(completed));
+    }
+  } catch {}
+}
+function isItemCompletedInStorage(itemid) {
+  try {
+    const completed = JSON.parse(localStorage.getItem(COMPLETED_ITEMS_KEY) || '[]');
+    return completed.includes(String(itemid));
+  } catch { return false; }
+}
+
 // === Cross-Course Parallel Video Execution ===
 // Simple worker pool for parallel video processing across courses
 class VideoWorkerPool {
@@ -2068,6 +2097,8 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
     await verifyAndRetryIncomplete();
     btn.textContent = getCompletedLabel();
     btn.classList.add('is-complete');
+    btn.closest('.unit-item')?.classList.add('is-complete');
+    markItemCompleted(itemId);
     progressCache.delete(`${courseId}:${recid}`);
     if (!batchRunning) {
       loadCourseProgress(courseId, recid);
@@ -2087,6 +2118,8 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
           await verifyAndRetryIncomplete();
           btn.textContent = getCompletedLabel();
           btn.classList.add('is-complete');
+          btn.closest('.unit-item')?.classList.add('is-complete');
+          markItemCompleted(itemId);
           progressCache.delete(`${courseId}:${recid}`);
           if (!batchRunning) {
             loadCourseProgress(courseId, recid);
@@ -2214,12 +2247,7 @@ async function renderCourseItems(data, courseId, course) {
     if (i + 3 < fetchTasks.length) await delay(50);
   }
 
-  const isVideoLink = (link) => {
-    const url = String(link || '').toLowerCase();
-    return /youtube\.com|youtu\.be/.test(url) ||
-      /\.(mp4|webm|ogg|m3u8|mpd|flv|avi|mov)(\?|#|$)/i.test(url) ||
-      /stream/i.test(url);
-  };
+  // isVideoLink is defined globally (top of file) - no local shadow needed
 
   const list = document.createElement('div');
   list.className = 'unit-list';
@@ -2279,8 +2307,13 @@ async function renderCourseItems(data, courseId, course) {
           const syncBtn = document.createElement('button');
           syncBtn.type = 'button';
           syncBtn.className = 'unit-item-action unit-item-sync';
+          // Add is-complete class for scored quizzes (keep clickable, never disabled)
+          if (hasFullScore) {
+            syncBtn.classList.add('is-complete');
+            row.classList.add('is-complete');
+          }
           syncBtn.textContent = hasFullScore
-            ? `ได้ ${formatMetric(score)} คะแนน · เริ่มทำ`
+            ? `✓ ได้ ${formatMetric(score)} คะแนน (ทำซ้ำ)`
             : alreadySynced && itemScore > 0
               ? `ได้ ${formatMetric(score)}/${formatMetric(itemScore)} คะแนน · ลองใหม่`
               : 'เริ่มทำ';
@@ -2348,7 +2381,12 @@ async function renderCourseItems(data, courseId, course) {
               isVideo ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)'
             );
           }
-          if (lessonMetadataComplete) {
+          // Check completion: metadata OR localStorage persistence OR all lessons 100%
+          const allLessonsComplete = loadedLessons.every((l) => Number(l.percent) >= 100 || l.view_success === 'Y' || l.item_complete === 'Y');
+          const storageComplete = isItemCompletedInStorage(itemId);
+          const isComplete = lessonMetadataComplete || allLessonsComplete || storageComplete;
+          
+          if (isComplete) {
             const isVideoItem = loadedLessons.some((l) => isVideoLink(l.lesson_link));
             if (loadedLessons.length > 1) {
               actionBtn.textContent = isVideoItem 
@@ -2358,8 +2396,10 @@ async function renderCourseItems(data, courseId, course) {
               actionBtn.textContent = isVideoItem ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)';
             }
             actionBtn.classList.add('is-complete');
+            row.classList.add('is-complete');
           } else {
             actionBtn.classList.remove('is-complete');
+            row.classList.remove('is-complete');
           }
           actionBtn.setAttribute('aria-label', `${actionBtn.textContent}: ${title.textContent}`);
         };

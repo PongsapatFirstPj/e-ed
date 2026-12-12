@@ -173,15 +173,17 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
 .unit-item-list { margin: 0; padding: 0; list-style: none; }
 .unit-item { min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 12px 18px; color: #607188; border-bottom: 1px solid #edf1f5; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .unit-item:last-child { border-bottom: 0; }
+/* Completed row: light mint-green background + prominent left accent bar */
+.unit-item.is-complete { background: #f0fdf4; border-left: 4px solid #22c55e; }
 .unit-item-icon { flex: 0 0 22px; color: #1781e8; font-size: 19px; text-align: center; }
 .unit-item-title { flex: 1; min-width: 0; }
 .unit-item-action { flex: 0 0 auto; min-width: 62px; min-height: 34px; display: inline-flex; justify-content: center; align-items: center; padding: 0 12px; color: #176cae; background: #eff7ff; border: 1px solid #c8def2; border-radius: 8px; font: 600 12px/1 var(--sans); text-decoration: none; cursor: pointer; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
 .unit-item-action:hover:not(:disabled) { color: #0e548d; background: #e1f0ff; border-color: #9fc7ed; transform: translateY(-1px); }
 .unit-item-action:focus-visible { outline: 3px solid #f2bd27; outline-offset: 2px; }
 .unit-item-action:disabled { color: #8190a2; background: #f2f5f8; border-color: #e0e6ed; cursor: not-allowed; }
-/* Completed state: soft green theme (keep clickable, never disabled) */
-.unit-item-action.is-complete { background: #ecfdf5; color: #15803d; border: 1px solid #86efac; font-weight: 600; }
-.unit-item-action.is-complete:hover:not(:disabled) { background: #d1fae5; color: #166534; border-color: #6ee7b7; }
+/* Completed state: distinct crisp green theme (keep clickable, never disabled) */
+.unit-item-action.is-complete { background: #dcfce7; color: #15803d; border: 1.5px solid #22c55e; font-weight: 700; }
+.unit-item-action.is-complete:hover:not(:disabled) { background: #bbf7d0; color: #166534; border-color: #16a34a; }
 .unit-item-sync { color: #8a6d1d; background: #fdf6e7; border-color: #e3d4a3; }
 .unit-item-sync:hover:not(:disabled) { color: #7a5f15; background: #f9ecd8; border-color: #d4c48c; }
 .unit-item-inspect { color: #52647c; background: #f5f7fa; border-color: #d8e0e9; }
