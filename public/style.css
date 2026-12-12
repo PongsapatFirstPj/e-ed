@@ -179,6 +179,9 @@ footer { min-height: 56px; display: flex; justify-content: space-between; align-
 .unit-item-action:hover:not(:disabled) { color: #0e548d; background: #e1f0ff; border-color: #9fc7ed; transform: translateY(-1px); }
 .unit-item-action:focus-visible { outline: 3px solid #f2bd27; outline-offset: 2px; }
 .unit-item-action:disabled { color: #8190a2; background: #f2f5f8; border-color: #e0e6ed; cursor: not-allowed; }
+/* Completed state: soft green theme (keep clickable, never disabled) */
+.unit-item-action.is-complete { background: #ecfdf5; color: #15803d; border: 1px solid #86efac; font-weight: 600; }
+.unit-item-action.is-complete:hover:not(:disabled) { background: #d1fae5; color: #166534; border-color: #6ee7b7; }
 .unit-item-sync { color: #8a6d1d; background: #fdf6e7; border-color: #e3d4a3; }
 .unit-item-sync:hover:not(:disabled) { color: #7a5f15; background: #f9ecd8; border-color: #d4c48c; }
 .unit-item-inspect { color: #52647c; background: #f5f7fa; border-color: #d8e0e9; }

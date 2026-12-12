@@ -1,0 +1,36 @@
+Full-stack upgrade: Fix account ID bug, Render persistence, 20s pacing, parallel videos, green completed styling
+
+Phase 1 - Multi-Account Bug Fix & Render Persistence:
+- services/db.js: insertAccount validates ID generation, throws if ID invalid
+- services/accountsStore.js: toPublicAccount normalizes id to String, saveAccounts returns IDs array, fallback to username lookup if ID missing/stale, handles 'null'/'undefined' strings
+- routes/accounts.js: POST /accounts/bulk returns accounts list so frontend updates immediately
+- public/app.js: Added localStorage backup (ACCOUNTS_BACKUP_KEY) for accounts, loadAccounts() re-syncs missing accounts from localStorage after Render redeploy, fallback to localStorage if server fetch fails
+
+Phase 2 - SQLite Quiz Answer Auto-Lookup & Auto-Save:
+- public/app.js: Enhanced cache-check to show clear UI feedback (✓ ใช้เฉลยจาก SQLite / localStorage), backs up solutions to localStorage, re-syncs localStorage solutions to server SQLite on cache miss, shows "บันทึกเฉลยใหม่ลง SQLite แล้ว" after save
+- Already existed: quiz_solutions table lookup before AI solving, auto-save on passing score
+
+Phase 3 - Cross-Course Parallel Video Execution:
+- public/app.js: Added VideoWorkerPool class (5 workers, staggered 500-1000ms starts)
+- runAllCoursesInParallel(): Two-phase approach - Phase 1 processes all docs/quizzes (non-video) across all incomplete courses first, Phase 2 processes videos in parallel across courses
+- runCurrentCourseQueue(): Added filter parameter ('non-video'/'video-only') to support two-phase processing
+- Skips 100% completed courses automatically, shows live progress banner
+
+Phase 4 - 20-Second Pacing Stride & Distinct Completed Styling:
+- services/edClient.js: heartbeatStepSeconds() default changed from 10 to 20
+- public/app.js: LESSON_STEP_SECONDS changed from 10 to 20
+- public/style.css: Added .is-complete styling (soft green: #ecfdf5 bg, #15803d text, #86efac border, 600 weight)
+- public/app.js: Updated completed labels - Videos: "✓ ดูครบแล้ว (100%)" / "✓ ดูครบแล้ว (2/2)", Documents: "✓ อ่านแล้ว (100%)" / "✓ เสร็จสิ้น (2/2)", Quizzes: "✓ ได้ X คะแนน (ใช้เฉลยจาก SQLite)"
+- Buttons remain clickable when complete (never disabled)
+
+Phase 5 - Tests:
+- All 26 existing tests pass
+- Syntax check passed for all modified files
+
+Files changed:
+- services/db.js (insertAccount validation)
+- services/accountsStore.js (ID normalization, fallback matching)
+- routes/accounts.js (return accounts list)
+- services/edClient.js (20s default stride)
+- public/app.js (localStorage backup, quiz UI feedback, parallel pool, 20s stride, completed labels)
+- public/style.css (green completed styling)

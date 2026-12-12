@@ -43,7 +43,9 @@ router.post('/accounts/bulk', (req, res) => {
       return res.status(400).json({ error: 'เพิ่มได้ครั้งละ 1–200 บัญชี' });
     }
     const counts = accountsStore.saveAccounts(incoming, String(req.body?.activeUsername || ''));
-    return res.status(200).json({ ...counts, accounts: accountsStore.listAccounts() });
+    // Return accounts list so frontend can immediately update UI without extra fetch
+    const accounts = accountsStore.listAccounts(String(req.body?.activeUsername || ''));
+    return res.status(200).json({ ...counts, accounts });
   } catch (error) {
     return res.status(400).json({ error: error.message || 'บันทึกบัญชีไม่สำเร็จ' });
   }

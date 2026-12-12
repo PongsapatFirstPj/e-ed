@@ -147,7 +147,12 @@ function insertAccount({ username, password, label = null, openid = null, sessio
   const result = ensureDB()
     .prepare('INSERT INTO accounts (username, password, label, openid, session_cookie, last_login_at) VALUES (?, ?, ?, ?, ?, ?)')
     .run(String(username), String(password), label, openid, session_cookie, last_login_at);
-  return Number(result.lastInsertRowid);
+  // Ensure we always return a valid non-null ID (INTEGER from AUTOINCREMENT)
+  const id = Number(result.lastInsertRowid);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('Failed to insert account: ID generation failed');
+  }
+  return id;
 }
 
 function updateAccount(id, fields = {}) {

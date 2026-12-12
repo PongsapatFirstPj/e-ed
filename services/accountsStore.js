@@ -50,7 +50,8 @@ function decodePassword(stored) {
 function toPublicAccount(row, activeUsername = '') {
   if (!row) return null;
   return {
-    id: row.id,
+    // Normalize id to string to handle both INTEGER and UUID TEXT ids consistently
+    id: row.id != null ? String(row.id) : null,
     label: row.label || row.username,
     username: row.username,
     maskedPassword: '••••••',
@@ -76,6 +77,7 @@ function saveAccounts(incoming, activeUsername = '') {
   if (!Array.isArray(incoming)) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
   let added = 0;
   let updated = 0;
+  const createdIds = [];
   const now = new Date().toISOString();
 
   for (const entry of incoming) {
@@ -86,15 +88,18 @@ function saveAccounts(incoming, activeUsername = '') {
     if (password.length > 512) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
 
     let existing = null;
-    if (entry?.id != null && entry.id !== '') {
+    if (entry?.id != null && entry.id !== '' && entry.id !== 'null' && entry.id !== 'undefined') {
       existing = db.getAccountById(entry.id);
-      if (!existing) throw new Error('ไม่พบบัญชีที่บันทึกไว้');
+      // Fallback to username lookup if ID not found (handles stale client state)
+      if (!existing) {
+        existing = db.getAccountByUsername(username);
+      }
     } else {
       existing = db.getAccountByUsername(username);
     }
 
     const duplicate = db.getAccountByUsername(username);
-    if (duplicate && (!existing || duplicate.id !== existing.id)) {
+    if (duplicate && (!existing || String(duplicate.id) !== String(existing.id))) {
       throw new Error('ชื่อผู้ใช้นี้ถูกใช้แล้ว');
     }
 
@@ -108,9 +113,10 @@ function saveAccounts(incoming, activeUsername = '') {
       else if (activeUsername && username.toLowerCase() === String(activeUsername).toLowerCase()) fields.last_login_at = now;
       db.updateAccount(existing.id, fields);
       updated++;
+      createdIds.push(String(existing.id));
     } else {
       if (!password) throw new Error('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
-      db.insertAccount({
+      const newId = db.insertAccount({
         username,
         password: encodePassword(password),
         label,
@@ -119,9 +125,10 @@ function saveAccounts(incoming, activeUsername = '') {
         last_login_at: entry.last_login_at || (activeUsername && username.toLowerCase() === String(activeUsername).toLowerCase() ? now : null)
       });
       added++;
+      createdIds.push(String(newId));
     }
   }
-  return { added, updated };
+  return { added, updated, ids: createdIds };
 }
 
 function updateAccount(id, patch = {}) {

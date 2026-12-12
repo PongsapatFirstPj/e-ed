@@ -370,7 +370,7 @@ async function postHeartbeat(payload, token) {
 // bare beat. Step size/delay are env-tunable for tests.
 function heartbeatStepSeconds() {
   const raw = Number(process.env.HEARTBEAT_STEP_SECONDS);
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 10;
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 20;
 }
 
 function heartbeatStepDelayMs() {
