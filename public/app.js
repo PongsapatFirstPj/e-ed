@@ -1594,13 +1594,48 @@ async function postLessonCompletion(itemId, recid, lesson, lessonIndex, countLes
   return data;
 }
 
+// Find preceding incomplete content (เนื้อหา) rows in the same unit.
+// Used when a video returns zero progress because prerequisite content
+// hasn't been completed yet. Returns rows before currentRow in DOM order
+// that are incomplete, non-quiz, and have an executeAction.
+function findPrecedingIncompleteContentRows(currentRow) {
+  if (!currentRow) return [];
+  const unitList = currentRow.closest('.unit-item-list');
+  if (!unitList) return [];
+  const rows = [...unitList.querySelectorAll('.unit-item')];
+  const currentIndex = rows.indexOf(currentRow);
+  if (currentIndex < 0) return [];
+  const preceding = rows.slice(0, currentIndex);
+  return preceding.filter((row) => {
+    // Skip quizzes (they have different completion flow)
+    if (row.isQuiz) return false;
+    // Skip if no executeAction
+    if (typeof row.executeAction !== 'function') return false;
+    // Skip if already completed
+    if (isRowCompleted(row)) return false;
+    // Skip if marked complete via itemData
+    const data = row.itemData;
+    if (data?.item_complete === 'Y') return false;
+    const countLesson = Number(data?.count_lesson);
+    const completeLesson = Number(data?.complete_lesson);
+    if (countLesson > 0 && completeLesson >= countLesson) return false;
+    return true;
+  });
+}
+
 async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText) {
   const courseId = Number(course.course_id || course.id);
   const itemId = Number(itemData.itemid || itemData.item_id);
   const recid = String(course.recid || '');
   btn.disabled = true;
 
-  try {
+  // Wrap sequence in retry-once logic for prerequisite auto-complete:
+  // If video returns zero progress (view_time=0, percent=0, not Y), it may
+  // be because preceding เนื้อหา hasn't been completed. Complete those first,
+  // then retry this item once.
+  let retriedPrerequisites = false;
+  
+  const runSequence = async () => {
     for (let i = 0; i < lessons.length; i++) {
       btn.textContent = lessons.length > 1
         ? `กำลังดำเนินการ (${i + 1}/${lessons.length})...`
@@ -1612,14 +1647,57 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
         i + 1,
         lessons.length
       );
-      // For multi-lesson items, verify upstream confirmed completion before
-      // advancing; sub-lesson N must reach 100% (item_complete='Y') before
-      // sub-lesson N+1 can complete without 403 "ต้องดูบทก่อนหน้าให้ครบ 60% ก่อน".
-      if (lessons.length > 1 && result?.item_complete !== 'Y') {
-        throw new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+      // Multi-lesson completion check: upstream only returns item_complete='Y'
+      // on the FINAL sub-lesson. Intermediate sub-lessons legitimately return
+      // item_complete='N' with percent=100 and complete_lesson=i+1.
+      // 
+      // Intermediate (i < lessons.length - 1): succeed if progress recorded
+      // (percent >= 100 OR complete_lesson >= i+1 OR view_time > 0 OR Y).
+      // Final (i === lessons.length - 1): succeed if Y OR complete_lesson >= total
+      // OR percent >= 100. Only throw on zero progress.
+      const isFinal = i === lessons.length - 1;
+      const percent = Number(result?.percent);
+      const completeLesson = Number(result?.complete_lesson);
+      const viewTime = Number(result?.view_time);
+      const hasProgress = (Number.isFinite(percent) && percent >= 100)
+        || (Number.isFinite(completeLesson) && completeLesson >= i + 1)
+        || (Number.isFinite(viewTime) && viewTime > 0)
+        || result?.item_complete === 'Y';
+      
+      if (!isFinal) {
+        // Intermediate: throw only if truly zero progress (no percent, no complete, no view_time, not Y)
+        const zeroProgress = (percent === 0 || !Number.isFinite(percent))
+          && (completeLesson === 0 || !Number.isFinite(completeLesson))
+          && (viewTime === 0 || !Number.isFinite(viewTime))
+          && result?.item_complete !== 'Y';
+        if (zeroProgress) {
+          const err = new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+          err.zeroProgress = true;
+          err.rawResult = result;
+          throw err;
+        }
+        // Otherwise advance to next sub-lesson (hasProgress or at least not zero)
+      } else {
+        // Final: check Y OR complete_lesson >= total OR percent >= 100
+        const finalSuccess = result?.item_complete === 'Y'
+          || (Number.isFinite(completeLesson) && completeLesson >= lessons.length)
+          || (Number.isFinite(percent) && percent >= 100);
+        const zeroProgress = (percent === 0 || !Number.isFinite(percent))
+          && (viewTime === 0 || !Number.isFinite(viewTime))
+          && result?.item_complete !== 'Y';
+        if (!finalSuccess && zeroProgress) {
+          const err = new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+          err.zeroProgress = true;
+          err.rawResult = result;
+          throw err;
+        }
       }
       if (i < lessons.length - 1) await delay(1000);
     }
+  };
+
+  try {
+    await runSequence();
     btn.textContent = 'เสร็จสิ้น';
     btn.classList.add('is-complete');
     progressCache.delete(`${courseId}:${recid}`);
@@ -1629,6 +1707,42 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
     }
     return true;
   } catch (error) {
+    // Auto-complete preceding content and retry once on zero-progress failure.
+    // This handles the case where clicking a video while preceding เนื้อหา is
+    // still 0% causes upstream to credit 0% (view_time=0, percent=0).
+    if (error.zeroProgress && !retriedPrerequisites) {
+      retriedPrerequisites = true;
+      const currentRow = btn.closest('.unit-item');
+      const precedingRows = findPrecedingIncompleteContentRows(currentRow);
+      if (precedingRows.length > 0) {
+        console.info(`[Auto-complete] Video returned 0% progress; completing ${precedingRows.length} preceding content item(s) first`);
+        btn.textContent = 'กำลังทำเนื้อหาก่อนหน้า...';
+        for (const row of precedingRows) {
+          try {
+            await row.executeAction();
+          } catch (prereqError) {
+            console.warn('[Auto-complete] Preceding content failed:', prereqError.message || prereqError);
+            // Continue trying others; retry video regardless
+          }
+          await delay(500);
+        }
+        // Retry the target video item now that prerequisites are done
+        try {
+          await runSequence();
+          btn.textContent = 'เสร็จสิ้น';
+          btn.classList.add('is-complete');
+          progressCache.delete(`${courseId}:${recid}`);
+          if (!batchRunning) {
+            loadCourseProgress(courseId, recid);
+            loadCourseItems(courseId, recid);
+          }
+          return true;
+        } catch (retryError) {
+          // Fall through to normal error handling below with the retry error
+          error = retryError;
+        }
+      }
+    }
     console.error('Lesson completion error:', error);
     // Upstream 403 (pacing/cooldown, e.g. "ใจเย็น..."): surface as
     // needsReview so the batch queue applies its escalating cooldown
