@@ -80,7 +80,7 @@ test('video 300s: progressive heartbeats 0/25/50/75/90/100, skipped=false, final
   assert.equal(result.item_complete, 'Y');
 });
 
-test('doc 0s: single completing heartbeat (percent=100, Y) — preserves live doc behaviour', async () => {
+test('doc 0s: single completing heartbeat (percent=100, Y, skipped=true) — proven contract', async () => {
   const result = await edClient.completeLesson(4370465, 954193, 2356941, 0, 'test-token');
 
   assert.equal(heartbeatCalls.length, 1, 'docs keep the single-shot completion');
@@ -89,7 +89,9 @@ test('doc 0s: single completing heartbeat (percent=100, Y) — preserves live do
   assert.equal(heartbeatCalls[0].percent, 100);
   assert.equal(heartbeatCalls[0].ended, 1);
   assert.equal(heartbeatCalls[0].item_complete, 'Y');
-  assert.equal(heartbeatCalls[0].skipped, false);
+  assert.equal(heartbeatCalls[0].skipped, true, 'docs use skipped=true per proven contract');
+  assert.equal(heartbeatCalls[0].count_lesson, 1);
+  assert.equal(heartbeatCalls[0].complete_lesson, 1);
   assert.equal(result.item_complete, 'Y');
 });
 

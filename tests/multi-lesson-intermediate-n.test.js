@@ -1,5 +1,6 @@
-// Multi-lesson intermediate N bug: intermediate sub-lessons legitimately return
-// item_complete="N" until final sub-lesson. Current code throws prematurely.
+// Multi-lesson intermediate N: intermediate heartbeats return item_complete="N"
+// until final percent=100 step. Per proven contract, count_lesson always 1,
+// complete_lesson 0 (intermediate) / 1 (final).
 process.env.HEARTBEAT_STEP_DELAY_MS = '0';
 
 const { test, beforeEach, afterEach } = require('node:test');
@@ -51,8 +52,8 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-test('multi-lesson video (2): intermediate clip 1 returns item_complete="N", should advance to clip 2', async () => {
-  // Clip 1 of 2: returns item_complete='N', percent=100, complete_lesson=1
+test('multi-lesson video (2): clip 1 progressive steps use count_lesson=1, complete_lesson 0->1', async () => {
+  // Clip 1 of 2: per proven contract, count_lesson always 1
   const result = await edClient.completeLesson(4098745, 624717, 2356937, 299, 'test-token', {
     lessonIndex: 1,
     countLesson: 2
@@ -61,9 +62,10 @@ test('multi-lesson video (2): intermediate clip 1 returns item_complete="N", sho
   // Should succeed and return the final step's response
   assert.ok(heartbeatCalls.length >= 2);
   
-  // All steps should have count_lesson=2
+  // All steps should have count_lesson=1 (proven contract)
   for (const call of heartbeatCalls) {
-    assert.equal(call.count_lesson, 2);
+    assert.equal(call.count_lesson, 1);
+    assert.equal(call.skipped, false, 'video progressive uses skipped=false');
   }
   
   // Intermediate steps: complete_lesson=0, item_complete='N', percent < 100
@@ -83,8 +85,8 @@ test('multi-lesson video (2): intermediate clip 1 returns item_complete="N", sho
   assert.equal(result.item_complete, 'Y');
 });
 
-test('multi-lesson video (2): final clip 2 returns item_complete="Y"', async () => {
-  // Clip 2 of 2: returns item_complete='Y', percent=100, complete_lesson=2
+test('multi-lesson video (2): clip 2 uses count_lesson=1, complete_lesson 0->1', async () => {
+  // Clip 2 of 2: same contract - count_lesson=1, complete_lesson 0->1
   const result = await edClient.completeLesson(4098746, 624717, 2356937, 300, 'test-token', {
     lessonIndex: 2,
     countLesson: 2
@@ -93,18 +95,19 @@ test('multi-lesson video (2): final clip 2 returns item_complete="Y"', async () 
   assert.ok(heartbeatCalls.length >= 2);
   
   for (const call of heartbeatCalls) {
-    assert.equal(call.count_lesson, 2);
+    assert.equal(call.count_lesson, 1);
+    assert.equal(call.skipped, false);
   }
   
-  // Intermediate steps: complete_lesson=1, item_complete='N'
+  // Intermediate steps: complete_lesson=0 (NOT 1)
   for (const call of heartbeatCalls.slice(0, -1)) {
-    assert.equal(call.complete_lesson, 1);
+    assert.equal(call.complete_lesson, 0);
     assert.equal(call.item_complete, 'N');
   }
   
-  // Final step: complete_lesson=2, item_complete='Y', percent=100
+  // Final step: complete_lesson=1 (NOT 2)
   const final = heartbeatCalls[heartbeatCalls.length - 1];
-  assert.equal(final.complete_lesson, 2);
+  assert.equal(final.complete_lesson, 1);
   assert.equal(final.item_complete, 'Y');
   assert.equal(final.percent, 100);
   
@@ -118,6 +121,7 @@ test('single lesson (backward compat): still returns item_complete="Y" on final 
   assert.ok(heartbeatCalls.length >= 2);
   for (const call of heartbeatCalls) {
     assert.equal(call.count_lesson, 1);
+    assert.equal(call.skipped, false);
   }
   
   for (const call of heartbeatCalls.slice(0, -1)) {

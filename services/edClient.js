@@ -331,18 +331,17 @@ async function postHeartbeat(payload, token) {
 
 // Progressive heartbeat steps for videos: 0%, 25%, 50%, 75%, 90%, 100%.
 // Docs (duration = 0) keep the single-shot final step to preserve live behavior.
-// For multi-lesson items (countLesson > 1), complete_lesson tracks cumulative
-// completed count: intermediate steps use (lessonIndex - 1), final step uses lessonIndex.
+// Proven upstream contract (captured payload for itemid 624717): every individual
+// sub-lesson uses count_lesson=1 and complete_lesson=1 on completion (0 on
+// intermediate steps), regardless of whether the parent item has multiple
+// sub-lessons. The lessonIndex/countLesson options are accepted for API
+// compatibility but ignored for payload values.
 function buildHeartbeatSteps(duration, options = {}) {
   const videoDuration = Number(duration) || 0;
-  const lessonIndex = Number.isFinite(Number(options.lessonIndex)) && Number(options.lessonIndex) > 0
-    ? Math.trunc(Number(options.lessonIndex))
-    : 1;
-  const countLesson = Number.isFinite(Number(options.countLesson)) && Number(options.countLesson) > 0
-    ? Math.trunc(Number(options.countLesson))
-    : 1;
-  const intermediateComplete = lessonIndex - 1;
-  const finalComplete = lessonIndex;
+  // Per proven upstream contract: always complete_lesson 0 (intermediate) / 1 (final),
+  // count_lesson always 1. lessonIndex/countLesson options ignored.
+  const intermediateComplete = 0;
+  const finalComplete = 1;
 
   if (videoDuration === 0) {
     return [{ percent: 100, position: 0, view_time: 0, ended: 1, item_complete: 'Y', complete_lesson: finalComplete }];
@@ -371,35 +370,80 @@ const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function completeLesson(lessonId, itemId, recid, duration, token, options = {}) {
   const videoDuration = Number(duration) || 0;
-  const lessonIndex = Number.isFinite(Number(options.lessonIndex)) && Number(options.lessonIndex) > 0
-    ? Math.trunc(Number(options.lessonIndex))
-    : 1;
-  const countLesson = Number.isFinite(Number(options.countLesson)) && Number(options.countLesson) > 0
-    ? Math.trunc(Number(options.countLesson))
-    : 1;
-  const steps = buildHeartbeatSteps(videoDuration, { lessonIndex, countLesson });
+  // Per proven upstream contract: always send count_lesson=1, complete_lesson=0 (intermediate) / 1 (final).
+  // lessonIndex/countLesson options are ignored for payload values (only used for API compatibility).
+  const intermediateComplete = 0;
+  const finalComplete = 1;
+  const isVideo = videoDuration > 0;
+
   let lastResponse = null;
 
-  // Send progressive steps with a real pause between them so upstream
-  // registers watch progression; docs are a single shot (no pause).
-  for (let index = 0; index < steps.length; index++) {
-    const step = steps[index];
-    if (index > 0) await sleepMs(heartbeatStepDelayMs());
+  // Progressive video steps with pause between them; docs are single-shot
+  // (no pause, skipped=true).
+  if (isVideo) {
+    const steps = buildHeartbeatSteps(videoDuration);
+    for (let index = 0; index < steps.length; index++) {
+      const step = steps[index];
+      if (index > 0) await sleepMs(heartbeatStepDelayMs());
+      lastResponse = await postHeartbeat({
+        itemid: String(itemId),
+        lessonid: Number(lessonId),
+        recid: Number(recid),
+        success: true,
+        view_time: step.view_time,
+        position: step.position,
+        ended: step.ended,
+        duration: videoDuration,
+        percent: step.percent,
+        full_time: videoDuration,
+        item_complete: step.item_complete,
+        count_lesson: 1,
+        complete_lesson: step.complete_lesson,
+        skipped: false
+      }, token);
+    }
+
+    // Fallback: if progressive sequence returns zero progress (view_time=0, percent=0, not Y),
+    // retry with direct final heartbeat (skipped=true) to cover upstream variations.
+    if (lastResponse) {
+      const viewTime = Number(lastResponse.view_time);
+      const percent = Number(lastResponse.percent);
+      if (viewTime === 0 && percent === 0 && lastResponse.item_complete !== 'Y') {
+        lastResponse = await postHeartbeat({
+          itemid: String(itemId),
+          lessonid: Number(lessonId),
+          recid: Number(recid),
+          success: true,
+          view_time: videoDuration,
+          position: videoDuration,
+          ended: 1,
+          duration: videoDuration,
+          percent: 100,
+          full_time: videoDuration,
+          item_complete: 'Y',
+          count_lesson: 1,
+          complete_lesson: finalComplete,
+          skipped: true
+        }, token);
+      }
+    }
+  } else {
+    // Document lesson (duration=0): single-shot final heartbeat
     lastResponse = await postHeartbeat({
       itemid: String(itemId),
       lessonid: Number(lessonId),
       recid: Number(recid),
       success: true,
-      view_time: step.view_time,
-      position: step.position,
-      ended: step.ended,
-      duration: videoDuration,
-      percent: step.percent,
-      full_time: videoDuration,
-      item_complete: step.item_complete,
-      count_lesson: countLesson,
-      complete_lesson: step.complete_lesson,
-      skipped: false
+      view_time: 0,
+      position: 0,
+      ended: 1,
+      duration: 0,
+      percent: 100,
+      full_time: 0,
+      item_complete: 'Y',
+      count_lesson: 1,
+      complete_lesson: finalComplete,
+      skipped: true
     }, token);
   }
 
