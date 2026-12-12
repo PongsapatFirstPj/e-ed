@@ -43,6 +43,7 @@ reviewDelayInput.value = '3';
 reviewDelayInput.style.cssText = 'width:84px;min-height:36px;padding:0 8px;';
 reviewDelayLabel.append(reviewDelayInput);
 document.querySelector('.course-page-actions').prepend(reviewDelayLabel);
+const learnerGreeting = document.querySelector('#learner-greeting');
 const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
 const courseBatchStatus = document.querySelector('#course-batch-status');
 const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
@@ -59,6 +60,7 @@ const AUTH_KEY = 'e-ed.auth';
 const ACCOUNTS_BACKUP_KEY = 'e-ed.accounts.backup';
 const QUIZ_SOLUTIONS_KEY = 'e-ed.quizSolutions';
 let savedAuth = null;
+let activeLearnerFullName = null;
 try {
   const storedAuth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null');
   if (storedAuth && typeof storedAuth.username === 'string' && typeof storedAuth.token === 'string') savedAuth = storedAuth;
@@ -427,6 +429,7 @@ async function activateSession(result) {
   coursesScreen.hidden = false;
   history.replaceState({ view: 'courses' }, '', '#courses');
   await loadCourses();
+  renderLearnerGreeting(activeLearnerFullName, username);
 }
 
 async function loadAccounts() {
@@ -834,6 +837,16 @@ function renderCourses(data) {
     if (courseId && recid) card.progressPromise = loadProgress(courseId, recid, progressValue, progressTrack, progressBar);
   });
   coursesContent.replaceChildren(list);
+}
+
+function renderLearnerGreeting(fullName, username) {
+  const name = fullName && typeof fullName === 'string' ? fullName : username;
+  learnerGreeting.innerHTML = '';
+  const greeting = document.createTextNode('สวัสดี, คุณ');
+  const separator = document.createElement('span');
+  separator.className = 'separator';
+  separator.textContent = '·';
+  learnerGreeting.append(greeting, separator, document.createTextNode(name));
 }
 
 async function loadProgress(courseId, recid, value, track, bar) {
@@ -2567,6 +2580,7 @@ async function loadCourses() {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'โหลดรายวิชาไม่สำเร็จ');
     renderCourses(data);
+    activeLearnerFullName = data?.student?.full_name || null;
   } catch (error) {
     showState(error.message || 'เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง', { error: true, retry: true });
   }
@@ -2576,6 +2590,7 @@ if (username && token) {
   loginScreen.hidden = true;
   coursesScreen.hidden = false;
   loadCourses().then(() => {
+    renderLearnerGreeting(activeLearnerFullName, username);
     const courseId = window.location.hash.match(/^#course\/(\d+)$/)?.[1];
     const course = currentCourses.find((item) => String(item.course_id || item.id) === courseId);
     if (course) return openCourse(course, false);

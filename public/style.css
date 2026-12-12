@@ -69,6 +69,8 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
 .courses-screen { padding-top: clamp(48px, 8vh, 84px); }
 .courses-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
 .courses-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.learner-greeting { font: 600 18px/1.4 var(--serif); color: var(--ink); margin-right: 8px; }
+.learner-greeting .separator { color: var(--gold); margin: 0 4px; }
 .all-courses-batch-status { max-height: 220px; overflow: auto; margin: -8px 0 20px; padding: 14px 18px; color: var(--green); background: var(--sage); border: 1px solid var(--line); border-radius: 10px; line-height: 1.6; white-space: pre-line; }
 .all-courses-batch-status.global-batch-banner { position: fixed; z-index: 1100; top: 76px; left: 24px; right: 190px; margin: 0; white-space: pre-line; box-shadow: 0 8px 28px #14253a24; }
 .global-batch-stop { position: fixed; z-index: 1101; top: 84px; right: 24px; }
