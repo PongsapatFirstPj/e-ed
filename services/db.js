@@ -117,8 +117,13 @@ function listAccounts() {
 }
 
 function getAccountById(id) {
-  const accountId = Number(id);
-  if (!Number.isInteger(accountId) || accountId <= 0) return null;
+  if (id == null || id === '') return null;
+  // Support both INTEGER ids and UUID TEXT ids: pass through without Number()
+  // coercion so SQLite type affinity matches either column type.
+  // Integer-like strings ('123') will match INTEGER PK; UUID strings match TEXT PK.
+  const accountId = typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
+  // Reject clearly invalid numeric ids (0, negative) but allow UUID strings
+  if (typeof accountId === 'number' && (!Number.isInteger(accountId) || accountId <= 0)) return null;
   return ensureDB()
     .prepare('SELECT id, username, password, label, openid, session_cookie, last_login_at, created_at FROM accounts WHERE id = ?')
     .get(accountId) || null;
@@ -146,8 +151,10 @@ function insertAccount({ username, password, label = null, openid = null, sessio
 }
 
 function updateAccount(id, fields = {}) {
-  const accountId = Number(id);
-  if (!Number.isInteger(accountId) || accountId <= 0) return false;
+  if (id == null || id === '') return false;
+  // Support both INTEGER and UUID TEXT ids (see getAccountById)
+  const accountId = typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
+  if (typeof accountId === 'number' && (!Number.isInteger(accountId) || accountId <= 0)) return false;
   const allowed = {
     username: 'username',
     password: 'password',
@@ -171,8 +178,10 @@ function updateAccount(id, fields = {}) {
 }
 
 function removeAccount(id) {
-  const accountId = Number(id);
-  if (!Number.isInteger(accountId) || accountId <= 0) return false;
+  if (id == null || id === '') return false;
+  // Support both INTEGER and UUID TEXT ids (see getAccountById)
+  const accountId = typeof id === 'string' && /^\d+$/.test(id) ? Number(id) : id;
+  if (typeof accountId === 'number' && (!Number.isInteger(accountId) || accountId <= 0)) return false;
   return ensureDB().prepare('DELETE FROM accounts WHERE id = ?').run(accountId).changes > 0;
 }
 

@@ -171,7 +171,8 @@ function recordLoginById(id, session = {}) {
   if (token) fields.session_cookie = String(token);
   const openid = session.openid || session.open_id;
   if (openid) fields.openid = String(openid);
-  return db.updateAccount(id, fields) ? Number(id) : null;
+  // Return id as-is (may be INTEGER or UUID TEXT); don't coerce via Number()
+  return db.updateAccount(id, fields) ? id : null;
 }
 
 function recordLoginByUsername(username, session = {}) {

@@ -265,14 +265,33 @@ router.get('/sync/inspect/:itemId', async (req, res) => {
 router.post('/sync/lesson/:itemId', async (req, res) => {
   const token = tokenFromRequest(req);
   const itemId = req.params.itemId;
-  const { lessonid, recid, duration } = req.body || {};
+  const { lessonid, recid, duration, lessonIndex, countLesson } = req.body || {};
   const videoDuration = Number(duration ?? 0);
   if (!token || !/^\d+$/.test(String(itemId || '')) || !/^\d+$/.test(String(lessonid || '')) || !/^\d+$/.test(String(recid || '')) || !Number.isFinite(videoDuration) || videoDuration < 0) {
     return res.status(400).json({ error: 'ข้อมูลบทเรียนหรือการเข้าสู่ระบบไม่ถูกต้อง' });
   }
 
+  // Validate optional lessonIndex/countLesson if provided
+  let parsedLessonIndex;
+  let parsedCountLesson;
+  if (lessonIndex != null) {
+    parsedLessonIndex = Number(lessonIndex);
+    if (!Number.isInteger(parsedLessonIndex) || parsedLessonIndex < 1) {
+      return res.status(400).json({ error: 'ข้อมูลบทเรียนหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+    }
+  }
+  if (countLesson != null) {
+    parsedCountLesson = Number(countLesson);
+    if (!Number.isInteger(parsedCountLesson) || parsedCountLesson < 1) {
+      return res.status(400).json({ error: 'ข้อมูลบทเรียนหรือการเข้าสู่ระบบไม่ถูกต้อง' });
+    }
+  }
+
   try {
-    const data = await edClient.completeLesson(lessonid, itemId, recid, videoDuration, token);
+    const data = await edClient.completeLesson(lessonid, itemId, recid, videoDuration, token, {
+      lessonIndex: parsedLessonIndex,
+      countLesson: parsedCountLesson
+    });
     return res.status(200).json(data);
   } catch (error) {
     console.error(`[/api/sync/lesson/${itemId}] HTTP ${error.status || 502}: ${error.message}`);

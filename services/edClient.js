@@ -331,20 +331,31 @@ async function postHeartbeat(payload, token) {
 
 // Progressive heartbeat steps for videos: 0%, 25%, 50%, 75%, 90%, 100%.
 // Docs (duration = 0) keep the single-shot final step to preserve live behavior.
-function buildHeartbeatSteps(duration) {
+// For multi-lesson items (countLesson > 1), complete_lesson tracks cumulative
+// completed count: intermediate steps use (lessonIndex - 1), final step uses lessonIndex.
+function buildHeartbeatSteps(duration, options = {}) {
   const videoDuration = Number(duration) || 0;
+  const lessonIndex = Number.isFinite(Number(options.lessonIndex)) && Number(options.lessonIndex) > 0
+    ? Math.trunc(Number(options.lessonIndex))
+    : 1;
+  const countLesson = Number.isFinite(Number(options.countLesson)) && Number(options.countLesson) > 0
+    ? Math.trunc(Number(options.countLesson))
+    : 1;
+  const intermediateComplete = lessonIndex - 1;
+  const finalComplete = lessonIndex;
+
   if (videoDuration === 0) {
-    return [{ percent: 100, position: 0, view_time: 0, ended: 1, item_complete: 'Y', complete_lesson: 1 }];
+    return [{ percent: 100, position: 0, view_time: 0, ended: 1, item_complete: 'Y', complete_lesson: finalComplete }];
   }
 
   // 0%, 25%, 50%, 75%, 90%, 100%
   const steps = [
-    { percent: 0, position: 0, view_time: 0, ended: 0, item_complete: 'N', complete_lesson: 0 },
-    { percent: 25, position: Math.floor(videoDuration * 0.25), view_time: Math.floor(videoDuration * 0.25), ended: 0, item_complete: 'N', complete_lesson: 0 },
-    { percent: 50, position: Math.floor(videoDuration * 0.50), view_time: Math.floor(videoDuration * 0.50), ended: 0, item_complete: 'N', complete_lesson: 0 },
-    { percent: 75, position: Math.floor(videoDuration * 0.75), view_time: Math.floor(videoDuration * 0.75), ended: 0, item_complete: 'N', complete_lesson: 0 },
-    { percent: 90, position: Math.floor(videoDuration * 0.90), view_time: Math.floor(videoDuration * 0.90), ended: 0, item_complete: 'N', complete_lesson: 0 },
-    { percent: 100, position: videoDuration, view_time: videoDuration, ended: 1, item_complete: 'Y', complete_lesson: 1 }
+    { percent: 0, position: 0, view_time: 0, ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
+    { percent: 25, position: Math.floor(videoDuration * 0.25), view_time: Math.floor(videoDuration * 0.25), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
+    { percent: 50, position: Math.floor(videoDuration * 0.50), view_time: Math.floor(videoDuration * 0.50), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
+    { percent: 75, position: Math.floor(videoDuration * 0.75), view_time: Math.floor(videoDuration * 0.75), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
+    { percent: 90, position: Math.floor(videoDuration * 0.90), view_time: Math.floor(videoDuration * 0.90), ended: 0, item_complete: 'N', complete_lesson: intermediateComplete },
+    { percent: 100, position: videoDuration, view_time: videoDuration, ended: 1, item_complete: 'Y', complete_lesson: finalComplete }
   ];
   // Dedupe consecutive identical positions (very short videos round to the
   // same second); always keep the final 100% step.
@@ -358,9 +369,15 @@ function heartbeatStepDelayMs() {
 
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function completeLesson(lessonId, itemId, recid, duration, token) {
+async function completeLesson(lessonId, itemId, recid, duration, token, options = {}) {
   const videoDuration = Number(duration) || 0;
-  const steps = buildHeartbeatSteps(videoDuration);
+  const lessonIndex = Number.isFinite(Number(options.lessonIndex)) && Number(options.lessonIndex) > 0
+    ? Math.trunc(Number(options.lessonIndex))
+    : 1;
+  const countLesson = Number.isFinite(Number(options.countLesson)) && Number(options.countLesson) > 0
+    ? Math.trunc(Number(options.countLesson))
+    : 1;
+  const steps = buildHeartbeatSteps(videoDuration, { lessonIndex, countLesson });
   let lastResponse = null;
 
   // Send progressive steps with a real pause between them so upstream
@@ -380,7 +397,7 @@ async function completeLesson(lessonId, itemId, recid, duration, token) {
       percent: step.percent,
       full_time: videoDuration,
       item_complete: step.item_complete,
-      count_lesson: 1,
+      count_lesson: countLesson,
       complete_lesson: step.complete_lesson,
       skipped: false
     }, token);

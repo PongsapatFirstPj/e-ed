@@ -1561,10 +1561,14 @@ async function openCourse(course, push = true, { isCancelled = () => false } = {
   if (!itemsLoaded) throw new Error('โหลดเนื้อหารายวิชาไม่สำเร็จ');
 }
 
-async function postLessonCompletion(itemId, recid, lesson) {
+async function postLessonCompletion(itemId, recid, lesson, lessonIndex, countLesson) {
   const lessonid = Number(lesson.lessonid || lesson.id || '');
   const duration = Number(lesson.duration || 0);
   if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
+
+  const payload = { lessonid, recid, duration };
+  if (lessonIndex != null) payload.lessonIndex = lessonIndex;
+  if (countLesson != null) payload.countLesson = countLesson;
 
   const response = await fetch(`/api/sync/lesson/${itemId}`, {
     method: 'POST',
@@ -1574,7 +1578,7 @@ async function postLessonCompletion(itemId, recid, lesson) {
         'X-EED-Token': token,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ lessonid, recid, duration })
+    body: JSON.stringify(payload)
   });
   const data = await response.json();
   if (!response.ok) {
@@ -1587,6 +1591,7 @@ async function postLessonCompletion(itemId, recid, lesson) {
     error.status = response.status;
     throw error;
   }
+  return data;
 }
 
 async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText) {
@@ -1600,7 +1605,19 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
       btn.textContent = lessons.length > 1
         ? `กำลังดำเนินการ (${i + 1}/${lessons.length})...`
         : pendingText;
-      await postLessonCompletion(itemId, recid, lessons[i]);
+      const result = await postLessonCompletion(
+        itemId,
+        recid,
+        lessons[i],
+        i + 1,
+        lessons.length
+      );
+      // For multi-lesson items, verify upstream confirmed completion before
+      // advancing; sub-lesson N must reach 100% (item_complete='Y') before
+      // sub-lesson N+1 can complete without 403 "ต้องดูบทก่อนหน้าให้ครบ 60% ก่อน".
+      if (lessons.length > 1 && result?.item_complete !== 'Y') {
+        throw new Error('e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+      }
       if (i < lessons.length - 1) await delay(1000);
     }
     btn.textContent = 'เสร็จสิ้น';
