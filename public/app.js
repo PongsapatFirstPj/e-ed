@@ -1051,7 +1051,7 @@ async function pollSyncJob(jobId, btn, questionCount) {
     const remaining = Math.max(0, Number(data.remainingSeconds) || 0);
     if (btn) {
       btn.textContent = remaining > 0
-        ? `Reviewing ${questionCount} questions... submitting in ${remaining}s`
+        ? `ทบทวน ${questionCount} ข้อ (${remaining}s)`
         : 'กำลังส่งคำตอบ...';
     }
     await delay(2000);
@@ -1611,7 +1611,10 @@ async function processItemSync(btn, course, itemData) {
 
     const questionCount = stateList.length;
     const perQuestionSeconds = Math.max(1, Number(reviewDelayInput.value) || 3);
-    const totalDelayMs = Math.min(300000, Math.round(questionCount * perQuestionSeconds * 1000 * (0.95 + Math.random() * 0.1)));
+    // For large quizzes (>20 questions), enforce minimum 5.5s per question to meet upstream pacing requirements
+    const effectivePerQuestionSeconds = questionCount > 20 ? Math.max(5.5, perQuestionSeconds) : perQuestionSeconds;
+    // Raise cap from 300s to 900s to accommodate large quizzes without premature pacing errors
+    const totalDelayMs = Math.min(900000, Math.round(questionCount * effectivePerQuestionSeconds * 1000 * (0.95 + Math.random() * 0.1)));
     let loggedFirst = false;
     const pushState = async () => {
       const payload = {
@@ -1630,26 +1633,44 @@ async function processItemSync(btn, course, itemData) {
         delayMs: totalDelayMs
       };
 
-      const res = await fetch(`/api/sync/batch/${itemId}`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-EED-Token': token,
-          'X-Request-Interval-Seconds': requestIntervalInput.value,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
+      let res;
+      let data;
+      let retryCount = 0;
+      const maxRetries = 2;
 
-      let data = await res.json();
-      if (res.status === 202 && data.jobId) {
-        // Background job: poll until the dwell + sendAnswer finish.
-        data = await pollSyncJob(data.jobId, btn, stateList.length);
-      } else if (!res.ok) {
-        const error = new Error(data.error || `ส่งคำตอบไม่สำเร็จ (${res.status})`);
-        error.status = res.status;
-        throw error;
-      }
+      do {
+        res = await fetch(`/api/sync/batch/${itemId}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-EED-Token': token,
+            'X-Request-Interval-Seconds': requestIntervalInput.value,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        data = await res.json();
+        
+        if (res.status === 202 && data.jobId) {
+          // Background job: poll until the dwell + sendAnswer finish.
+          data = await pollSyncJob(data.jobId, btn, stateList.length);
+          break;
+        } else if (!res.ok) {
+          // Auto-retry HTTP 403 pacing errors ("ใจเย็น ค่อย ๆ ทบทวนข้อสอบก่อน")
+          if (res.status === 403 && /ใจเย็น|ทบทวน|pacing/.test(data.error || '') && retryCount < maxRetries) {
+            retryCount++;
+            console.log(`[Quiz] Pacing error 403, retrying (${retryCount}/${maxRetries}) after 60s...`);
+            await new Promise(resolve => setTimeout(resolve, 60000));
+            continue;
+          }
+          const error = new Error(data.error || `ส่งคำตอบไม่สำเร็จ (${res.status})`);
+          error.status = res.status;
+          throw error;
+        }
+        break;
+      } while (retryCount <= maxRetries);
+
       if (!loggedFirst) {
         console.log('sendAnswer response:', data);
         loggedFirst = true;
@@ -1675,24 +1696,45 @@ async function processItemSync(btn, course, itemData) {
     // remainingSeconds onto the button every 2s until it completes.
     let recordRes;
     let recordResult;
-    recordRes = await fetch(`/api/sync/record/${itemId}`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'X-EED-Token': token,
-        'X-Request-Interval-Seconds': requestIntervalInput.value,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ recid, openid, courseid: courseId, delayMs: totalDelayMs })
-    });
-    recordResult = await recordRes.json();
-    if (recordRes.status === 202 && recordResult.jobId) {
-      recordResult = await pollSyncJob(recordResult.jobId, btn, questionCount);
-    } else if (!recordRes.ok) {
-      const error = new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
-      error.status = recordRes.status;
-      throw error;
-    }
+    let recordRetryCount = 0;
+    const recordMaxRetries = 2;
+
+    do {
+      try {
+        recordRes = await fetch(`/api/sync/record/${itemId}`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-EED-Token': token,
+            'X-Request-Interval-Seconds': requestIntervalInput.value,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ recid, openid, courseid: courseId, delayMs: totalDelayMs })
+        });
+        recordResult = await recordRes.json();
+
+        if (recordRes.status === 202 && recordResult.jobId) {
+          recordResult = await pollSyncJob(recordResult.jobId, btn, questionCount);
+          break;
+        } else if (!recordRes.ok) {
+          // Auto-retry HTTP 403 pacing errors for record endpoint
+          if (recordRes.status === 403 && /ใจเย็น|ทบทวน|pacing/.test(recordResult.error || '') && recordRetryCount < recordMaxRetries) {
+            recordRetryCount++;
+            console.log(`[Quiz] Record pacing error 403, retrying (${recordRetryCount}/${recordMaxRetries}) after 60s...`);
+            await new Promise(resolve => setTimeout(resolve, 60000));
+            continue;
+          }
+          const error = new Error(recordResult.error || `โหลดคำตอบที่บันทึกไว้ไม่สำเร็จ (${recordRes.status})`);
+          error.status = recordRes.status;
+          throw error;
+        }
+        break;
+      } catch (error) {
+        console.error('[Quiz] Record request failed:', error.message);
+        throw error;
+      }
+    } while (recordRetryCount <= recordMaxRetries);
+   
     if (recordResult.complete) {
       const cachedScore = extractScore(recordResult.data);
       btn.disabled = false;
