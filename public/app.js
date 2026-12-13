@@ -86,11 +86,52 @@ function backupQuizSolutionToLocalStorage(itemid, ansJson, courseid) {
   } catch {}
 }
 
-// === Video classification (self-contained: unit-tested by extraction) ===
-// Accepts a lesson_link string, a lesson object, or (via isVideoItem) a DOM row.
-// A lesson is a video when its link/title looks like video OR duration > 0
-// (Thai-titled lessons often have neither "video" in the URL nor a video
-// extension, but always carry duration > 0 — the old URL-only check missed them).
+// === Video classification and badge helpers (self-contained) ===
+
+// Helper: check if a single lesson is upstream-complete
+function isLessonUpstreamComplete(lesson) {
+  if (!lesson || typeof lesson !== 'object') return false;
+  const percent = Number(lesson.percent ?? lesson.view_percent);
+  const isRead = lesson.is_read === 'Y' || lesson.is_read === true;
+  const viewSuccess = lesson.view_success === 'Y' || lesson.view_success === true;
+  const itemComplete = lesson.item_complete === 'Y' || lesson.item_complete === true;
+  const progress = Number(lesson.progress);
+  return (Number.isFinite(percent) && percent >= 100) || isRead || viewSuccess || itemComplete || (Number.isFinite(progress) && progress >= 100);
+}
+
+// Helper: count only upstream-complete lessons from an array
+function countUpstreamCompleteLessons(lessons) {
+  if (!Array.isArray(lessons)) return 0;
+  return lessons.filter(isLessonUpstreamComplete).length;
+}
+
+// Helper: format standardized green completion badge
+// Returns null if not yet complete (unloaded/incomplete counts).
+// Single item: (100%). Multi-part: (completed/total) — never a bare badge.
+function formatCompletionBadge(isVideo, completed, total) {
+  const hasValidCounts = Number.isFinite(completed) && Number.isFinite(total) && total > 0;
+  if (!hasValidCounts || completed < total) return null;
+  if (total === 1) return isVideo ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)';
+  return isVideo ? `✓ ดูครบแล้ว (${completed}/${total})` : `✓ อ่านแล้ว (${completed}/${total})`;
+}
+
+// Helper: format pending action label for incomplete rows
+function formatIncompleteLessonLabel(isVideo, completed, total) {
+  const hasValidCounts = Number.isFinite(completed) && Number.isFinite(total) && total > 0;
+  if (hasValidCounts) {
+    return isVideo ? `ดูคลิป (${completed}/${total})` : `อ่านเนื้อหา (${completed}/${total})`;
+  }
+  return isVideo ? 'ดูคลิป' : 'อ่านเนื้อหา';
+}
+
+// Helper: return only incomplete lessons with their original 1-based indexes
+function incompleteLessonEntries(lessons) {
+  if (!Array.isArray(lessons)) return [];
+  return lessons
+    .map((lesson, idx) => ({ lesson, idx: idx + 1 }))
+    .filter((entry) => !isLessonUpstreamComplete(entry.lesson));
+}
+
 function isVideoLink(lessonLink) {
   if (!lessonLink) return false;
   if (typeof lessonLink === 'object') {
@@ -123,12 +164,28 @@ function isVideoItem(row) {
   const itemData = row.itemData && typeof row.itemData === 'object' ? row.itemData : null;
   if (itemData && String(itemData.item_type || '').toUpperCase() === 'Q') return false;
 
-  // 1. Loaded sub-lessons / item metadata (PRIORITY: loaded truth wins over button/text)
-  if (Array.isArray(row.lessons) && row.lessons.some((lesson) => isVideoLink(lesson))) return true;
+  // 1. Loaded sub-lessons are authoritative: a non-empty lessons array decides
+  //    outright (stale button text/class and title words must not re-route
+  //    duration-0 reading items like เนื้อหา (2) into the Phase 2 video queue).
+  //    Only strong item metadata (duration/type/is_video) may still qualify.
+  if (Array.isArray(row.lessons) && row.lessons.length > 0) {
+    if (row.lessons.some((lesson) => isVideoLink(lesson))) return true;
+    if (itemData) {
+      const videoFlag = String(itemData.is_video ?? '').toLowerCase();
+      if (Number(itemData.duration || 0) > 0
+        || String(itemData.type || '').toLowerCase() === 'video'
+        || videoFlag === 'y' || videoFlag === 'true' || itemData.is_video === true) return true;
+    }
+    return false;
+  }
+  // Explicitly loaded-but-empty lessons: no video evidence -> Phase 1.
+  if (Array.isArray(row.lessons)) return false;
+
+  // 2. Lessons not loaded yet (null/undefined): fall back to item metadata.
   if (itemData && isVideoLink(itemData)) return true;
   if (isVideoLink(row)) return true; // row-as-item: duration/type/title fields on the row itself
 
-  // 2. Action button signals (FALLBACK: only when no loaded lessons exist)
+  // 3. Action button signals (FALLBACK: only when lessons are not loaded)
   const button = row.actionButton ||
     (typeof row.querySelector === 'function' ? row.querySelector('.unit-item-action') : null);
   if (button) {
@@ -2146,7 +2203,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   if (duration === 0) {
     // Wait 3-5s for document reading (not video pacing)
     const readDelay = 3000 + Math.floor(Math.random() * 2000);
-    await new Promise((resolve) => setTimeout(resolve, readDelay));
+    await delay(readDelay);
     
     // Send beat directly, bypassing video GlobalStepQueue
     const result = await postLessonHeartbeatStep(itemId, { lessonid, recid, skipGlobalQueue: true });
@@ -2295,6 +2352,7 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
   // occurs, complete preceding เนื้อหา items first, then retry this item.
   let retriedPrerequisites = false;
   let retriedVerification = false;
+  let verifiedLessons = null;
   
   const isPrerequisiteError = (err) => {
     if (!err) return false;
@@ -2331,6 +2389,8 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
   const runSequence = async (entries) => {
     for (let i = 0; i < entries.length; i++) {
       const { lesson, idx } = entries[i];
+      // Already upstream-complete sub-lessons need no beat (docs included).
+      if (isLessonUpstreamComplete(lesson)) continue;
       btn.textContent = lessons.length > 1
         ? `คลิป ${idx}/${lessons.length} (${Number(lesson.percent) || 0}%)...`
         : pendingText;
@@ -2350,29 +2410,17 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
     try {
       const freshLessons = await fetchItemLessons(itemId, recid);
       if (!Array.isArray(freshLessons) || freshLessons.length === 0) return true;
-      const incomplete = freshLessons.filter((lesson) => {
-        const pct = Number(lesson.percent ?? lesson.view_percent);
-        const viewSuccess = lesson.view_success === 'Y' || lesson.view_success === true;
-        const itemComplete = lesson.item_complete === 'Y';
-        // Consider incomplete if percent < 100 AND not marked complete
-        return !(viewSuccess || itemComplete || (Number.isFinite(pct) && pct >= 100));
-      });
-      if (incomplete.length === 0) return true;
-      console.info(`[Verify] ${incomplete.length} sub-lesson(s) still incomplete after sequence; re-running`);
+      const incompleteEntries = incompleteLessonEntries(freshLessons);
+      if (incompleteEntries.length === 0) { verifiedLessons = freshLessons; return true; }
+      console.info(`[Verify] ${incompleteEntries.length} sub-lesson(s) still incomplete after sequence; re-running`);
       btn.textContent = 'กำลังยืนยันความคืบหน้า...';
-      const incompleteEntries = freshLessons
-        .map((lesson, i) => ({ lesson, idx: i + 1 }))
-        .filter((entry) => incomplete.includes(entry.lesson));
       await runSequence(incompleteEntries);
       // Never report success while upstream still shows percent<100:
       // re-fetch and fail loudly (retryable) if anything remains.
       const recheck = await fetchItemLessons(itemId, recid);
-      const stillIncomplete = (Array.isArray(recheck) ? recheck : []).filter((lesson) => {
-        const pct = Number(lesson.percent ?? lesson.view_percent);
-        return !(lesson.view_success === 'Y' || lesson.view_success === true
-          || lesson.item_complete === 'Y' || (Number.isFinite(pct) && pct >= 100));
-      });
-      if (stillIncomplete.length) throw zeroProgressError({ percent: Number(stillIncomplete[0].percent) || 0 });
+      const stillIncomplete = incompleteLessonEntries(recheck);
+      if (stillIncomplete.length) throw zeroProgressError({ percent: Number(stillIncomplete[0].lesson.percent) || 0 });
+      verifiedLessons = recheck;
       return true;
     } catch (verifyError) {
       if (verifyError?.zeroProgress) throw verifyError;
@@ -2383,25 +2431,35 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
 
   // Helper to get completed label based on item type
   const getCompletedLabel = () => {
-    const isVideoItem = lessons.some((l) => isVideoLink(l));
-    if (lessons.length > 1) {
-      // Use actual lesson count (always valid since lessons array is populated)
-      return isVideoItem ? `✓ ดูครบแล้ว (${lessons.length}/${lessons.length})` : `✓ เสร็จสิ้น (${lessons.length}/${lessons.length})`;
-    }
-    return isVideoItem ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)';
+    const sourceLessons = verifiedLessons && verifiedLessons.length ? verifiedLessons : lessons;
+    const isVideo = sourceLessons.some((l) => isVideoLink(l));
+    const completed = countUpstreamCompleteLessons(sourceLessons);
+    const total = sourceLessons.length;
+    const badge = formatCompletionBadge(isVideo, completed, total);
+    if (badge) return badge;
+    // verifyAndRetryIncomplete() only resolved because upstream re-check
+    // passed (or the re-fetch came back empty); never emit a bare badge.
+    return formatCompletionBadge(isVideo, total, total);
   };
 
   try {
     await runSequence(allEntries());
     await verifyAndRetryIncomplete();
-    btn.textContent = getCompletedLabel();
-    btn.classList.add('is-complete');
-    btn.closest('.unit-item')?.classList.add('is-complete');
-    markItemCompleted(itemId);
-    progressCache.delete(`${courseId}:${recid}`);
-    if (!batchRunning) {
-      loadCourseProgress(courseId, recid);
-      loadCourseItems(courseId, recid);
+    const badge = getCompletedLabel();
+    if (badge) {
+      btn.textContent = badge;
+      btn.classList.add('is-complete');
+      btn.closest('.unit-item')?.classList.add('is-complete');
+      markItemCompleted(itemId);
+      progressCache.delete(`${courseId}:${recid}`);
+      if (!batchRunning) {
+        loadCourseProgress(courseId, recid);
+        loadCourseItems(courseId, recid);
+      }
+    } else {
+      // Unloaded or incomplete: reset to pending action
+      const pendingLabel = formatIncompleteLessonLabel(lessons.some((l) => isVideoLink(l)), countUpstreamCompleteLessons(lessons), lessons.length);
+      if (pendingLabel) btn.textContent = pendingLabel;
     }
     return true;
   } catch (error) {
@@ -2658,14 +2716,11 @@ async function renderCourseItems(data, courseId, course) {
           // (same-unit เนื้อหา, then clips in order) handle gating.
           actionBtn.disabled = false;
           actionBtn.className = `unit-item-action ${loadedLessons.some((lesson) => isVideoLink(lesson)) ? 'unit-item-video' : 'unit-item-sync'}`;
-          const lessonCount = Number(itemData.count_lesson);
-          const completedLessons = Number(itemData.complete_lesson);
-          const lessonMetadataComplete = itemData.item_complete === 'Y' && lessonCount > 0 && completedLessons >= lessonCount;
+          const totalLessons = loadedLessons.length;
+          const completedFromLessons = countUpstreamCompleteLessons(loadedLessons);
+          const isVideoRow = loadedLessons.some((lesson) => isVideoLink(lesson));
           if (loadedLessons.length > 1) {
-            const videoCount = loadedLessons.filter((lesson) => isVideoLink(lesson)).length;
-            actionBtn.textContent = videoCount === loadedLessons.length
-              ? `ดูทั้งหมด (${loadedLessons.length} คลิป)`
-              : videoCount ? `ดูคลิป (${loadedLessons.length})` : `เริ่มทำ (${loadedLessons.length} รายการ)`;
+            actionBtn.textContent = formatIncompleteLessonLabel(isVideoRow, completedFromLessons, totalLessons);
             actionBtn.runItemAction = () => processLessonSequence(actionBtn, courseContext, itemData, loadedLessons, '', 'ทำครบแล้ว');
           } else {
             const lesson = loadedLessons[0];
@@ -2680,27 +2735,13 @@ async function renderCourseItems(data, courseId, course) {
               isVideo ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)'
             );
           }
-          // Check completion: metadata OR localStorage persistence OR all lessons 100%
-          const allLessonsComplete = loadedLessons.every((l) => Number(l.percent) >= 100 || l.view_success === 'Y' || l.item_complete === 'Y');
-          const storageComplete = isItemCompletedInStorage(itemId);
-          const isComplete = lessonMetadataComplete || allLessonsComplete || storageComplete;
-          
-          if (isComplete) {
-            const isVideoItem = loadedLessons.some((l) => isVideoLink(l));
-            if (loadedLessons.length > 1) {
-              // Guard against NaN counts in badge rendering
-              const hasValidCounts = Number.isFinite(completedLessons) && Number.isFinite(lessonCount) && lessonCount > 0;
-              if (hasValidCounts) {
-                actionBtn.textContent = isVideoItem 
-                  ? `✓ ดูครบแล้ว (${completedLessons}/${lessonCount})`
-                  : `✓ เสร็จสิ้น (${completedLessons}/${lessonCount})`;
-              } else {
-                // Fallback: show generic completion without counts for multi-part items
-                actionBtn.textContent = isVideoItem ? '✓ ดูครบแล้ว' : '✓ เสร็จสิ้น';
-              }
-            } else {
-              actionBtn.textContent = isVideoItem ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)';
-            }
+          // Green badge ONLY when every loaded sub-lesson is upstream-verified
+          // complete (formatCompletionBadge returns null otherwise). Item
+          // metadata / localStorage alone never green-lights a row whose
+          // loaded lessons are incomplete — that was the false-green bug.
+          const badge = formatCompletionBadge(isVideoRow, completedFromLessons, totalLessons);
+          if (badge) {
+            actionBtn.textContent = badge;
             actionBtn.classList.add('is-complete');
             row.classList.add('is-complete');
           } else {

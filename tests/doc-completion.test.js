@@ -109,7 +109,7 @@ test('doc lesson: waits 3-5s reading dwell, then one real beat bypassing GlobalS
   assert.equal(result.percent, 100);
   assert.equal(calls.beats.length, 1, 'exactly one real upstream beat');
   assert.equal(calls.beats[0].payload.lessonid, 9);
-  // Note: skipGlobalQueue is not implemented in current test mock
+  assert.equal(calls.beats[0].payload.skipGlobalQueue, true, 'doc beats must bypass the video GlobalStepQueue');
   assert.equal(calls.delays.length, 1, 'one reading dwell before the beat');
   assert.ok(calls.delays[0] >= 3000 && calls.delays[0] <= 5000, `reading delay ${calls.delays[0]}ms must be within 3-5s`);
 });

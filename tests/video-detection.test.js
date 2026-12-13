@@ -16,7 +16,9 @@ assert.ok(start >= 0 && end > start, 'video classification block must exist in p
 const block = appSource.slice(start, end);
 const { isVideoLink, isVideoItem } = new Function(`${block}; return { isVideoLink, isVideoItem };`)();
 
-function fakeRow({ buttonText = '', lessons = [], itemData = {}, isQuiz, href = '', dataset, withVideoClass = false } = {}) {
+// lessons: null = sub-lessons NOT loaded yet (button/metadata fallback applies);
+// lessons: []  = loaded but empty (authoritative "no video" — see phase2-routing).
+function fakeRow({ buttonText = '', lessons = null, itemData = {}, isQuiz, href = '', dataset, withVideoClass = false } = {}) {
   const row = {
     actionButton: {
       textContent: buttonText,

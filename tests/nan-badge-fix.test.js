@@ -96,30 +96,20 @@ test('title with (3) indicates multi-part', () => {
   assert.equal(isRowCompleted(row), false);
 });
 
-// --- Badge rendering guards ---
-test('badge rendering: NaN counts should not produce (NaN/NaN) text', () => {
-  // Simulate the badge rendering logic from app.js line 2642-2644
-  const completedLessons = Number(undefined); // NaN
-  const lessonCount = Number(undefined); // NaN
-  
-  // The fix should guard against NaN before rendering
-  const hasValidCounts = Number.isFinite(completedLessons) && Number.isFinite(lessonCount) && lessonCount > 0;
-  const badgeText = hasValidCounts 
-    ? `✓ เสร็จสิ้น (${completedLessons}/${lessonCount})`
-    : '✓ เสร็จสิ้น'; // fallback without counts
-    
-  assert.ok(!badgeText.includes('NaN'), 'badge text must NOT contain NaN');
-  assert.equal(hasValidCounts, false, 'undefined counts are not valid');
+// --- Badge rendering guards (real helper from public/app.js) ---
+const badgeBlockStart = appSource.indexOf('// === Video classification and badge helpers');
+const badgeBlockEnd = appSource.indexOf('// Completed items persistence');
+const { formatCompletionBadge } = new Function(
+  `${appSource.slice(badgeBlockStart, badgeBlockEnd)}; return { formatCompletionBadge };`
+)();
+
+test('badge rendering: NaN counts produce NO green badge (never bare, never NaN/NaN)', () => {
+  const badge = formatCompletionBadge(false, Number(undefined), Number(undefined));
+  assert.equal(badge, null, 'unloaded counts must not render a green badge');
 });
 
-test('badge rendering: valid counts produce correct format', () => {
-  const completedLessons = 2;
-  const lessonCount = 2;
-  
-  const hasValidCounts = Number.isFinite(completedLessons) && Number.isFinite(lessonCount) && lessonCount > 0;
-  const badgeText = hasValidCounts 
-    ? `✓ เสร็จสิ้น (${completedLessons}/${lessonCount})`
-    : '✓ เสร็จสิ้น';
-    
-  assert.equal(badgeText, '✓ เสร็จสิ้น (2/2)');
+test('badge rendering: valid counts produce standardized format', () => {
+  assert.equal(formatCompletionBadge(false, 2, 2), '✓ อ่านแล้ว (2/2)');
+  assert.equal(formatCompletionBadge(true, 2, 2), '✓ ดูครบแล้ว (2/2)');
+  assert.equal(formatCompletionBadge(false, 1, 1), '✓ อ่านแล้ว (100%)');
 });
