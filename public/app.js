@@ -123,7 +123,12 @@ function isVideoItem(row) {
   const itemData = row.itemData && typeof row.itemData === 'object' ? row.itemData : null;
   if (itemData && String(itemData.item_type || '').toUpperCase() === 'Q') return false;
 
-  // 1. Action button signals
+  // 1. Loaded sub-lessons / item metadata (PRIORITY: loaded truth wins over button/text)
+  if (Array.isArray(row.lessons) && row.lessons.some((lesson) => isVideoLink(lesson))) return true;
+  if (itemData && isVideoLink(itemData)) return true;
+  if (isVideoLink(row)) return true; // row-as-item: duration/type/title fields on the row itself
+
+  // 2. Action button signals (FALLBACK: only when no loaded lessons exist)
   const button = row.actionButton ||
     (typeof row.querySelector === 'function' ? row.querySelector('.unit-item-action') : null);
   if (button) {
@@ -136,11 +141,6 @@ function isVideoItem(row) {
     if (String(ds.type || '').toLowerCase() === 'video' || ds.video === 'true' || ds.isVideo === 'true') return true;
     if (button.href && isVideoLink(String(button.href))) return true;
   }
-
-  // 2. Loaded sub-lessons / item metadata
-  if (Array.isArray(row.lessons) && row.lessons.some((lesson) => isVideoLink(lesson))) return true;
-  if (itemData && isVideoLink(itemData)) return true;
-  if (isVideoLink(row)) return true; // row-as-item: duration/type/title fields on the row itself
 
   // 3. Rendered title text (Thai titles mentioning clips/videos)
   if (typeof row.querySelector === 'function') {
@@ -1091,10 +1091,22 @@ async function fetchKvSave(prompt, option) {
 
 function isRowCompleted(row, button = row.actionButton) {
   if (!button) return false;
-  // Upstream truth wins over button text: a row whose sub-lessons are
-  // all at percent>=100 is complete even if its label is stale.
-  if (Array.isArray(row.lessons) && row.lessons.length > 0
-    && row.lessons.every((lesson) => Number(lesson.percent) >= 100)) return true;
+  
+  // Upstream truth wins over button text: check all completion signals
+  if (Array.isArray(row.lessons) && row.lessons.length > 0) {
+    const allLessonsComplete = row.lessons.every((lesson) => {
+      const percent = Number(lesson.percent);
+      const isRead = lesson.is_read === 'Y' || lesson.is_read === true;
+      const viewSuccess = lesson.view_success === 'Y' || lesson.view_success === true;
+      const itemComplete = lesson.item_complete === 'Y' || lesson.item_complete === true;
+      const progress = Number(lesson.progress);
+      
+      // Any upstream completion signal means this lesson is done
+      return (percent >= 100) || isRead || viewSuccess || itemComplete || (progress >= 100);
+    });
+    if (allLessonsComplete) return true;
+  }
+  
   const text = button.textContent.trim();
   // Live pacing labels like "คลิป 1/2 (60%)..." are never complete.
   const pctMatch = text.match(/\(\s*(\d+(?:\.\d+)?)\s*%\s*\)/);
@@ -1995,10 +2007,13 @@ const LESSON_STEP_SECONDS = 20;
 async function postLessonHeartbeatStep(itemId, payload) {
   const maxRetries = 5;
   let retryCount = 0;
+  const skipGlobalQueue = payload.skipGlobalQueue === true;
 
   while (retryCount <= maxRetries) {
-    // Acquire the global step queue to enforce ≥1,500ms spacing between /step calls
-    await globalStepQueue.acquire();
+    // Only acquire global step queue for non-document beats
+    if (!skipGlobalQueue) {
+      await globalStepQueue.acquire();
+    }
 
     try {
       const response = await fetch(`/api/sync/lesson/${encodeURIComponent(itemId)}/step`, {
@@ -2044,11 +2059,15 @@ async function postLessonHeartbeatStep(itemId, payload) {
         throw error;
       }
 
-      globalStepQueue.release();
+      if (!skipGlobalQueue) {
+        globalStepQueue.release();
+      }
       return data;
 
     } catch (error) {
-      globalStepQueue.release();
+      if (!skipGlobalQueue) {
+        globalStepQueue.release();
+      }
       if (error.status === 429) {
         const waitSeconds = Math.min(15, Math.pow(2, retryCount + 1) * 5); // 5, 10, 20, 40, 80...
         await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
@@ -2075,10 +2094,19 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
   const label = () => (totalLessons > 1 ? `คลิป ${lessonIndex}/${totalLessons}` : 'คลิป');
 
-  // Document: one bare beat; upstream instantly reports percent=100.
+  // Document: 3-5s dwell + one real beat bypassing GlobalStepQueue
   if (duration === 0) {
-    const result = await postLessonHeartbeatStep(itemId, { lessonid, recid });
-    if (Number(result?.percent) >= 100) return result;
+    // Wait 3-5s for document reading (not video pacing)
+    const readDelay = 3000 + Math.floor(Math.random() * 2000);
+    await new Promise((resolve) => setTimeout(resolve, readDelay));
+    
+    // Send beat directly, bypassing video GlobalStepQueue
+    const result = await postLessonHeartbeatStep(itemId, { lessonid, recid, skipGlobalQueue: true });
+    
+    // Verify upstream completion before showing success (no false green)
+    if (Number(result?.percent) >= 100 || result?.is_read === 'Y' || result?.view_success === 'Y' || result?.item_complete === 'Y') {
+      return result;
+    }
     throw zeroProgressError(result);
   }
 

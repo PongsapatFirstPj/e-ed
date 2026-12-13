@@ -66,7 +66,7 @@ function requiredDwellMs(payload, delayOverride) {
   const count = Array.isArray(payload?.ans) ? payload.ans.length : 0;
   const raw = Number(delayOverride ?? payload?.delayMs);
   const fromClient = Number.isInteger(raw) && raw > 0 ? raw : 0;
-  return Math.min(300000, Math.max(fromClient, count * reviewPerQuestionMs(), reviewFloorMs()));
+  return Math.min(900000, Math.max(fromClient, count * reviewPerQuestionMs(), reviewFloorMs()));
 }
 
 // Returns the opened session entry for this token+item+recid, opening a
@@ -424,7 +424,7 @@ router.post('/sync/record/:itemId', async (req, res) => {
   if (interval == null) return;
   // shortcut: review waits cap at five minutes; raise with the frontend cap for longer quizzes.
   const delayMs = Number(req.body?.delayMs ?? 30000);
-  if (!Number.isInteger(delayMs) || delayMs < 0 || delayMs > 300000) {
+  if (!Number.isInteger(delayMs) || delayMs < 0 || delayMs > 900000) {
     return res.status(400).json({ error: 'ช่วงเวลาทบทวนไม่ถูกต้อง' });
   }
   try {
