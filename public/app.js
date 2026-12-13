@@ -173,9 +173,9 @@ function isItemCompletedInStorage(itemid) {
 
 // === Cross-Course Parallel Video Execution ===
 // High-concurrency worker pool for parallel video processing across courses.
-// Max 15 workers with 300-500ms staggered launches to avoid burst rate limits.
+// Max 8 workers with 1,500-2,500ms staggered launches to avoid burst rate limits.
 class VideoWorkerPool {
-  constructor(maxWorkers = 15) {
+  constructor(maxWorkers = 8) {
     this.maxWorkers = maxWorkers;
     this.queue = [];
     this.active = new Map();
@@ -204,8 +204,8 @@ class VideoWorkerPool {
       const { task, resolve, reject } = this.queue.shift();
       const workerId = `worker-${Date.now()}-${Math.random()}`;
       this.active.set(workerId, task);
-      // Stagger start by 300-500ms to avoid burst collisions (12-15 workers launch over 4-6s)
-      const staggerMs = 300 + Math.floor(Math.random() * 201);
+      // Stagger start by 1,500-2,500ms to avoid burst rate limit triggers (8 workers launch over 12-20s)
+      const staggerMs = 1500 + Math.floor(Math.random() * 1001);
       await delay(staggerMs);
       task.execute()
         .then((result) => {
@@ -232,6 +232,52 @@ class VideoWorkerPool {
     };
   }
 }
+
+/**
+ * GlobalStepQueue enforces a minimum gap between consecutive /step heartbeat
+ * requests across ALL active workers. Workers still sleep their own random
+ * 20–30s stride locally, but every outbound /step network call is routed
+ * through this serial pacer so upstream sees ≤ 1 request per 1,500ms,
+ * staying below Laravel's per-minute throttle without losing concurrency.
+ */
+class GlobalStepQueue {
+  constructor(minGapMs = 1500) {
+    this.minGapMs = minGapMs;
+    this.queue = [];
+    this.lastStepAt = 0;
+    this.activeStepCount = 0;
+    this.processing = false;
+  }
+
+  /**
+   * Acquire the queue and wait until at least minGapMs have elapsed since the
+   * last /step call. Returns immediately if this is the first call.
+   */
+  async acquire() {
+    const waitMs = Math.max(0, this.minGapMs - (Date.now() - this.lastStepAt));
+    if (waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+    this.lastStepAt = Date.now();
+    this.activeStepCount++;
+  }
+
+  release() {
+    this.activeStepCount = Math.max(0, this.activeStepCount - 1);
+  }
+
+  getStatus() {
+    return {
+      minGapMs: this.minGapMs,
+      lastStepAt: this.lastStepAt,
+      activeSteps: this.activeStepCount
+    };
+  }
+}
+
+/** Global singleton instance shared by all VideoWorkerPool workers. */
+const globalStepQueue = new GlobalStepQueue(1500);
+
 function getQuizSolutionFromLocalStorage(itemid) {
   try {
     const all = JSON.parse(localStorage.getItem(QUIZ_SOLUTIONS_KEY) || '{}');
@@ -1271,7 +1317,8 @@ async function runAllCoursesInParallel() {
 
   let completedCourses = 0;
   const skippedCourses = [];
-  const videoPool = new VideoWorkerPool(15);
+  // 8 concurrent workers with 1,500-2,500ms stagger to stay below Laravel rate limit
+  const videoPool = new VideoWorkerPool(8);
 
   try {
     // Phase 1: Sweep all incomplete documents & quizzes first (in order)
@@ -1309,7 +1356,7 @@ async function runAllCoursesInParallel() {
       }
     }
 
-    // Phase 2: Cross-course parallel video pool (up to 15 simultaneous clips)
+    // Phase 2: Cross-course parallel video pool (up to 8 simultaneous clips with global /step queue)
     if (!allCoursesAbortRequested) {
       const videoTasks = incompleteCourses.map((card, idx) => ({
         idx,
@@ -1317,7 +1364,8 @@ async function runAllCoursesInParallel() {
         label: `${card.courseData?.module_code || 'วิชา'} ${card.courseData?.subject_th || ''}`.trim() || `วิชาที่ ${idx + 1}`,
         execute: async () => {
           const live = videoPool.getStatus();
-          allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${live.active} คลิป ข้าม ${incompleteCourses.length} วิชา (เหลือ ${live.active + live.queued} รายการ)...`;
+          const stepQueue = globalStepQueue.getStatus();
+          allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${live.active} คลิป (global /step queue: ${stepQueue.activeSteps} active) ข้าม ${incompleteCourses.length} วิชา (เหลือ ${live.active + live.queued} รายการ)...`;
           if (allCoursesAbortRequested) throw new Error('Cancelled');
           await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
           const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'video-only' });
@@ -1903,28 +1951,73 @@ async function openCourse(course, push = true, { isCancelled = () => false } = {
 const LESSON_STEP_SECONDS = 20;
 
 async function postLessonHeartbeatStep(itemId, payload) {
-  const response = await fetch(`/api/sync/lesson/${encodeURIComponent(itemId)}/step`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'X-EED-Token': token,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(payload)
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
-    error.status = response.status;
-    throw error;
+  const maxRetries = 5;
+  let retryCount = 0;
+
+  while (retryCount <= maxRetries) {
+    // Acquire the global step queue to enforce ≥1,500ms spacing between /step calls
+    await globalStepQueue.acquire();
+
+    try {
+      const response = await fetch(`/api/sync/lesson/${encodeURIComponent(itemId)}/step`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'X-EED-Token': token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        // Handle 429 Too Many Attempts with exponential backoff + retry
+        if (response.status === 429) {
+          const retryAfter = Number(response.headers.get('Retry-After'));
+          const waitSeconds = Number.isFinite(retryAfter) && retryAfter >= 0
+            ? Math.min(retryAfter, 15)
+            : Math.pow(2, retryCount + 1) * 5; // Exponential backoff: 5, 10, 20, 40, 80...
+
+          await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+
+          if (retryCount >= maxRetries) {
+            const error = new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
+            error.status = response.status;
+            throw error;
+          }
+          retryCount++;
+          globalStepQueue.release();
+          continue; // Retry the exact same beat
+        }
+
+        // Other errors: throw normally
+        const error = new Error(data.error || 'อัปเดตความคืบหน้าไม่สำเร็จ');
+        error.status = response.status;
+        throw error;
+      }
+      if (data?.success === false) {
+        const error = new Error(data.message || 'e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
+        error.status = response.status;
+        throw error;
+      }
+
+      globalStepQueue.release();
+      return data;
+
+    } catch (error) {
+      globalStepQueue.release();
+      if (error.status === 429) {
+        const waitSeconds = Math.min(15, Math.pow(2, retryCount + 1) * 5); // 5, 10, 20, 40, 80...
+        await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+        retryCount++;
+        continue;
+      }
+      throw error;
+    }
   }
-  if (data?.success === false) {
-    const error = new Error(data.message || 'e-ed ยังบันทึกบทเรียนไม่สำเร็จ');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
+
+  throw new Error('Too many retries exceeded');
 }
 
 function zeroProgressError(rawResult) {

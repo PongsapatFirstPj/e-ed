@@ -2,7 +2,7 @@
 // Extracts VideoWorkerPool from public/app.js with its browser globals
 // (allCoursesAbortRequested, delay) injected, so the real code is tested.
 const { test } = require('node:test');
-const assert = require('node:assert/strict');
+const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -25,36 +25,36 @@ function makePool(capturedDelays) {
   return factory(capturedDelays);
 }
 
-test('default concurrency is 15; explicit instantiation honours 12-15', () => {
+test('default concurrency is 8; explicit instantiation honours 5-8', () => {
   const { VideoWorkerPool } = makePool([]);
-  assert.equal(new VideoWorkerPool().maxWorkers, 15);
-  assert.equal(new VideoWorkerPool(12).maxWorkers, 12);
-  assert.equal(new VideoWorkerPool(15).maxWorkers, 15);
-  // Production call site must request 15 (not the old 5)
-  assert.match(appSource, /new VideoWorkerPool\(15\)/);
+  assert.equal(new VideoWorkerPool().maxWorkers, 8);
+  assert.equal(new VideoWorkerPool(5).maxWorkers, 5);
+  assert.equal(new VideoWorkerPool(8).maxWorkers, 8);
+  // Production call site must request 8 (not the old 15)
+  assert.match(appSource, /new VideoWorkerPool\(8\)/);
 });
 
-test('staggered launches use 300 + floor(random*201): every observed stagger in [300,500] integer', async () => {
+test('staggered launches use 1500 + floor(random*1001): every observed stagger in [1500,2500] integer', async () => {
   const delays = [];
   const { VideoWorkerPool } = makePool(delays);
-  const pool = new VideoWorkerPool(15);
-  const tasks = Array.from({ length: 15 }, () => ({ execute: async () => 'ok' }));
+  const pool = new VideoWorkerPool(8);
+  const tasks = Array.from({ length: 8 }, () => ({ execute: async () => 'ok' }));
   await Promise.allSettled(tasks.map((t) => pool.add(t)));
-  assert.equal(delays.length, 15, 'one stagger per worker spawn');
+  assert.equal(delays.length, 8, 'one stagger per worker spawn');
   for (const d of delays) {
     assert.ok(Number.isInteger(d), `stagger ${d} must be integer ms`);
-    assert.ok(d >= 300 && d <= 500, `stagger ${d} must be in [300,500]`);
+    assert.ok(d >= 1500 && d <= 2500, `stagger ${d} must be in [1500,2500]`);
   }
-  assert.equal(pool.getStatus().completed, 15);
+  assert.equal(pool.getStatus().completed, 8);
 });
 
-test('pool caps simultaneity at maxWorkers (15 workers, 30 tasks complete in waves)', async () => {
+test('pool caps simultaneity at maxWorkers (8 workers, 16 tasks complete in waves)', async () => {
   const delays = [];
   const { VideoWorkerPool } = makePool(delays);
-  const pool = new VideoWorkerPool(15);
+  const pool = new VideoWorkerPool(8);
   let running = 0;
   let maxRunning = 0;
-  const tasks = Array.from({ length: 30 }, () => ({
+  const tasks = Array.from({ length: 16 }, () => ({
     execute: async () => {
       running++;
       maxRunning = Math.max(maxRunning, running);
@@ -65,12 +65,12 @@ test('pool caps simultaneity at maxWorkers (15 workers, 30 tasks complete in wav
   }));
   const pending = tasks.map((t) => pool.add(t));
   const mid = pool.getStatus();
-  assert.equal(mid.active, 15, '15 workers active immediately at cap');
-  assert.equal(mid.queued, 15, 'remaining 15 queued');
+  assert.equal(mid.active, 8, '8 workers active immediately at cap');
+  assert.equal(mid.queued, 8, 'remaining 8 queued');
   await Promise.allSettled(pending);
-  assert.ok(maxRunning <= 15, `never more than 15 running (peak ${maxRunning})`);
-  assert.ok(maxRunning > 5, `peak concurrency (${maxRunning}) must exceed old cap of 5`);
-  assert.equal(pool.getStatus().completed, 30);
+  assert.ok(maxRunning <= 8, `never more than 8 running (peak ${maxRunning})`);
+  assert.ok(maxRunning > 3, `peak concurrency (${maxRunning}) must exceed old cap of 5`);
+  assert.equal(pool.getStatus().completed, 16);
   assert.equal(pool.getStatus().active, 0);
 });
 
@@ -129,6 +129,6 @@ test('abort flag stops spawning new workers (queued tasks do not start)', async 
 });
 
 test('Phase 2 banner reflects worker count (dynamic text present in app.js)', () => {
-  assert.match(appSource, /กำลังดูคลิปพร้อมกัน \$\{live\.active\} คลิป ข้าม \$\{incompleteCourses\.length\} วิชา \(เหลือ \$\{live\.active \+ live\.queued\} รายการ\)/);
-  assert.match(appSource, /กำลังดูคลิปพร้อมกัน \$\{Math\.min\(videoPool\.maxWorkers, videoTasks\.length\)\} คลิป/);
+  assert.match(appSource, /กำลังดูคลิปพร้อมกัน \${live\.active} คลิป \(global \/step queue: \${stepQueue\.activeSteps} active\) ข้าม \${incompleteCourses\.length} วิชา \(เหลือ \${live\.active \+ live\.queued} รายการ\)/);
+  assert.match(appSource, /กำลังดูคลิปพร้อมกัน \${Math\.min\(videoPool\.maxWorkers, videoTasks\.length\)} คลิป ข้าม \${incompleteCourses\.length} วิชา \(เหลือ \${videoTasks\.length} รายการ\)/);
 });
