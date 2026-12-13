@@ -1092,6 +1092,31 @@ async function fetchKvSave(prompt, option) {
 function isRowCompleted(row, button = row.actionButton) {
   if (!button) return false;
   
+  // Guard against false green badges: multi-part items with NaN counts or unloaded lessons
+  const text = button.textContent.trim();
+  
+  // Never treat NaN/NaN badges as complete
+  if (text.includes('NaN/NaN') || text.includes('(NaN/')) return false;
+  
+  // Multi-part items with parenthesized titles (e.g., "เนื้อหา (2)") are NOT complete 
+  // until lessons are loaded and verified
+  if (row.itemData && typeof row.itemData.title === 'string') {
+    const parenthesizedMatch = row.itemData.title.match(/\(\d+\)\s*$/);
+    if (parenthesizedMatch) {
+      // For multi-part items, require loaded AND verified lessons
+      if (!Array.isArray(row.lessons) || row.lessons.length === 0) return false;
+      const allLessonsComplete = row.lessons.every((lesson) => {
+        const percent = Number(lesson.percent);
+        const isRead = lesson.is_read === 'Y' || lesson.is_read === true;
+        const viewSuccess = lesson.view_success === 'Y' || lesson.view_success === true;
+        const itemComplete = lesson.item_complete === 'Y' || lesson.item_complete === true;
+        const progress = Number(lesson.progress);
+        return (percent >= 100) || isRead || viewSuccess || itemComplete || (progress >= 100);
+      });
+      return allLessonsComplete;
+    }
+  }
+  
   // Upstream truth wins over button text: check all completion signals
   if (Array.isArray(row.lessons) && row.lessons.length > 0) {
     const allLessonsComplete = row.lessons.every((lesson) => {
@@ -1107,7 +1132,6 @@ function isRowCompleted(row, button = row.actionButton) {
     if (allLessonsComplete) return true;
   }
   
-  const text = button.textContent.trim();
   // Live pacing labels like "คลิป 1/2 (60%)..." are never complete.
   const pctMatch = text.match(/\(\s*(\d+(?:\.\d+)?)\s*%\s*\)/);
   if (pctMatch && Number(pctMatch[1]) < 100) return false;
@@ -1171,10 +1195,34 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null 
       if (isCancelled() || batchAbortRequested) break;
       const { row, button } = rows[i];
       let needsReview = false;
-      if (isRowCompleted(row, button)) {
+      // Check if row is actually complete (guards against NaN badges and unloaded multi-part items)
+      const isActuallyComplete = isRowCompleted(row, button);
+      if (isActuallyComplete) {
         result.skippedCount++;
         courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (เสร็จแล้ว)`;
         continue;
+      }
+      
+      // For multi-part items with parenthesized titles but no loaded lessons, 
+      // fetch lessons first before processing
+      if (row.itemData && typeof row.itemData.title === 'string') {
+        const parenthesizedMatch = row.itemData.title.match(/\(\d+\)\s*$/);
+        if (parenthesizedMatch && (!Array.isArray(row.lessons) || row.lessons.length === 0)) {
+          try {
+            courseBatchStatus.textContent = `กำลังโหลดบทเรียนเพิ่มเติมสำหรับ ${row.itemData.title}...`;
+            const loadedLessons = await row.loadLessons();
+            row.initializeLessons(loadedLessons);
+            // Re-check completion after loading lessons
+            if (isRowCompleted(row, button)) {
+              result.skippedCount++;
+              courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (โหลดเสร็จแล้วเสร็จแล้ว)`;
+              continue;
+            }
+          } catch (error) {
+            console.warn('Failed to load lessons for multi-part item:', error);
+            // Continue with processing if lessons can't be loaded
+          }
+        }
       }
       // Filter support for two-phase processing (docs/quizzes first, then videos)
       // Uses isVideoItem(row) which checks button text, duration, and URL patterns
@@ -2337,6 +2385,7 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
   const getCompletedLabel = () => {
     const isVideoItem = lessons.some((l) => isVideoLink(l));
     if (lessons.length > 1) {
+      // Use actual lesson count (always valid since lessons array is populated)
       return isVideoItem ? `✓ ดูครบแล้ว (${lessons.length}/${lessons.length})` : `✓ เสร็จสิ้น (${lessons.length}/${lessons.length})`;
     }
     return isVideoItem ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)';
@@ -2639,9 +2688,16 @@ async function renderCourseItems(data, courseId, course) {
           if (isComplete) {
             const isVideoItem = loadedLessons.some((l) => isVideoLink(l));
             if (loadedLessons.length > 1) {
-              actionBtn.textContent = isVideoItem 
-                ? `✓ ดูครบแล้ว (${completedLessons}/${lessonCount})`
-                : `✓ เสร็จสิ้น (${completedLessons}/${lessonCount})`;
+              // Guard against NaN counts in badge rendering
+              const hasValidCounts = Number.isFinite(completedLessons) && Number.isFinite(lessonCount) && lessonCount > 0;
+              if (hasValidCounts) {
+                actionBtn.textContent = isVideoItem 
+                  ? `✓ ดูครบแล้ว (${completedLessons}/${lessonCount})`
+                  : `✓ เสร็จสิ้น (${completedLessons}/${lessonCount})`;
+              } else {
+                // Fallback: show generic completion without counts for multi-part items
+                actionBtn.textContent = isVideoItem ? '✓ ดูครบแล้ว' : '✓ เสร็จสิ้น';
+              }
             } else {
               actionBtn.textContent = isVideoItem ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)';
             }
