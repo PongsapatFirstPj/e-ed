@@ -346,7 +346,7 @@ class GlobalStepQueue {
 }
 
 /** Global singleton instance shared by all VideoWorkerPool workers. */
-// const globalStepQueue = new GlobalStepQueue(1500);
+const globalStepQueue = new GlobalStepQueue(1500);
 
 function getQuizSolutionFromLocalStorage(itemid) {
   try {
