@@ -47,6 +47,7 @@ const learnerGreeting = document.querySelector('#learner-greeting');
 const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
 const courseBatchStatus = document.querySelector('#course-batch-status');
 const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
+const skipCurrentCourseButton = document.querySelector('#skip-current-course-btn');
 const stopAllCoursesButton = document.querySelector('#stop-all-courses-btn');
 const allCoursesBatchStatus = document.querySelector('#all-courses-batch-status');
 const coursesHeadingActions = document.querySelector('.courses-heading-actions');
@@ -363,7 +364,80 @@ let batchAbortRequested = false;
 let batchCancelWait = null;
 let batchRunning = false;
 let allCoursesAbortRequested = false;
-const progressCache = new Map();
+
+// === Batch course ordering and skip helpers (self-contained) ===
+// "รันทุกวิชาตามลำดับ" runs standard courses first and defers English /
+// >60-item courses to the end. The skip flag aborts only the currently
+// active course (Phase 1 loop or Phase 2 task) without cancelling the batch.
+let skipCurrentCourse = false;
+let currentBatchCard = null;
+const skippedBatchCards = new Set();
+
+function getCourseTitleText(courseData) {
+  const course = courseData || {};
+  return [course.subject_th, course.name_th, course.name, course.subject_en, course.name_en, course.title]
+    .filter((value) => value != null && value !== '')
+    .join(' ');
+}
+
+function getCourseItemCount(card) {
+  const course = (card && card.courseData) || card || {};
+  const direct = [
+    course.item_count, course.total_items, course.total_item_count, course.item_total,
+    course.items_count, course.lesson_count, course.total_lessons, course.quiz_count,
+    course.total_quizzes, course.num_items, course.count,
+  ].map((value) => Number(value)).find((value) => Number.isFinite(value) && value > 0);
+  if (direct != null) return direct;
+  if (Array.isArray(course.items)) return course.items.length;
+  if (Array.isArray(course.lessons)) return course.lessons.length;
+  if (Array.isArray(course.quizzes)) return course.quizzes.length;
+  return 0;
+}
+
+function isDeferredBatchCourse(card) {
+  const course = (card && card.courseData) || card || {};
+  return /อังกฤษ|English/i.test(getCourseTitleText(course)) || getCourseItemCount(card) > 60;
+}
+
+function partitionBatchCourses(cards) {
+  const standardCourses = [];
+  const deferredCourses = [];
+  for (const card of cards || []) {
+    (isDeferredBatchCourse(card) ? deferredCourses : standardCourses).push(card);
+  }
+  return { standardCourses, deferredCourses, orderedCourses: [...standardCourses, ...deferredCourses] };
+}
+
+function setCurrentBatchCard(card) {
+  currentBatchCard = card || null;
+  skipCurrentCourse = false; // Reset skip flag for the new card
+}
+
+function clearCurrentBatchCard(card) {
+  if (!card || currentBatchCard === card) currentBatchCard = null;
+}
+
+function requestSkipCurrentCourse() {
+  if (currentBatchCard) skippedBatchCards.add(currentBatchCard);
+  skipCurrentCourse = true;
+}
+
+function wasBatchCourseSkipped(card) {
+  return !!card && skippedBatchCards.has(card);
+}
+
+function isBatchCourseCancelled(card, batchAborted = false) {
+  return !!batchAborted
+    || wasBatchCourseSkipped(card)
+    || (!!skipCurrentCourse && currentBatchCard === card);
+}
+
+function resetBatchSkipState() {
+  skipCurrentCourse = false;
+  currentBatchCard = null;
+  skippedBatchCards.clear();
+}
+
 let username = savedAuth?.username || '';
 let token = savedAuth?.token || '';
 
@@ -1219,6 +1293,18 @@ stopAllCourseButton.addEventListener('click', () => {
   courseBatchStatus.textContent = 'กำลังหยุดหลังรายการปัจจุบัน…';
 });
 
+skipCurrentCourseButton.addEventListener('click', () => {
+  if (skipCurrentCourse || !currentBatchCard) return; // Prevent multiple clicks / no active course
+
+  const courseName = getCourseTitleText(currentBatchCard.courseData) || 'Unknown Course';
+  requestSkipCurrentCourse();
+
+  skipCurrentCourseButton.disabled = true;
+  skipCurrentCourseButton.textContent = 'กำลังข้าม...';
+  allCoursesBatchStatus.textContent = `ข้ามวิชา: ${courseName} กำลังไปวิชาถัดไป...`;
+  console.info(`Skipping current course: ${courseName}`);
+});
+
 stopAllCoursesButton.addEventListener('click', () => {
   allCoursesAbortRequested = true;
   batchAbortRequested = true;
@@ -1522,16 +1608,27 @@ async function runAllCoursesInParallel() {
     return;
   }
 
+  // Defer English / >60-item courses to the end (relative order preserved within each group)
+  const { standardCourses, deferredCourses, orderedCourses: orderedIncompleteCourses } =
+    partitionBatchCourses(incompleteCourses);
+  if (deferredCourses.length > 0) {
+    console.info(`Batch order: ${standardCourses.length} standard courses first, then ${deferredCourses.length} English/>60-item courses (ลำดับท้ายสุด)`);
+  }
+  resetBatchSkipState();
+
   allCoursesAbortRequested = false;
   batchAbortRequested = false;
   runAllCoursesButton.disabled = true;
   runAllCourseButton.disabled = true;
+  skipCurrentCourseButton.disabled = false;
+  skipCurrentCourseButton.hidden = false;
   stopAllCoursesButton.disabled = false;
   stopAllCoursesButton.hidden = false;
   stopAllCourseButton.hidden = true;
   allCoursesBatchStatus.hidden = false;
-  document.body.append(stopAllCoursesButton, allCoursesBatchStatus);
+  document.body.append(stopAllCoursesButton, skipCurrentCourseButton, allCoursesBatchStatus);
   stopAllCoursesButton.classList.add('global-batch-stop');
+  skipCurrentCourseButton.classList.add('global-batch-skip');
   allCoursesBatchStatus.classList.add('global-batch-banner');
 
   let completedCourses = 0;
@@ -1543,26 +1640,39 @@ async function runAllCoursesInParallel() {
 
   try {
     // Phase 1: Sweep all incomplete documents & quizzes first (in order)
-    allCoursesBatchStatus.textContent = `Phase 1: กำลังทำเนื้อหาและแบบทดสอบ (${incompleteCourses.length} วิชา)...`;
-    for (let c = 0; c < incompleteCourses.length; c++) {
+    allCoursesBatchStatus.textContent = `Phase 1: กำลังทำเนื้อหาและแบบทดสอบ (${orderedIncompleteCourses.length} วิชา)...`;
+    for (let c = 0; c < orderedIncompleteCourses.length; c++) {
       if (allCoursesAbortRequested) break;
-      const card = incompleteCourses[c];
+
+      const card = orderedIncompleteCourses[c];
       const course = card.courseData;
       const code = course?.module_code || course?.code || course?.course_code || `วิชาที่ ${c + 1}`;
       const title = course?.subject_th || course?.name_th || course?.name || '';
       const label = `${code}${title ? ` ${title}` : ''}`;
 
+      setCurrentBatchCard(card);
       if (card.progressPromise) await card.progressPromise;
-      if (allCoursesAbortRequested) break;
+      if (allCoursesAbortRequested) { clearCurrentBatchCard(card); break; }
+      if (wasBatchCourseSkipped(card)) {
+        skippedCourses.push(`${label} (ข้ามวิชานี้)`);
+        allCoursesBatchStatus.textContent = `ข้ามวิชา ${label} กำลังไปวิชาถัดไป...`;
+        clearCurrentBatchCard(card);
+        continue;
+      }
 
-      allCoursesBatchStatus.textContent = `Phase 1: กำลังทำเนื้อหาและแบบทดสอบวิชาที่ ${c + 1}/${incompleteCourses.length}: ${label}...`;
+      const deferredNote = isDeferredBatchCourse(card) ? 'กำลังทำชุดวิชาภาษาอังกฤษ / >60 ข้อ (ลำดับท้ายสุด): ' : '';
+      allCoursesBatchStatus.textContent = `${deferredNote}Phase 1: กำลังทำเนื้อหาและแบบทดสอบวิชาที่ ${c + 1}/${orderedIncompleteCourses.length}: ${label}...`;
       try {
-        await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
+        await card.openCourseAction({ isCancelled: () => isBatchCourseCancelled(card, allCoursesAbortRequested) });
         if (allCoursesAbortRequested) break;
-        const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'non-video', mode: 'phase1' });
-        if (result.failedCount) {
+        const result = await runCurrentCourseQueue({ isCancelled: () => isBatchCourseCancelled(card, allCoursesAbortRequested), filter: 'non-video', mode: 'phase1' });
+        if (wasBatchCourseSkipped(card)) {
+          skippedCourses.push(`${label} (ข้ามวิชานี้)`);
+          allCoursesBatchStatus.textContent = `ข้ามวิชา ${label} กำลังไปวิชาถัดไป...`;
+        } else if (result.failedCount) {
           skippedCourses.push(`${label} (มี ${result.failedCount} รายการไม่สำเร็จ)`);
           allCoursesBatchStatus.textContent = `วิชา ${label}: มี ${result.failedCount} รายการไม่สำเร็จ กำลังไปวิชาถัดไป...`;
+          if (result.retryItems?.length) retryQueue.push(...result.retryItems);
         } else {
           completedCourses++;
 
@@ -1572,12 +1682,20 @@ async function runAllCoursesInParallel() {
          }
         }
       } catch (error) {
-        skippedCourses.push(`${label} (${error.message || 'ดำเนินการไม่สำเร็จ'})`);
-        allCoursesBatchStatus.textContent = `ข้ามวิชา ${label}: ${error.message || 'ดำเนินการไม่สำเร็จ'}`;
-        console.error('Course batch error:', error);
+        if (wasBatchCourseSkipped(card)) {
+          skippedCourses.push(`${label} (ข้ามวิชานี้)`);
+          allCoursesBatchStatus.textContent = `ข้ามวิชา ${label} กำลังไปวิชาถัดไป...`;
+        } else {
+          skippedCourses.push(`${label} (${error.message || 'ดำเนินการไม่สำเร็จ'})`);
+          allCoursesBatchStatus.textContent = `ข้ามวิชา ${label}: ${error.message || 'ดำเนินการไม่สำเร็จ'}`;
+          console.error('Course batch error:', error);
+        }
       }
+      clearCurrentBatchCard(card);
+      skipCurrentCourseButton.disabled = false;
+      skipCurrentCourseButton.textContent = 'ข้ามวิชานี้';
 
-      if (!allCoursesAbortRequested && c < incompleteCourses.length - 1) {
+      if (!allCoursesAbortRequested && c < orderedIncompleteCourses.length - 1) {
         await delay(1500);
       }
     }
@@ -1623,31 +1741,46 @@ async function runAllCoursesInParallel() {
 
      // Phase 2: Cross-course parallel video pool (up to 8 simultaneous clips with global /step queue)
     if (!allCoursesAbortRequested) {
-      const videoTasks = incompleteCourses.map((card, idx) => ({
+      const phase2Cards = orderedIncompleteCourses.filter((card) => !wasBatchCourseSkipped(card));
+      const videoTasks = phase2Cards.map((card, idx) => ({
         idx,
         course: card.courseData,
         label: `${card.courseData?.module_code || 'วิชา'} ${card.courseData?.subject_th || ''}`.trim() || `วิชาที่ ${idx + 1}`,
+        card,
         execute: async () => {
-          const live = videoPool.getStatus();
-          const stepQueue = globalStepQueue.getStatus();
-          allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${live.active} คลิป (global /step queue: ${stepQueue.activeSteps} active) ข้าม ${incompleteCourses.length} วิชา (เหลือ ${live.active + live.queued} รายการ)...`;
-          if (allCoursesAbortRequested) throw new Error('Cancelled');
-          await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
-          const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'video-only', mode: 'phase2' });
-          return result;
+          if (wasBatchCourseSkipped(card)) return { skippedBatchCourse: true };
+          setCurrentBatchCard(card);
+          try {
+            const live = videoPool.getStatus();
+            const stepQueue = globalStepQueue.getStatus();
+            const deferredNote = isDeferredBatchCourse(card) ? 'กำลังทำชุดวิชาภาษาอังกฤษ / >60 ข้อ (ลำดับท้ายสุด): ' : '';
+            allCoursesBatchStatus.textContent = `${deferredNote}Phase 2: กำลังดูคลิปพร้อมกัน ${live.active} คลิป (global /step queue: ${stepQueue.activeSteps} active) ข้าม ${phase2Cards.length} วิชา (เหลือ ${live.active + live.queued} รายการ)...`;
+            if (isBatchCourseCancelled(card, allCoursesAbortRequested)) return { skippedBatchCourse: wasBatchCourseSkipped(card) };
+            await card.openCourseAction({ isCancelled: () => isBatchCourseCancelled(card, allCoursesAbortRequested) });
+            if (wasBatchCourseSkipped(card)) return { skippedBatchCourse: true };
+            const result = await runCurrentCourseQueue({ isCancelled: () => isBatchCourseCancelled(card, allCoursesAbortRequested), filter: 'video-only', mode: 'phase2' });
+            if (wasBatchCourseSkipped(card)) return { ...result, skippedBatchCourse: true };
+            return result;
+          } finally {
+            clearCurrentBatchCard(card);
+            skipCurrentCourseButton.disabled = false;
+            skipCurrentCourseButton.textContent = 'ข้ามวิชานี้';
+          }
         }
       }));
-      allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${Math.min(videoPool.maxWorkers, videoTasks.length)} คลิป ข้าม ${incompleteCourses.length} วิชา (เหลือ ${videoTasks.length} รายการ)...`;
+      allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${Math.min(videoPool.maxWorkers, videoTasks.length)} คลิป ข้าม ${phase2Cards.length} วิชา (เหลือ ${videoTasks.length} รายการ)...`;
 
       const videoResults = await Promise.allSettled(videoTasks.map(t => videoPool.add(t)));
       videoResults.forEach((res, i) => {
         if (res.status === 'fulfilled' && res.value) {
-          completedCourses++;
-
-         // 403 retry queue handling
-         if (result.failedCount > 0 && result.retryItems) {
-           retryQueue.push(...result.retryItems);
-         }
+          if (res.value.skippedBatchCourse || wasBatchCourseSkipped(videoTasks[i].card)) {
+            skippedCourses.push(`${videoTasks[i].label} (ข้ามวิชานี้)`);
+          } else {
+            completedCourses++;
+            if (res.value.failedCount > 0 && res.value.retryItems?.length) {
+              retryQueue.push(...res.value.retryItems);
+            }
+          }
         } else if (res.status === 'rejected') {
           skippedCourses.push(`${videoTasks[i].label}: ${res.reason.message || 'ไม่สำเร็จ'}`);
         }
@@ -1663,16 +1796,21 @@ async function runAllCoursesInParallel() {
     const stopped = allCoursesAbortRequested;
     allCoursesAbortRequested = false;
     batchAbortRequested = false;
+    resetBatchSkipState();
     batchCancelWait = null;
     courseScreen.hidden = true;
     coursesScreen.hidden = false;
     history.replaceState({ view: 'courses' }, '', window.location.pathname + window.location.search);
+    coursesHeadingActions.insertBefore(skipCurrentCourseButton, document.querySelector('#logout-button'));
     coursesHeadingActions.insertBefore(stopAllCoursesButton, document.querySelector('#logout-button'));
     coursesScreen.insertBefore(allCoursesBatchStatus, coursesContent);
     stopAllCoursesButton.classList.remove('global-batch-stop');
+    skipCurrentCourseButton.classList.remove('global-batch-skip');
     allCoursesBatchStatus.classList.remove('global-batch-banner');
     runAllCoursesButton.disabled = false;
     runAllCourseButton.disabled = false;
+    skipCurrentCourseButton.disabled = false;
+    skipCurrentCourseButton.hidden = true;
     stopAllCoursesButton.disabled = false;
     stopAllCoursesButton.hidden = true;
     await loadCourses();

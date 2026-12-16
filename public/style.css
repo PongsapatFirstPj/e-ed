@@ -81,6 +81,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 4px solid 
 .all-courses-batch-status { max-height: 220px; overflow: auto; margin: -8px 0 20px; padding: 14px 18px; color: var(--green); background: var(--sage); border: 2px solid var(--line); border-radius: 14px; line-height: 1.6; white-space: pre-line; }
 .all-courses-batch-status.global-batch-banner { position: fixed; z-index: 1100; top: 76px; left: 24px; right: 190px; margin: 0; white-space: pre-line; box-shadow: 0 8px 28px rgba(79, 70, 229, 0.12), 0 16px 48px rgba(79, 70, 229, 0.16); }
 .global-batch-stop { position: fixed; z-index: 1101; top: 84px; right: 24px; }
+.global-batch-skip { position: fixed; z-index: 1101; top: 84px; right: 200px; }
 .courses-heading h1 { font-size: clamp(38px, 4.5vw, 56px); }
 .courses-heading .intro { margin-bottom: 0; }
 .term-banner { display: flex; align-items: center; gap: 16px; margin: 42px 0 28px; padding: 20px 24px; background: var(--surface); border: 3px solid var(--line); border-left: 4px solid var(--green); border-radius: 14px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08), 0 8px 24px rgba(79, 70, 229, 0.12); }
