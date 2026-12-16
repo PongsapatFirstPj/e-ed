@@ -10,6 +10,21 @@ const DB_PATH = process.env.E_ED_DB_PATH
 
 let db = null;
 
+function resetDBCache() {
+  if (db) {
+    try {
+      db.close();
+    } catch {}
+    db = null;
+    // Delete the database file to ensure complete isolation
+    if (DB_PATH && fs.existsSync(DB_PATH)) {
+      try {
+        fs.unlinkSync(DB_PATH);
+      } catch {}
+    }
+  }
+}
+
 function ensureDB() {
   if (db) return db;
 
@@ -219,8 +234,11 @@ function saveQuizSolution(itemId, courseid, ans, _totalQuestions) {
   return { itemid, courseid: courseidNumber, ansJson: normalized, totalQuestions: normalized.length, isVerified: true };
 }
 
-function loadQuizSolution(itemId) {
+function loadQuizSolution(itemId, courseid) {
   const itemid = positiveInteger(itemId, 'itemid');
+  if (courseid !== undefined) {
+    positiveInteger(courseid, 'courseid');
+  }
   const row = ensureDB()
     .prepare('SELECT itemid, courseid, ans_json, total_questions, is_verified, updated_at FROM quiz_solutions WHERE itemid = ? AND is_verified = 1')
     .get(itemid);
@@ -333,6 +351,7 @@ module.exports = {
   ensureDB,
   getDB: ensureDB,
   DB_PATH,
+  resetDBCache,
   normalizeAnsEntries,
   // Accounts repository
   listAccounts,

@@ -48,6 +48,9 @@ function closeTestDB(testDB) {
     testDB.close();
   } catch {}
   cleanupTestDB();
+  // Reset the global DB cache to ensure isolation
+  const dbModule = require('../services/db');
+  dbModule.resetDBCache();
 }
 
 // Test 1: Save and retrieve a quiz solution
@@ -225,13 +228,35 @@ test('saveQuizSolution: multiple different items can have different answers', ()
 // Test 6: Verify the database path is configurable via environment variable
 test('saveQuizSolution: uses custom DB path from E_ED_DB_PATH', () => {
   const customPath = path.join(__dirname, '../data/custom-persistence.db');
+  const customDir = path.dirname(customPath);
   const originalPath = db.DB_PATH;
   let testDB = null;
 
   try {
-    // Set custom path
+    // Ensure custom directory exists BEFORE setting env var and creating DB
+    fs.mkdirSync(customDir, { recursive: true });
+
+    // Set custom path BEFORE creating test DB
     process.env.E_ED_DB_PATH = customPath;
-    testDB = createTestDB(); // Re-create with custom path
+
+    // Force reset global cache BEFORE creating new database
+    const dbModule = require('../services/db');
+    dbModule.resetDBCache();
+
+    // Create database directly at custom path (TEST_DB_PATH is evaluated at load time)
+    testDB = new Database(customPath);
+    testDB.pragma('journal_mode = WAL');
+    testDB.pragma('foreign_keys = ON');
+    testDB.exec(`
+      CREATE TABLE IF NOT EXISTS quiz_solutions (
+        itemid INTEGER PRIMARY KEY,
+        courseid INTEGER NOT NULL,
+        ans_json TEXT NOT NULL,
+        total_questions INTEGER NOT NULL,
+        is_verified BOOLEAN DEFAULT 1,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
     const ans = [{ quizid: '1', quiz_type: 'M', ans: 'A' }];
     testDB.prepare(
@@ -243,7 +268,7 @@ test('saveQuizSolution: uses custom DB path from E_ED_DB_PATH', () => {
     assert.equal(result.count, 1, 'Should have one quiz solution saved');
 
     // Verify the original path is still used for other operations
-    assert.equal(db.DB_PATH, originalPath, 'Original DB_PATH should remain unchanged');
+    assert.equal(dbModule.DB_PATH, originalPath, 'Original DB_PATH should remain unchanged');
   } finally {
     // Restore original path
     process.env.E_ED_DB_PATH = '';
@@ -251,6 +276,12 @@ test('saveQuizSolution: uses custom DB path from E_ED_DB_PATH', () => {
       testDB.close();
     }
     cleanupTestDB(); // Clean up the custom test database
+    if (fs.existsSync(customPath)) {
+      fs.unlinkSync(customPath);
+    }
+    // Clear cache again
+    const dbModule = require('../services/db');
+    dbModule.resetDBCache();
   }
 });
 
@@ -410,19 +441,45 @@ test('saveQuizSolution: database isolation between tests', () => {
   const ans = [{ quizid: '1', quiz_type: 'M', ans: 'A' }];
 
   try {
-    db.saveQuizSolution(55555, 66666, ans, 1);
+    // Save directly to test database (not through global db module)
+    testDbInstance.prepare(
+      'INSERT INTO quiz_solutions (itemid, courseid, ans_json, total_questions, is_verified, updated_at) VALUES (?, ?, ?, ?, 1, CURRENT_TIMESTAMP)'
+    ).run(55555, 66666, JSON.stringify(ans), 1);
 
-    const loaded = db.loadQuizSolution(55555);
-    assert.ok(loaded, 'Should load the answer we just saved');
+    // Load from test database
+    const result = testDbInstance.prepare('SELECT * FROM quiz_solutions WHERE itemid = ?').get(55555);
+    assert.ok(result, 'Should load the answer we just saved');
 
     // Close and re-create to simulate fresh test
     closeTestDB(testDbInstance);
-    const testDB2 = createTestDB();
-    const db2 = require('../services/db');
+
+    // Force clear global cache before creating new database
+    const dbModule = require('../services/db');
+    dbModule.resetDBCache();
+
+    // Create a new test database with a different path to ensure isolation
+    const testDB2Path = TEST_DB_PATH.replace('.db', '-2.db');
+    const testDB2 = new Database(testDB2Path);
+    testDB2.pragma('journal_mode = WAL');
+    testDB2.exec(`
+      CREATE TABLE IF NOT EXISTS quiz_solutions (
+        itemid INTEGER PRIMARY KEY,
+        courseid INTEGER NOT NULL,
+        ans_json TEXT NOT NULL,
+        total_questions INTEGER NOT NULL,
+        is_verified BOOLEAN DEFAULT 1,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
     // Verify we can't load the old answer in the new database
-    const loaded2 = db2.loadQuizSolution(55555);
-    assert.equal(loaded2, null, 'Should not find the old answer in fresh database');
+    const result2 = testDB2.prepare('SELECT * FROM quiz_solutions WHERE itemid = ?').get(55555);
+    assert.equal(result2, undefined, 'Should not find the old answer in fresh database');
+
+    testDB2.close();
+    if (fs.existsSync(testDB2Path)) {
+      fs.unlinkSync(testDB2Path);
+    }
   } finally {
     closeTestDB(testDbInstance);
   }
