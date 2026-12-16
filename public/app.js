@@ -157,6 +157,8 @@ function isVideoLink(lessonLink) {
 //  2. Any loaded sub-lesson or the item metadata indicates video
 //     (duration > 0, type === 'video', is_video flag, video lesson_link).
 //  3. Title/URL matches คลิป|วิดีโอ|VDO|video|youtube|.mp4|.webm|.m3u8.
+//  4. Button text includes "ดูคลิป" or "คลิป (" (generic video indicator)
+//  5. Lessons have full_time > 0 or duration > 0 (generic video indicator)
 // Quiz rows (row.isQuiz / item_type 'Q') are never videos.
 function isVideoItem(row) {
   if (!row || typeof row !== 'object') return false;
@@ -197,6 +199,9 @@ function isVideoItem(row) {
     const ds = button.dataset || {};
     if (String(ds.type || '').toLowerCase() === 'video' || ds.video === 'true' || ds.isVideo === 'true') return true;
     if (button.href && isVideoLink(String(button.href))) return true;
+
+    // 4. NEW: Button text includes "ดูคลิป" or "คลิป (" (generic video indicator)
+    if (text.includes('ดูคลิป') || text.includes('คลิป (')) return true;
   }
 
   // 3. Rendered title text (Thai titles mentioning clips/videos)
@@ -206,6 +211,16 @@ function isVideoItem(row) {
       if (/คลิป|วิดีโอ|vdo|video/i.test(titleText)) return true;
     } catch { /* title probe is best-effort */ }
   }
+
+  // 5. NEW: Lessons have full_time > 0 or duration > 0 (generic video indicator)
+  if (Array.isArray(row.lessons) && row.lessons.length > 0) {
+    for (const lesson of row.lessons) {
+      const duration = Number(lesson.duration || 0);
+      const fullTime = Number(lesson.full_time || 0);
+      if (duration > 0 || fullTime > 0) return true;
+    }
+  }
+
   return false;
 }
 
@@ -1212,11 +1227,14 @@ stopAllCoursesButton.addEventListener('click', () => {
   allCoursesBatchStatus.textContent = 'กำลังหยุดหลังรายการปัจจุบัน…';
 });
 
-async function runCurrentCourseQueue({ isCancelled = () => false, filter = null } = {}) {
+async function runCurrentCourseQueue({ isCancelled = () => false, filter = null, mode = 'normal' } = {}) {
   const courseId = activeCourse?.course_id || activeCourse?.id;
   const recid = activeCourse?.recid;
-  const result = { completedCount: 0, skippedCount: 0, failedCount: 0 };
+  const result = { completedCount: 0, skippedCount: 0, failedCount: 0, retryItems: [] };
   if (!courseId || !recid) return result;
+
+  // Track items that should be moved to Phase 2 video queue from Phase 1
+  const itemsToMoveToPhase2 = [];
 
   const renderedRows = [...document.querySelectorAll('#course-items-list .unit-item')]
     .map((row) => ({ row, button: row.actionButton }));
@@ -1281,6 +1299,20 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null 
           }
         }
       }
+
+      // MID-FLIGHT SAFETY NET: In Phase 1 mode, check if item is actually a video
+      // If it is, abort Phase 1 execution and push to Phase 2 video queue
+      if (mode === 'phase1' && filter === 'non-video') {
+        const isVideo = isVideoItem(row);
+        if (isVideo) {
+          // This item is a video but was processed in Phase 1 - move it to Phase 2
+          itemsToMoveToPhase2.push({ row, button, index: index });
+          result.skippedCount++;
+          courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (คลิปที่ต้องย้ายไป Phase 2)`;
+          continue;
+        }
+      }
+
       // Filter support for two-phase processing (docs/quizzes first, then videos)
       // Uses isVideoItem(row) which checks button text, duration, and URL patterns
       if (filter) {
@@ -1311,6 +1343,13 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null 
           needsReview = true;
           result.skippedCount++;
           if (completed.status === 403) {
+             // Add to retry queue for automatic Phase 1 retry after cooldown
+             result.retryItems.push({
+               row,
+               button,
+               index: index,
+               execute: async () => row.executeAction()
+             });
             // Quiz 403s surface as needsReview (not thrown), so back off here
             // before touching the next item; immediate retries reset the
             // upstream cooldown timer.
@@ -1351,6 +1390,69 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null 
             resolve();
           };
         });
+      }
+    }
+
+  // Process items that were moved from Phase 1 to Phase 2 (mid-flight safety net)
+  if (itemsToMoveToPhase2.length > 0 && !isCancelled() && !batchAbortRequested) {
+    courseBatchStatus.textContent = `ย้าย ${itemsToMoveToPhase2.length} รายการจาก Phase 1 ไปยัง Phase 2...`;
+    for (const { row, button, index } of itemsToMoveToPhase2) {
+      if (isCancelled() || batchAbortRequested) break;
+      
+      try {
+        courseBatchStatus.textContent = `กำลังดำเนินการรายการที่ ${index + 1} (คลิปจาก Phase 2)...`;
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        if (typeof row.executeAction !== 'function') throw new Error('ไม่พบตัวดำเนินการของรายการ');
+        const completed = await row.executeAction();
+        
+        if (completed?.needsReview) {
+          result.skippedCount++;
+          if (completed.status === 403) {
+             // Add to retry queue for automatic Phase 1 retry after cooldown
+             result.retryItems.push({
+               row,
+               button,
+               index: index,
+               execute: async () => row.executeAction()
+             });
+            await waitForCooldown();
+          }
+        } else if (!completed && button) {
+          button.textContent = 'ลองใหม่';
+          button.disabled = false;
+          button.classList.remove('is-complete');
+          result.failedCount++;
+        } else {
+          result.completedCount++;
+          consecutive403 = 0;
+        }
+      } catch (error) {
+        console.error('Phase 2 item error:', error);
+        if (error.status === 403 || /ใจเย็น/.test(error.message)) {
+          await waitForCooldown();
+        }
+        if (button) {
+          button.textContent = 'ลองใหม่';
+          button.disabled = false;
+          button.classList.remove('is-complete');
+        }
+        result.failedCount++;
+      }
+      
+      if (!isCancelled() && !batchAbortRequested && index < itemsToMoveToPhase2.length - 1) {
+        await new Promise((resolve) => {
+          const timer = setTimeout(() => {
+            batchCancelWait = null;
+            resolve();
+          }, 1200);
+          batchCancelWait = () => {
+            clearTimeout(timer);
+            batchCancelWait = null;
+            resolve();
+          };
+        });
+      }
       }
     }
   } finally {
@@ -1434,7 +1536,9 @@ async function runAllCoursesInParallel() {
 
   let completedCourses = 0;
   const skippedCourses = [];
-  // 8 concurrent workers with 1,500-2,500ms stagger to stay below Laravel rate limit
+  // 403 retry queue: track failed quiz items during Phase 1 for automatic retry
+   const retryQueue = [];
+   // 8 concurrent workers with 1,500-2,500ms stagger to stay below Laravel rate limit
   const videoPool = new VideoWorkerPool(8);
 
   try {
@@ -1455,12 +1559,17 @@ async function runAllCoursesInParallel() {
       try {
         await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
         if (allCoursesAbortRequested) break;
-        const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'non-video' });
+        const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'non-video', mode: 'phase1' });
         if (result.failedCount) {
           skippedCourses.push(`${label} (มี ${result.failedCount} รายการไม่สำเร็จ)`);
           allCoursesBatchStatus.textContent = `วิชา ${label}: มี ${result.failedCount} รายการไม่สำเร็จ กำลังไปวิชาถัดไป...`;
         } else {
           completedCourses++;
+
+         // 403 retry queue handling
+         if (result.failedCount > 0 && result.retryItems) {
+           retryQueue.push(...result.retryItems);
+         }
         }
       } catch (error) {
         skippedCourses.push(`${label} (${error.message || 'ดำเนินการไม่สำเร็จ'})`);
@@ -1473,7 +1582,46 @@ async function runAllCoursesInParallel() {
       }
     }
 
-    // Phase 2: Cross-course parallel video pool (up to 8 simultaneous clips with global /step queue)
+    // Phase 1 complete: Check if we have any 403 failures that need retry
+     if (!allCoursesAbortRequested && retryQueue.length > 0) {
+       allCoursesBatchStatus.textContent = `กำลังรอคูลดาวน์ 35 วินาที เพื่อทำข้อสอบที่ติด Needs Review (403) ซ้ำอัตโนมัติ...`;
+       await new Promise((resolve) => setTimeout(resolve, 35000));
+       
+       // Retry up to 3 passes
+       for (let retryPass = 1; retryPass <= 3 && !allCoursesAbortRequested && retryQueue.length > 0; retryPass++) {
+         allCoursesBatchStatus.textContent = `กำลังรอคูลดาวน์ 40 วินาที (ครั้งที่ ${retryPass} เพื่อทำข้อสอบที่ติด Needs Review (403) ซ้ำอัตโนมัติ...)`;
+         await new Promise((resolve) => setTimeout(resolve, 40000));
+         
+         const itemsToRetry = [...retryQueue];
+         retryQueue.length = 0; // Clear the queue for this pass
+         
+         for (const item of itemsToRetry) {
+           if (allCoursesAbortRequested) break;
+           
+           try {
+             allCoursesBatchStatus.textContent = `กำลังทำข้อสอบที่ติด Needs Review (403) ซ้ำอัตโนมัติ (${retryPass}/3)...`;
+             await item.execute();
+             completedCourses++;
+
+         // 403 retry queue handling
+         if (result.failedCount > 0 && result.retryItems) {
+           retryQueue.push(...result.retryItems);
+         }
+           } catch (error) {
+             console.error('Retry error:', error);
+             if (error.status === 403 || /ใจเย็น/.test(error.message)) {
+               retryQueue.push(item);
+             }
+           }
+           
+           if (!allCoursesAbortRequested) {
+             await delay(2000);
+           }
+         }
+       }
+     }
+
+     // Phase 2: Cross-course parallel video pool (up to 8 simultaneous clips with global /step queue)
     if (!allCoursesAbortRequested) {
       const videoTasks = incompleteCourses.map((card, idx) => ({
         idx,
@@ -1485,7 +1633,7 @@ async function runAllCoursesInParallel() {
           allCoursesBatchStatus.textContent = `Phase 2: กำลังดูคลิปพร้อมกัน ${live.active} คลิป (global /step queue: ${stepQueue.activeSteps} active) ข้าม ${incompleteCourses.length} วิชา (เหลือ ${live.active + live.queued} รายการ)...`;
           if (allCoursesAbortRequested) throw new Error('Cancelled');
           await card.openCourseAction({ isCancelled: () => allCoursesAbortRequested });
-          const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'video-only' });
+          const result = await runCurrentCourseQueue({ isCancelled: () => allCoursesAbortRequested, filter: 'video-only', mode: 'phase2' });
           return result;
         }
       }));
@@ -1495,6 +1643,11 @@ async function runAllCoursesInParallel() {
       videoResults.forEach((res, i) => {
         if (res.status === 'fulfilled' && res.value) {
           completedCourses++;
+
+         // 403 retry queue handling
+         if (result.failedCount > 0 && result.retryItems) {
+           retryQueue.push(...result.retryItems);
+         }
         } else if (res.status === 'rejected') {
           skippedCourses.push(`${videoTasks[i].label}: ${res.reason.message || 'ไม่สำเร็จ'}`);
         }
