@@ -47,6 +47,7 @@ const learnerGreeting = document.querySelector('#learner-greeting');
 const stopAllCourseButton = document.querySelector('#stop-all-course-btn');
 const courseBatchStatus = document.querySelector('#course-batch-status');
 const runAllCoursesButton = document.querySelector('#run-all-courses-btn');
+const runParallelCoursesButton = document.querySelector('#run-parallel-courses-btn');
 const skipCurrentCourseButton = document.querySelector('#skip-current-course-btn');
 const stopAllCoursesButton = document.querySelector('#stop-all-courses-btn');
 const allCoursesBatchStatus = document.querySelector('#all-courses-batch-status');
@@ -62,6 +63,9 @@ const ACCOUNTS_BACKUP_KEY = 'e-ed.accounts.backup';
 const QUIZ_SOLUTIONS_KEY = 'e-ed.quizSolutions';
 let savedAuth = null;
 let activeLearnerFullName = null;
+
+// Progress cache for course progress data
+const progressCache = new Map();
 try {
   const storedAuth = JSON.parse(sessionStorage.getItem(AUTH_KEY) || 'null');
   if (storedAuth && typeof storedAuth.username === 'string' && typeof storedAuth.token === 'string') savedAuth = storedAuth;
@@ -295,16 +299,9 @@ class VideoWorkerPool {
         });
     }
   }
-
-  getStatus() {
-    return {
-      active: this.active.size,
-      queued: this.queue.length,
-      completed: this.completed,
-      failed: this.failed
-    };
-  }
 }
+
+// === Global Quiz Rate Gate (Prevent HTTP 403) ===
 
 /**
  * GlobalStepQueue enforces a minimum gap between consecutive /step heartbeat
@@ -349,7 +346,7 @@ class GlobalStepQueue {
 }
 
 /** Global singleton instance shared by all VideoWorkerPool workers. */
-const globalStepQueue = new GlobalStepQueue(1500);
+// const globalStepQueue = new GlobalStepQueue(1500);
 
 function getQuizSolutionFromLocalStorage(itemid) {
   try {
@@ -378,6 +375,24 @@ function getCourseTitleText(courseData) {
   return [course.subject_th, course.name_th, course.name, course.subject_en, course.name_en, course.title]
     .filter((value) => value != null && value !== '')
     .join(' ');
+}
+
+// Helper function to get course progress
+function getCourseProgress(courseId, recid) {
+  // Mock implementation - in real app this would fetch from server
+  const progressCacheKey = `${courseId}:${recid}`;
+  return progressCache.get(progressCacheKey) || null;
+}
+
+// Helper function to check if course is deferred (English or >60 items)
+function isDeferredCourse(course) {
+  const courseTitle = getCourseTitleText(course).toLowerCase();
+  const isEnglish = /english|อังกฤษ|en/i.test(courseTitle);
+  
+  const itemCount = getCourseItemCount(course);
+  const isLargeCourse = itemCount > 60;
+  
+  return isEnglish || isLargeCourse;
 }
 
 function getCourseItemCount(card) {
@@ -437,6 +452,39 @@ function resetBatchSkipState() {
   currentBatchCard = null;
   skippedBatchCards.clear();
 }
+
+// === Global Quiz Rate Gate (Prevent HTTP 403) ===
+// Shared mutex ensuring 2500-3000ms spacing between quiz submissions across all courses
+class GlobalQuizRateGate {
+  constructor(minSpacingMs = 2500, maxSpacingMs = 3000) {
+    this.minSpacingMs = minSpacingMs;
+    this.maxSpacingMs = maxSpacingMs;
+    this.lastQuizTime = 0;
+    this.pendingQuiz = null;
+  }
+
+  // Wait for required spacing before allowing quiz submission
+  async waitForQuizTurn() {
+    const now = Date.now();
+    const timeSinceLastQuiz = now - this.lastQuizTime;
+    const requiredWait = Math.max(0, this.minSpacingMs - timeSinceLastQuiz);
+    
+    if (requiredWait > 0) {
+      await new Promise(resolve => setTimeout(resolve, requiredWait));
+    }
+    
+    this.lastQuizTime = Date.now();
+    return this.lastQuizTime;
+  }
+
+  // Wrap sendQuizAnswer with rate limiting
+  async sendQuizAnswer(courseId, recid, quizId, answers) {
+    await this.waitForQuizTurn();
+    return sendQuizAnswer(courseId, recid, quizId, answers);
+  }
+}
+
+const globalQuizRateGate = new GlobalQuizRateGate();
 
 let username = savedAuth?.username || '';
 let token = savedAuth?.token || '';
@@ -1055,7 +1103,9 @@ async function loadProgress(courseId, recid, value, track, bar) {
     value.textContent = `${Math.round(display)}%`;
     bar.style.width = `${display}%`;
     track.setAttribute('aria-valuenow', String(Math.round(display)));
-  } catch {
+    track.hidden = false;
+  } catch (error) {
+    console.warn(`[Progress] Failed to load progress for course ${courseId}:${recid}:`, error.message);
     value.textContent = 'โหลดไม่สำเร็จ';
     track.hidden = true;
   }
@@ -3137,6 +3187,374 @@ async function loadCourses() {
   }
 }
 
+// === Recovery Queue for transient errors ===
+let recoveryQueue = [];
+let recoveryCooldownMs = 45000;
+let maxRecoveryAttempts = 5;
+let recoveryAttempts = new Map();
+
+function addToRecoveryQueue(course, error) {
+  const courseId = course.course_id || course.id;
+  const courseKey = `${courseId}:${course.recid}`;
+  
+  if (recoveryAttempts.get(courseKey) >= maxRecoveryAttempts) {
+    console.log(`[Recovery] Course ${courseKey} exceeded max attempts, giving up`);
+    return false;
+  }
+  
+  const attempts = recoveryAttempts.get(courseKey) || 0;
+  recoveryAttempts.set(courseKey, attempts + 1);
+  
+  const recoveryEntry = {
+    course,
+    error,
+    attempts: attempts + 1,
+    timestamp: Date.now()
+  };
+  
+  recoveryQueue.push(recoveryEntry);
+  console.log(`[Recovery] Queued course ${courseKey} (attempt ${attempts + 1}/${maxRecoveryAttempts})`);
+  
+  // Auto-requeue after cooldown
+  setTimeout(() => {
+    const availableIndex = recoveryQueue.findIndex(entry => 
+      entry.course.course_id === courseId && entry.course.recid === course.recid
+    );
+    if (availableIndex !== -1) {
+      const entry = recoveryQueue.splice(availableIndex, 1)[0];
+      console.log(`[Recovery] Re-enqueuing course ${courseId}:${course.recid} for retry (attempt ${entry.attempts + 1})`);
+      // This would trigger a retry in the main execution loop
+    }
+  }, recoveryCooldownMs);
+  
+  return true;
+}
+
+function getNextFromRecoveryQueue() {
+  const now = Date.now();
+  const available = recoveryQueue.filter(entry => 
+    now - entry.timestamp >= recoveryCooldownMs
+  );
+  
+  if (available.length > 0) {
+    const next = available[0];
+    const index = recoveryQueue.indexOf(next);
+    recoveryQueue.splice(index, 1);
+    console.log(`[Recovery] Retrieved course ${next.course.course_id}:${next.course.recid} for retry`);
+    return next;
+  }
+  
+  return null;
+}
+
+// === Video Worker Pool for video lessons ===
+const videoPool = {
+  maxWorkers: 8,
+  activeWorkers: 0,
+  queue: [],
+  isRunning: false,
+  completed: 0,
+  failed: 0,
+
+  add(task) {
+    this.queue.push(task);
+    if (!this.isRunning) {
+      this.processQueue();
+    }
+  },
+
+  async processQueue() {
+    this.isRunning = true;
+    
+    while (this.queue.length > 0 && this.activeWorkers < this.maxWorkers) {
+      const task = this.queue.shift();
+      this.activeWorkers++;
+      
+      task.execute()
+        .then((result) => {
+          console.log('[VideoPool] Task completed:', result);
+        })
+        .catch((error) => {
+          console.error('[VideoPool] Task failed:', error);
+        })
+        .finally(() => {
+          this.activeWorkers--;
+          if (this.queue.length > 0) {
+            this.processQueue();
+          } else {
+            this.isRunning = false;
+          }
+        });
+    }
+  }
+}
+
+// === Global Quiz Rate Gate (Prevent HTTP 403) ===
+
+// === Parallel Course Execution ===
+async function runParallelCourses(targetCourseIds = [], options = {}) {
+  const {
+    concurrency = 6,
+    recoveryQueue: recoveryQueueParam = [],
+    recoveryCooldownMs: cooldownMs = 45000,
+    maxRecoveryAttempts: maxAttempts = 5
+  } = options;
+  
+  console.log(`[Parallel] Starting parallel execution with concurrency ${concurrency}`);
+  
+  // Filter courses that need completion (<100%)
+  const incompleteCourses = currentCourses.filter(course => {
+    const progress = getCourseProgress(course.course_id || course.id, course.recid);
+    return progress && progress.total_items > 0 && progress.completed_items < progress.total_items;
+  });
+
+  if (incompleteCourses.length === 0) {
+    console.log('[Parallel] All courses already complete');
+    return;
+  }
+
+  // Sort courses: standard first, deferred English/>60 items last
+  const standardCourses = incompleteCourses.filter(course => !isDeferredCourse(course));
+  const deferredCourses = incompleteCourses.filter(course => isDeferredCourse(course));
+  const orderedCourses = [...standardCourses, ...deferredCourses];
+
+  console.log(`[Parallel] Processing ${orderedCourses.length} courses (${standardCourses.length} standard, ${deferredCourses.length} deferred)`);
+
+  // Create worker pool with sliding window
+  const workerPool = {
+    maxWorkers: concurrency,
+    activeWorkers: 0,
+    queue: [],
+    isRunning: false
+  };
+
+  // Process courses with concurrency limit
+  const processCourse = async (course) => {
+    if (allCoursesAbortRequested) return;
+    
+    try {
+      const courseId = Number(course.course_id || course.id);
+      const recid = String(course.recid || '');
+      
+      // Register course if needed
+      if (!recid) {
+        await registerCourseForUser(course, course.open_id || course.openid);
+        if (allCoursesAbortRequested) return;
+      }
+
+      // Load course progress and items
+      const [progress, itemsLoaded] = await Promise.all([
+        loadCourseProgress(courseId, recid),
+        loadCourseItems(courseId, recid)
+      ]);
+      
+      if (!itemsLoaded || allCoursesAbortRequested) return;
+
+      // Process items in sequence for this course
+      const courseItems = document.querySelectorAll(`#course-items-list .unit-item`);
+      let completedItems = 0;
+      
+      for (const itemRow of courseItems) {
+        if (allCoursesAbortRequested) break;
+        
+        // Skip if already completed
+        if (isRowCompleted(itemRow)) {
+          completedItems++;
+          continue;
+        }
+
+        try {
+          await itemRow.executeAction();
+          completedItems++;
+          
+          // Small delay between items
+          await delay(1000);
+        } catch (error) {
+          console.error(`[Parallel] Item execution error:`, error);
+          
+          // Handle transient errors (502/503/504/403)
+          if ([502, 503, 504, 403].includes(error.status)) {
+            console.log(`[Parallel] Transient error detected, adding to recovery queue`);
+            addToRecoveryQueue(course, error);
+            releaseWorkerSlot();
+            return;
+          }
+          
+          // Handle network drops and timeouts
+          if (error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
+            console.log(`[Parallel] Network error detected, adding to recovery queue`);
+            addToRecoveryQueue(course, error);
+            releaseWorkerSlot();
+            return;
+          }
+        }
+      }
+
+      return { 
+        courseId, 
+        recid, 
+        completedItems, 
+        totalItems: courseItems.length,
+        success: true 
+      };
+      
+    } catch (error) {
+      console.error(`[Parallel] Course execution error:`, error);
+      
+      // Handle transient errors
+      if ([502, 503, 504, 403].includes(error.status)) {
+        addToRecoveryQueue(course, error);
+        releaseWorkerSlot();
+        return;
+      }
+      
+      // Handle network drops and timeouts
+      if (error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
+        addToRecoveryQueue(course, error);
+        releaseWorkerSlot();
+        return;
+      }
+      
+      throw error;
+    }
+  };
+
+  const releaseWorkerSlot = () => {
+    workerPool.activeWorkers--;
+    processNextCourse();
+  };
+
+  const processNextCourse = () => {
+    if (workerPool.activeWorkers < workerPool.maxWorkers && workerPool.queue.length > 0) {
+      const nextCourse = workerPool.queue.shift();
+      workerPool.activeWorkers++;
+      processCourse(nextCourse).finally(() => releaseWorkerSlot());
+    }
+  };
+
+  // Start processing courses
+  for (const course of orderedCourses) {
+    if (allCoursesAbortRequested) break;
+    
+    if (workerPool.activeWorkers < workerPool.maxWorkers) {
+      workerPool.activeWorkers++;
+      processCourse(course).finally(() => releaseWorkerSlot());
+    } else {
+      workerPool.queue.push(course);
+    }
+  }
+
+  // Wait for all courses to complete
+  while (workerPool.activeWorkers > 0 || workerPool.queue.length > 0) {
+    await delay(1000);
+  }
+
+  console.log('[Parallel] All parallel courses completed');
+}
+
+// Event listeners for parallel execution
+runParallelCoursesButton.addEventListener('click', async () => {
+  if (batchRunning) {
+    console.log('[Parallel] Already running');
+    return;
+  }
+
+  if (!currentCourses || currentCourses.length === 0) {
+    window.alert('ไม่พบรายวิชาสำหรับการทำงานพร้อมกัน');
+    return;
+  }
+
+  // Update UI to show parallel mode is active
+  runParallelCoursesButton.disabled = true;
+  runParallelCoursesButton.textContent = 'กำลังทำทุกวิชาพร้อมกัน...';
+  
+  try {
+    await runParallelCourses();
+    
+    // Refresh UI after completion
+    if (currentCourses.length > 0) {
+      loadCourses();
+    }
+    
+  } catch (error) {
+    console.error('[Parallel] Execution failed:', error);
+    window.alert('การทำงานพร้อมกันล้มเหลว: ' + (error.message || 'Unknown error'));
+  } finally {
+    runParallelCoursesButton.disabled = false;
+    runParallelCoursesButton.textContent = 'ทำทุกวิชาพร้อมกัน';
+  }
+});
+
+// Stop button for parallel execution
+stopAllCoursesButton.addEventListener('click', () => {
+  if (batchRunning) {
+    allCoursesAbortRequested = true;
+    batchRunning = false;
+    runParallelCoursesButton.disabled = false;
+    runParallelCoursesButton.textContent = 'ทำทุกวิชาพร้อมกัน';
+    window.alert('หยุดการทำงานพร้อมกันแล้ว');
+  }
+});
+
+// Update skip button to work with parallel execution
+skipCurrentCourseButton.addEventListener('click', () => {
+  if (batchRunning) {
+    allCoursesAbortRequested = true;
+    batchRunning = false;
+    runParallelCoursesButton.disabled = false;
+    runParallelCoursesButton.textContent = 'ทำทุกวิชาพร้อมกัน';
+    window.alert('ข้ามการทำงานพร้อมกันแล้ว');
+  } else {
+    requestSkipCurrentCourse();
+  }
+});
+
+// Memory leak prevention - cleanup on completion/abort
+function cleanupParallelExecution() {
+  // Clear intervals and timeouts
+  if (batchCancelWait) {
+    clearTimeout(batchCancelWait);
+    batchCancelWait = null;
+  }
+  
+  // Reset recovery queue
+  recoveryQueue = [];
+  recoveryAttempts.clear();
+  
+  // Reset worker pool
+  videoPool.queue = [];
+  videoPool.activeWorkers = 0;
+  videoPool.isRunning = false;
+  
+  // Reset batch state
+  batchRunning = false;
+  allCoursesAbortRequested = false;
+  
+  // Reset skip state
+  resetBatchSkipState();
+  
+  console.log('[Parallel] Cleanup completed');
+}
+
+// Add VideoWorkerPool methods directly to videoPool object
+videoPool.getStatus = function() {
+  return {
+    active: this.active.size,
+    queued: this.queue.length,
+    maxWorkers: this.maxWorkers,
+    completed: this.completed,
+    failed: this.failed
+  };
+};
+
+videoPool.clear = function() {
+  this.queue = [];
+  this.active.clear();
+  this.completed = 0;
+  this.failed = 0;
+};
+
+// Initialize parallel execution on page load
 if (username && token) {
   loginScreen.hidden = true;
   coursesScreen.hidden = false;

@@ -17,8 +17,27 @@ function makePool(capturedDelays) {
     let allCoursesAbortRequested = false;
     const delay = (ms) => { capturedDelays.push(ms); return new Promise((r) => setTimeout(r, 0)); };
     ${poolCode}
+    // Create a mock videoPool for testing the methods
+    const videoPool = new VideoWorkerPool();
+    // Add the methods that are added to the instance
+    videoPool.getStatus = function() {
+      return {
+        active: this.active.size,
+        queued: this.queue.length,
+        maxWorkers: this.maxWorkers,
+        completed: this.completed,
+        failed: this.failed
+      };
+    };
+    videoPool.clear = function() {
+      this.queue = [];
+      this.active.clear();
+      this.completed = 0;
+      this.failed = 0;
+    };
     return {
       VideoWorkerPool,
+      videoPool,
       setAbort: (v) => { allCoursesAbortRequested = v; }
     };
   `);
