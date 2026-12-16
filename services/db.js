@@ -220,8 +220,7 @@ function saveQuizSolution(itemId, courseid, ans, _totalQuestions) {
 }
 
 function loadQuizSolution(itemId) {
-  const itemid = Number(itemId);
-  if (!Number.isInteger(itemid) || itemid <= 0) return null;
+  const itemid = positiveInteger(itemId, 'itemid');
   const row = ensureDB()
     .prepare('SELECT itemid, courseid, ans_json, total_questions, is_verified, updated_at FROM quiz_solutions WHERE itemid = ? AND is_verified = 1')
     .get(itemid);
