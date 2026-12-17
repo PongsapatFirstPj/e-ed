@@ -3583,7 +3583,6 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
   });
 
   if (incompleteCourses.length === 0) {
-    console.log('[Parallel] All courses already complete');
     // Show notification instead of wiping the course grid
     const message = `ทำครบทุกวิชาแล้ว (100% ครบทั้งหมด ${currentCourses.length} วิชา)`;
     window.alert(message);

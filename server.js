@@ -1,6 +1,7 @@
 require('dotenv').config({ override: true });
 
 const express = require('express');
+const compression = require('compression');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const authRoutes = require('./routes/auth');
@@ -39,6 +40,7 @@ app.use((req, res, next) => {
   res.set('WWW-Authenticate', 'Basic realm="e-ed", charset="UTF-8"').sendStatus(401);
 });
 
+app.use(compression());
 app.use(express.json());
 app.use('/api', authRoutes);
 app.use('/api', accountsRoutes);
