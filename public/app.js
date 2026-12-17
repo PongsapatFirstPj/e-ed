@@ -1568,7 +1568,7 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null,
         const isVideo = isVideoItem(row);
         if (isVideo) {
           // This item is a video but was processed in Phase 1 - move it to Phase 2
-          itemsToMoveToPhase2.push({ row, button, index: index });
+          itemsToMoveToPhase2.push({ row, button, index: i });
           result.skippedCount++;
           courseBatchStatus.textContent = `ข้ามรายการที่ ${i + 1} (คลิปที่ต้องย้ายไป Phase 2)`;
           continue;
@@ -1609,7 +1609,7 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null,
              result.retryItems.push({
                row,
                button,
-               index: index,
+               index: i,
                execute: async () => row.executeAction()
              });
             // Quiz 403s surface as needsReview (not thrown), so back off here
@@ -1675,7 +1675,7 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null,
              result.retryItems.push({
                row,
                button,
-               index: index,
+               index: i,
                execute: async () => row.executeAction()
              });
             await waitForCooldown();
