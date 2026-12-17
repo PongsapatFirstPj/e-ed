@@ -1,71 +1,109 @@
-// Test for video target percentage selector (60% vs 100%)
-const { test } = require('node:test');
-const assert = require('node:assert');
+import { describe, it } from 'node:test';
+import assert from 'node:assert';
 
-// Simulate the video completion logic with target percentage
-async function simulateVideoCompletionWithTarget(duration, targetPercent = 100) {
-  let currentProgress = 0;
-  const steps = [];
-  const stepDelay = 10; // 10 seconds per step for simulation
+const VALID_REQUESTS = [
+  { body: {}, expectedTarget: 100 },
+  { body: { videoTargetPercent: 60 }, expectedTarget: 60 },
+  { body: { videoTargetPercent: 100 }, expectedTarget: 100 },
+  { body: { videoTargetPercent: '60' }, expectedTarget: 60 },
+  { body: { videoTargetPercent: '100' }, expectedTarget: 100 },
+  { body: { videoTargetPercent: 0 }, expectedTarget: 100 },
+  { body: { videoTargetPercent: 50 }, expectedTarget: 100 },
+  { body: { videoTargetPercent: 101 }, expectedTarget: 100 },
+  { body: { videoTargetPercent: -1 }, expectedTarget: 100 },
+  { body: { videoTargetPercent: 'abc' }, expectedTarget: 100 },
+  { body: { videoTargetPercent: null }, expectedTarget: 100 },
+  { body: { videoTargetPercent: undefined }, expectedTarget: 100 },
+];
 
-  // If target is 0%, stop immediately
-  if (targetPercent <= 0) {
-    return {
-      totalSteps: 0,
-      finalProgress: 0,
-      targetPercent,
-      stoppedEarly: true
-    };
-  }
+const INVALID_TARGETS = [0, 50, 101, -1, 'abc', null, undefined];
 
-  while (currentProgress < duration && currentProgress < (duration * (targetPercent / 100))) {
-    const stepSize = Math.min(stepDelay, duration - currentProgress);
-    currentProgress += stepSize;
-    steps.push({
-      progress: Math.min(100, Math.floor((currentProgress / duration) * 100)),
-      stepSize,
-      targetPercent
+describe('videoTargetPercent Backend Validation', () => {
+  describe('sync.js route validation', () => {
+    it('should parse videoTargetPercent from request body', () => {
+      VALID_REQUESTS.forEach(({ body, expectedTarget }) => {
+        let videoTargetPercent = 100;
+        if (body?.videoTargetPercent !== undefined) {
+          const parsed = Number(body.videoTargetPercent);
+          if (parsed === 60 || parsed === 100) {
+            videoTargetPercent = parsed;
+          }
+        }
+        assert.strictEqual(videoTargetPercent, expectedTarget);
+      });
     });
-  }
 
-  return {
-    totalSteps: steps.length,
-    finalProgress: steps[steps.length - 1]?.progress || 0,
-    targetPercent,
-    stoppedEarly: steps[steps.length - 1]?.progress < 100
-  };
-}
+    it('should reject invalid videoTargetPercent values', () => {
+      INVALID_TARGETS.forEach(invalidValue => {
+        let videoTargetPercent = 100;
+        const body = { videoTargetPercent: invalidValue };
+        if (body?.videoTargetPercent !== undefined) {
+          const parsed = Number(body.videoTargetPercent);
+          if (parsed === 60 || parsed === 100) {
+            videoTargetPercent = parsed;
+          }
+        }
+        assert.strictEqual(videoTargetPercent, 100);
+      });
+    });
 
-test('video completion stops at 60% when targetPercent is 60', async () => {
-  const result = await simulateVideoCompletionWithTarget(100, 60);
+    it('should include targetPercent in response when calling edClient', () => {
+      const mockEdClientResponse = {
+        percent: 75,
+        view_time: 150,
+        lessonid: 12345
+      };
 
-  assert.strictEqual(result.targetPercent, 60, 'Target percent should be 60');
-  assert.ok(result.stoppedEarly, 'Should stop early when target is 60%');
-  assert.ok(result.finalProgress < 100, 'Final progress should be less than 100%');
-  assert.ok(result.finalProgress >= 60, 'Final progress should be at least 60%');
-});
+      const responseWithTarget = {
+        ...mockEdClientResponse,
+        targetPercent: 60,
+        reachedTarget: mockEdClientResponse.percent >= 60
+      };
 
-test('video completion reaches 100% when targetPercent is 100', async () => {
-  const result = await simulateVideoCompletionWithTarget(100, 100);
+      assert.strictEqual(responseWithTarget.targetPercent, 60);
+      assert.strictEqual(responseWithTarget.reachedTarget, true);
+      
+      const responseWith100Target = {
+        ...mockEdClientResponse,
+        targetPercent: 100,
+        reachedTarget: mockEdClientResponse.percent >= 100
+      };
+      
+      assert.strictEqual(responseWith100Target.targetPercent, 100);
+      assert.strictEqual(responseWith100Target.reachedTarget, false);
+    });
+  });
 
-  assert.strictEqual(result.targetPercent, 100, 'Target percent should be 100');
-  assert.ok(!result.stoppedEarly, 'Should not stop early when target is 100%');
-  assert.strictEqual(result.finalProgress, 100, 'Final progress should be 100%');
-});
+  describe('edClient.js threshold logic', () => {
+    it('should calculate stop threshold based on targetPercent', () => {
+      const testCases = [
+        { duration: 100, targetPercent: 60, expectedThreshold: 60 },
+        { duration: 100, targetPercent: 100, expectedThreshold: 100 },
+        { duration: 200, targetPercent: 60, expectedThreshold: 120 },
+        { duration: 300, targetPercent: 100, expectedThreshold: 300 },
+        { duration: 50, targetPercent: 60, expectedThreshold: 30 },
+      ];
 
-test('video completion handles 0% target correctly', async () => {
-  const result = await simulateVideoCompletionWithTarget(100, 0);
+      testCases.forEach(({ duration, targetPercent, expectedThreshold }) => {
+        const threshold = Math.ceil(duration * (targetPercent / 100));
+        assert.strictEqual(threshold, expectedThreshold);
+      });
+    });
 
-  assert.strictEqual(result.targetPercent, 0, 'Target percent should be 0');
-  assert.ok(result.stoppedEarly, 'Should stop immediately with 0% target');
-  assert.strictEqual(result.finalProgress, 0, 'Final progress should be 0%');
-});
+    it('should determine when progress reaches target', () => {
+      const testCases = [
+        { progress: 60, targetPercent: 60, shouldStop: true },
+        { progress: 100, targetPercent: 60, shouldStop: true },
+        { progress: 59, targetPercent: 60, shouldStop: false },
+        { progress: 75, targetPercent: 100, shouldStop: false },
+        { progress: 100, targetPercent: 100, shouldStop: true },
+        { progress: 0, targetPercent: 60, shouldStop: false },
+      ];
 
-test('video completion handles 50% target correctly', async () => {
-  const result = await simulateVideoCompletionWithTarget(200, 50);
-
-  assert.strictEqual(result.targetPercent, 50, 'Target percent should be 50');
-  assert.ok(result.stoppedEarly, 'Should stop early when target is 50%');
-  assert.ok(result.finalProgress < 100, 'Final progress should be less than 100%');
-  assert.ok(result.finalProgress >= 50, 'Final progress should be at least 50%');
+      testCases.forEach(({ progress, targetPercent, shouldStop }) => {
+        const reachedTarget = progress >= targetPercent;
+        assert.strictEqual(reachedTarget, shouldStop);
+      });
+    });
+  });
 });

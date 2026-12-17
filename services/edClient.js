@@ -218,6 +218,17 @@ function sendHeartbeat(payload, token) {
   return postHeartbeat(payload, token);
 }
 
+function parseTargetPercent(payload) {
+  const targetPercent = payload?.targetPercent;
+  if (targetPercent != null && Number.isFinite(Number(targetPercent))) {
+    const parsed = Number(targetPercent);
+    if (parsed === 60 || parsed === 100) {
+      return parsed;
+    }
+  }
+  return 100; // Default to 100%
+}
+
 // Browser-exact lesson heartbeat (upstream lesson page `setheartbeat`):
 // the web UI posts ONLY {lessonid, itemid, recid} plus, for videos,
 // `position` (player seconds) on every beat and {ended:1, position,
@@ -227,11 +238,12 @@ function sendHeartbeat(payload, token) {
 // position jumps ahead of elapsed playback, earn no credit (verified
 // live against item 624717: rapid-fire ended jumps stayed at percent 0,
 // while 1x-paced beats credited view_time second-for-second).
-function buildLessonHeartbeatPayload({ lessonid, itemid, recid, position, duration, ended } = {}) {
+function buildLessonHeartbeatPayload({ lessonid, itemid, recid, position, duration, ended, targetPercent } = {}) {
   const payload = {
     lessonid: Number(lessonid),
     itemid: String(itemid),
-    recid: Number(recid)
+    recid: Number(recid),
+    targetPercent
   };
   if (position != null && Number.isFinite(Number(position)) && Number(position) >= 0) {
     payload.position = Math.floor(Number(position));
@@ -422,12 +434,16 @@ function creditedFromResponse(response, fallbackPosition) {
 
 async function completeLesson(lessonId, itemId, recid, duration, token, options = {}) {
   const videoDuration = Math.floor(Number(duration) || 0);
+  const targetPercent = parseTargetPercent(options);
 
   // Document lesson: the browser sends one bare beat and the server
   // instantly credits percent=100 (verified live for item 649769).
   if (videoDuration === 0) {
-    return sendLessonHeartbeat({ lessonid: lessonId, itemid: itemId, recid }, token);
+    return sendLessonHeartbeat({ lessonid: lessonId, itemid: itemId, recid, targetPercent }, token);
   }
+
+  // Calculate stop threshold based on targetPercent
+  const stopThreshold = Math.ceil(videoDuration * (targetPercent / 100));
 
   const stepSeconds = Math.max(1, Math.floor(Number(options.stepSeconds) || heartbeatStepSeconds()));
   // Explicit fixed step only when caller asks for one; otherwise random 20-30s per beat.
@@ -496,11 +512,11 @@ async function completeLesson(lessonId, itemId, recid, duration, token, options 
   // to the pacing loop below.
   applyResponse(await sendLessonHeartbeat({
     lessonid: lessonId, itemid: itemId, recid,
-    position: videoDuration, duration: videoDuration, ended: 1
+    position: videoDuration, duration: videoDuration, ended: 1, targetPercent
   }, token), videoDuration);
 
   let beats = 1;
-  while (percent < 100 && beats < maxBeats) {
+  while (percent < targetPercent && beats < maxBeats) {
     if (stalledBeats > 20) break;
     // Random 20-30s step per beat with exact remainder clamping.
     // rawStep is 20..30 inclusive; actualStep clamps to remaining so
@@ -516,13 +532,13 @@ async function completeLesson(lessonId, itemId, recid, duration, token, options 
     const isEnd = localPosition >= videoDuration;
     applyResponse(await sendLessonHeartbeat({
       lessonid: lessonId, itemid: itemId, recid, position: localPosition,
-      duration: isEnd ? videoDuration : undefined, ended: isEnd ? 1 : 0
+      duration: isEnd ? videoDuration : undefined, ended: isEnd ? 1 : 0, targetPercent
     }, token), localPosition);
     beats++;
   }
 
-  if (percent < 100) {
-    throw new UpstreamError(502, `e-ed ยังบันทึกบทเรียนไม่สำเร็จ (percent=${percent})`);
+  if (percent < targetPercent) {
+    throw new UpstreamError(502, `e-ed ยังบันทึกบทเรียนไม่สำเร็จ (percent=${percent}, target=${targetPercent}%)`);
   }
   return lastResponse;
 }
@@ -791,4 +807,4 @@ function getQuizAnswers(itemId, courseid) {
   return solution.ansJson;
 }
 
-module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, buildHeartbeatSteps, buildLessonHeartbeatPayload, sendLessonHeartbeat, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };
+module.exports = { login, getCourses, registerCourse, getProgressPercent, getCourseItems, getQuiz, getOnlyItem, beginQuizSession, getQuizAnswerEndpoint, getItemLessons, completeLesson, buildHeartbeatSteps, buildLessonHeartbeatPayload, sendLessonHeartbeat, sendHeartbeat, sendQuizAnswer, setLearnProgress, getQuizWithAnswers, kvFindCachedId, kvSaveCachedPair, getQuizAnswers, parseTargetPercent, GEMINI_MODEL, ENABLE_AI_SOLVER, ENABLE_FALLBACK, QUIZ_PROBE_DELAY_MS };

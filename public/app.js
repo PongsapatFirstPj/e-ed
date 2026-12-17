@@ -2674,7 +2674,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     await delay(readDelay);
     
     // Send beat directly, bypassing video GlobalStepQueue
-    const result = await postLessonHeartbeatStep(itemId, { lessonid, recid, skipGlobalQueue: true });
+    const result = await postLessonHeartbeatStep(itemId, { lessonid, recid, skipGlobalQueue: true, targetPercent });
     
     // Verify upstream completion before showing success (no false green)
     if (Number(result?.percent) >= targetPercent || result?.is_read === 'Y' || result?.view_success === 'Y' || result?.item_complete === 'Y') {
@@ -2723,7 +2723,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   // full 1x rate from the first step. If upstream accepts it outright
   // (percent>=targetPercent), we are done in one beat.
   applyResponse(
-    await postLessonHeartbeatStep(itemId, { lessonid, recid, position: duration, duration, ended: true }),
+    await postLessonHeartbeatStep(itemId, { lessonid, recid, position: duration, duration, ended: true, targetPercent }),
     duration
   );
 
@@ -2742,7 +2742,8 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     applyResponse(
       await postLessonHeartbeatStep(itemId, {
         lessonid, recid, position: localPosition,
-        ...(isEnd ? { duration, ended: true } : {})
+        ...(isEnd ? { duration, ended: true } : {}),
+        targetPercent
       }),
       localPosition
     );

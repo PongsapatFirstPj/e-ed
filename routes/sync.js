@@ -176,6 +176,17 @@ function tokenFromRequest(req) {
     || req.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
 }
 
+function parseVideoTargetPercent(req) {
+  let videoTargetPercent = 100; // Default to 100%
+  if (req.body?.videoTargetPercent !== undefined) {
+    const parsed = Number(req.body.videoTargetPercent);
+    if (parsed === 60 || parsed === 100) {
+      videoTargetPercent = parsed;
+    }
+  }
+  return videoTargetPercent;
+}
+
 router.get('/sync/config', async (_req, res) => {
   return res.status(200).json({
     aiEnabled: edClient.ENABLE_AI_SOLVER === true,
@@ -239,8 +250,13 @@ router.post('/heartbeat', async (req, res) => {
     return res.status(400).json({ error: 'การเข้าสู่ระบบไม่ถูกต้อง' });
   }
 
+  const targetPercent = parseVideoTargetPercent(req);
+
   try {
-    const data = await edClient.sendHeartbeat(req.body || {}, token);
+    const data = await edClient.sendHeartbeat({
+      ...req.body,
+      targetPercent
+    }, token);
     return res.status(200).json(data);
   } catch (error) {
     return res.status(error.status || 502).json({ error: error.message });
@@ -287,11 +303,14 @@ router.post('/sync/lesson/:itemId', async (req, res) => {
     }
   }
 
+  const targetPercent = parseVideoTargetPercent(req);
+
   try {
     const data = await edClient.completeLesson(lessonid, itemId, recid, videoDuration, token, {
       lessonIndex: parsedLessonIndex,
       countLesson: parsedCountLesson,
-      initialViewTime: viewTime != null && Number.isFinite(Number(viewTime)) && Number(viewTime) >= 0 ? Number(viewTime) : undefined
+      initialViewTime: viewTime != null && Number.isFinite(Number(viewTime)) && Number(viewTime) >= 0 ? Number(viewTime) : undefined,
+      targetPercent
     });
     return res.status(200).json(data);
   } catch (error) {
@@ -326,6 +345,8 @@ router.post('/sync/lesson/:itemId/step', async (req, res) => {
     }
   }
 
+  const targetPercent = parseVideoTargetPercent(req);
+
   try {
     const data = await edClient.sendLessonHeartbeat({
       lessonid,
@@ -333,7 +354,8 @@ router.post('/sync/lesson/:itemId/step', async (req, res) => {
       recid,
       position: parsedPosition,
       duration: parsedDuration,
-      ended: ended ? 1 : 0
+      ended: ended ? 1 : 0,
+      targetPercent
     }, token);
     return res.status(200).json(data);
   } catch (error) {
