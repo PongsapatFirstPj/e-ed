@@ -1065,10 +1065,17 @@ function renderCourses(data) {
     const checkboxWrapper = document.createElement('div');
     checkboxWrapper.className = 'course-checkbox-wrapper';
     checkboxWrapper.setAttribute('data-course-id', courseId);
-    checkboxWrapper.addEventListener('click', (e) => {
+    
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'course-checkbox';
+    checkbox.setAttribute('data-course-id', courseId);
+    checkbox.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleCourseSelection(courseId, checkboxWrapper);
     });
+    
+    checkboxWrapper.append(checkbox);
     card.append(checkboxWrapper);
 
     const progress = document.createElement('div');
@@ -1120,12 +1127,15 @@ function renderCourses(data) {
 let selectedCourses = new Set();
 
 function toggleCourseSelection(courseId, checkboxWrapper) {
+  const checkbox = checkboxWrapper.querySelector('.course-checkbox');
   if (selectedCourses.has(courseId)) {
     selectedCourses.delete(courseId);
     checkboxWrapper.classList.remove('checked');
+    checkbox.checked = false;
   } else {
     selectedCourses.add(courseId);
     checkboxWrapper.classList.add('checked');
+    checkbox.checked = true;
   }
   updateSelectedCoursesCount();
 }
@@ -1136,20 +1146,24 @@ function updateSelectedCoursesCount() {
 }
 
 function selectAllCourses() {
-  const checkboxes = document.querySelectorAll('.course-checkbox-wrapper');
-  checkboxes.forEach(checkbox => {
-    const courseId = checkbox.getAttribute('data-course-id');
+  const checkboxWrappers = document.querySelectorAll('.course-checkbox-wrapper');
+  checkboxWrappers.forEach(wrapper => {
+    const courseId = wrapper.getAttribute('data-course-id');
+    const checkbox = wrapper.querySelector('.course-checkbox');
     selectedCourses.add(courseId);
-    checkbox.classList.add('checked');
+    wrapper.classList.add('checked');
+    checkbox.checked = true;
   });
   updateSelectedCoursesCount();
 }
 
 function clearCourseSelection() {
   selectedCourses.clear();
-  const checkboxes = document.querySelectorAll('.course-checkbox-wrapper');
-  checkboxes.forEach(checkbox => {
-    checkbox.classList.remove('checked');
+  const checkboxWrappers = document.querySelectorAll('.course-checkbox-wrapper');
+  checkboxWrappers.forEach(wrapper => {
+    const checkbox = wrapper.querySelector('.course-checkbox');
+    wrapper.classList.remove('checked');
+    checkbox.checked = false;
   });
   updateSelectedCoursesCount();
 }
@@ -1176,7 +1190,7 @@ function runSelectedCourses() {
     window.alert('ไม่มีวิชาที่จะรัน โปรดเลือกวิชาอย่างน้อย 1 วิชา');
     return;
   }
-  
+
   // Hide the video target selector when running selected courses
   const videoTargetSelector = document.getElementById('video-target-selector');
   videoTargetSelector.classList.add('hidden');
