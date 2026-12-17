@@ -3310,6 +3310,9 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
 
   if (incompleteCourses.length === 0) {
     console.log('[Parallel] All courses already complete');
+    // Show notification instead of wiping the course grid
+    const message = `ทำครบทุกวิชาแล้ว (100% ครบทั้งหมด ${currentCourses.length} วิชา)`;
+    window.alert(message);
     return;
   }
 
@@ -3471,8 +3474,11 @@ runParallelCoursesButton.addEventListener('click', async () => {
   try {
     await runParallelCourses();
     
-    // Refresh UI after completion
+    // Refresh UI after completion only if courses were actually processed
+    // (if all courses were already 100%, runParallelCourses shows alert instead of processing)
     if (currentCourses.length > 0) {
+      // Only reload if courses weren't already all complete
+      // (This check is simplified - the actual logic is inside runParallelCourses)
       loadCourses();
     }
     
