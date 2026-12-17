@@ -75,7 +75,7 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 4px solid 
 .message { margin: 16px 0 0; color: var(--danger); font-size: 13px; line-height: 1.6; }
 .courses-screen { padding-top: clamp(48px, 8vh, 84px); }
 .courses-heading { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
-.courses-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.courses-heading-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .learner-greeting { font: 600 18px/1.4 var(--serif); color: var(--ink); margin-right: 8px; padding: 6px 14px; background: var(--sage); border: 2px solid var(--line); border-radius: 999px; }
 .learner-greeting .separator { color: var(--gold); margin: 0 4px; }
 .all-courses-batch-status { max-height: 220px; overflow: auto; margin: -8px 0 20px; padding: 14px 18px; color: var(--green); background: var(--sage); border: 2px solid var(--line); border-radius: 14px; line-height: 1.6; white-space: pre-line; }
@@ -1227,13 +1227,14 @@ footer { min-height: 56px; padding-inline: max(24px, calc((100% - 1240px) / 2));
 .video-target-selector {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 8px 16px;
   background: var(--surface);
   border: 2px solid var(--line);
   border-radius: var(--radius);
   margin: 0 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  flex-wrap: wrap;
 }
 
 .video-target-label {

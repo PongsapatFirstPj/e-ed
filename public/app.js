@@ -1190,13 +1190,19 @@ function runSelectedCourses() {
     window.alert('ไม่มีวิชาที่จะรัน โปรดเลือกวิชาอย่างน้อย 1 วิชา');
     return;
   }
-
+  
   // Hide the video target selector when running selected courses
   const videoTargetSelector = document.getElementById('video-target-selector');
   videoTargetSelector.classList.add('hidden');
   
-  // Run courses sequentially
-  runCoursesSequentially(selected);
+  // Get video target percent from selector
+  const videoTargetSelect = document.getElementById('video-target-percent');
+  const targetPercent = videoTargetSelect ? parseInt(videoTargetSelect.value, 10) : 100;
+  
+  // Run selected courses in parallel with video target
+  runParallelCourses(selected.map(course => course.course_id || course.id), {
+    targetPercent: targetPercent
+  });
 }
 
 function renderLearnerGreeting(fullName, username) {
@@ -2784,7 +2790,7 @@ function findPrecedingIncompleteContentRows(currentRow, { allUnits = false, docu
   });
 }
 
-async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText) {
+async function processLessonSequence(btn, course, itemData, lessons, pendingText, successText, targetPercent = 100) {
   const courseId = Number(course.course_id || course.id);
   const itemId = Number(itemData.itemid || itemData.item_id);
   const recid = String(course.recid || '');
@@ -3185,9 +3191,12 @@ async function renderCourseItems(data, courseId, course, cachedLessons = null, i
           const totalLessons = loadedLessons.length;
           const completedFromLessons = countUpstreamCompleteLessons(loadedLessons);
           const isVideoRow = loadedLessons.some((lesson) => isVideoLink(lesson));
+          // Get video target percent from selector (60 or 100)
+          const videoTargetSelect = document.getElementById('video-target-percent');
+          const targetPercent = videoTargetSelect ? parseInt(videoTargetSelect.value, 10) : 100;
           if (loadedLessons.length > 1) {
             actionBtn.textContent = formatIncompleteLessonLabel(isVideoRow, completedFromLessons, totalLessons);
-            actionBtn.runItemAction = () => processLessonSequence(actionBtn, courseContext, itemData, loadedLessons, '', 'ทำครบแล้ว');
+            actionBtn.runItemAction = () => processLessonSequence(actionBtn, courseContext, itemData, loadedLessons, '', 'ทำครบแล้ว', targetPercent);
           } else {
             const lesson = loadedLessons[0];
             const isVideo = isVideoLink(lesson);
@@ -3198,7 +3207,8 @@ async function renderCourseItems(data, courseId, course, cachedLessons = null, i
               itemData,
               [lesson],
               isVideo ? 'กำลังอัปเดตความคืบหน้า...' : 'กำลังเริ่มทำ...',
-              isVideo ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)'
+              isVideo ? '✓ ดูครบแล้ว (100%)' : '✓ อ่านแล้ว (100%)',
+              targetPercent
             );
           }
           // Green badge ONLY when every loaded sub-lesson is upstream-verified
@@ -3567,7 +3577,8 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
     concurrency = 6,
     recoveryQueue: recoveryQueueParam = [],
     recoveryCooldownMs: cooldownMs = 45000,
-    maxRecoveryAttempts: maxAttempts = 5
+    maxRecoveryAttempts: maxAttempts = 5,
+    targetPercent = 100
   } = options;
   
   console.log(`[Parallel] Starting parallel execution with concurrency ${concurrency}`);
