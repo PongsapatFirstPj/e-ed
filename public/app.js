@@ -3559,9 +3559,27 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
   console.log(`[Parallel] Starting parallel execution with concurrency ${concurrency}`);
   
   // Filter courses that need completion (<100%)
+  // Check course.percent directly from loadProgress, and fall back to checking the progress track's aria-valuenow
   const incompleteCourses = currentCourses.filter(course => {
-    const progress = getCourseProgress(course.course_id || course.id, course.recid);
-    return progress && progress.total_items > 0 && progress.completed_items < progress.total_items;
+    const courseId = course.course_id || course.id;
+    const recid = course.recid;
+    
+    // Check course.percent (set by loadProgress)
+    if (course.percent !== undefined && course.percent < 100) {
+      return true;
+    }
+    
+    // Fall back to checking the progress track's aria-valuenow
+    const progressTrack = document.querySelector(`#courses-content .course-card[data-course-id="${courseId}"] .progress-track`);
+    if (progressTrack) {
+      const ariaValue = Number(progressTrack.getAttribute('aria-valuenow'));
+      if (ariaValue < 100) {
+        return true;
+      }
+    }
+    
+    // If we can't determine, assume incomplete (safer than assuming complete)
+    return true;
   });
 
   if (incompleteCourses.length === 0) {
