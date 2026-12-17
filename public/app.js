@@ -4,8 +4,10 @@ const loginForm = document.querySelector('#login-form');
 const loginButton = document.querySelector('#login-button');
 const loginMessage = document.querySelector('#login-message');
 const coursesContent = document.querySelector('#courses-content');
+const coursesRefreshStatus = document.querySelector('#courses-refresh-status');
 const courseScreen = document.querySelector('#course-screen');
 const courseItemsContent = document.querySelector('#course-items-content');
+const courseItemsRefreshStatus = document.querySelector('#course-items-refresh-status');
 const previewModal = document.querySelector('#preview-modal');
 const previewModalContent = document.querySelector('#preview-modal-content');
 const previewModalEndpoint = document.querySelector('#preview-modal-endpoint');
@@ -58,7 +60,10 @@ const accountsMessage = document.querySelector('#accounts-message');
 const accountSingleForm = document.querySelector('#account-single-form');
 const accountBulkForm = document.querySelector('#account-bulk-form');
 let previewReturnFocus = null;
+let isCourseItemsRefreshing = false;
 const AUTH_KEY = 'e-ed.auth';
+const COURSES_CACHE_KEY = 'e-ed.courses';
+const COURSE_ITEMS_CACHE_KEY = 'e-ed.courseItems';
 const ACCOUNTS_BACKUP_KEY = 'e-ed.accounts.backup';
 const QUIZ_SOLUTIONS_KEY = 'e-ed.quizSolutions';
 let savedAuth = null;
@@ -866,6 +871,9 @@ loginForm.addEventListener('submit', async (event) => {
 
 function logout() {
   try { sessionStorage.removeItem(AUTH_KEY); } catch {}
+  clearCachedCourses();
+  clearCachedCourseItems();
+  isCourseItemsRefreshing = false;
   username = '';
   token = '';
   currentCourses = [];
@@ -948,6 +956,8 @@ async function registerCourseForUser(course, openId = course.open_id || course.o
   if (!response.ok) throw new Error(data.error || 'ลงทะเบียนไม่สำเร็จ');
   if (!data?.recid) throw new Error(data?.message || 'ลงทะเบียนสำเร็จแต่ไม่พบ recid ในผลตอบกลับ');
   course.recid = data.recid;
+  clearCachedCourses();
+  clearCachedCourseItems();
   return data.recid;
 }
 
@@ -1051,6 +1061,16 @@ function renderCourses(data) {
       dates.textContent = `▦  ${start || '—'}  ถึง  ${end || '—'}`;
       details.append(dates);
     }
+    // Add course selection checkbox
+    const checkboxWrapper = document.createElement('div');
+    checkboxWrapper.className = 'course-checkbox-wrapper';
+    checkboxWrapper.setAttribute('data-course-id', courseId);
+    checkboxWrapper.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleCourseSelection(courseId, checkboxWrapper);
+    });
+    card.append(checkboxWrapper);
+
     const progress = document.createElement('div');
     progress.className = 'course-progress';
     const progressHeading = document.createElement('div');
@@ -1077,6 +1097,92 @@ function renderCourses(data) {
     if (courseId && recid) card.progressPromise = loadProgress(courseId, recid, progressValue, progressTrack, progressBar);
   });
   coursesContent.replaceChildren(list);
+  
+  // Show course selection controls if there are courses
+  const courseSelectionControls = document.getElementById('course-selection-controls');
+  if (courses.length > 0) {
+    courseSelectionControls.classList.remove('hidden');
+    updateSelectedCoursesCount();
+  } else {
+    courseSelectionControls.classList.add('hidden');
+  }
+  
+  // Show video target selector
+  const videoTargetSelector = document.getElementById('video-target-selector');
+  if (videoTargetSelector && courses.length > 0) {
+    videoTargetSelector.classList.remove('hidden');
+  } else if (videoTargetSelector) {
+    videoTargetSelector.classList.add('hidden');
+  }
+}
+
+// Course Selection Functions
+let selectedCourses = new Set();
+
+function toggleCourseSelection(courseId, checkboxWrapper) {
+  if (selectedCourses.has(courseId)) {
+    selectedCourses.delete(courseId);
+    checkboxWrapper.classList.remove('checked');
+  } else {
+    selectedCourses.add(courseId);
+    checkboxWrapper.classList.add('checked');
+  }
+  updateSelectedCoursesCount();
+}
+
+function updateSelectedCoursesCount() {
+  const countElement = document.getElementById('selected-courses-count');
+  countElement.textContent = selectedCourses.size;
+}
+
+function selectAllCourses() {
+  const checkboxes = document.querySelectorAll('.course-checkbox-wrapper');
+  checkboxes.forEach(checkbox => {
+    const courseId = checkbox.getAttribute('data-course-id');
+    selectedCourses.add(courseId);
+    checkbox.classList.add('checked');
+  });
+  updateSelectedCoursesCount();
+}
+
+function clearCourseSelection() {
+  selectedCourses.clear();
+  const checkboxes = document.querySelectorAll('.course-checkbox-wrapper');
+  checkboxes.forEach(checkbox => {
+    checkbox.classList.remove('checked');
+  });
+  updateSelectedCoursesCount();
+}
+
+function getSelectedCourses() {
+  if (selectedCourses.size === 0) {
+    // If no courses are selected, return all incomplete courses
+    return currentCourses.filter(course => {
+      const courseId = course.course_id || course.id;
+      const recid = course.recid;
+      return !recid || !isCourseComplete(courseId);
+    });
+  }
+  // Return only selected courses
+  return currentCourses.filter(course => {
+    const courseId = course.course_id || course.id;
+    return selectedCourses.has(courseId);
+  });
+}
+
+function runSelectedCourses() {
+  const selected = getSelectedCourses();
+  if (selected.length === 0) {
+    window.alert('ไม่มีวิชาที่จะรัน โปรดเลือกวิชาอย่างน้อย 1 วิชา');
+    return;
+  }
+  
+  // Hide the video target selector when running selected courses
+  const videoTargetSelector = document.getElementById('video-target-selector');
+  videoTargetSelector.classList.add('hidden');
+  
+  // Run courses sequentially
+  runCoursesSequentially(selected);
 }
 
 function renderLearnerGreeting(fullName, username) {
@@ -1598,6 +1704,7 @@ async function runCurrentCourseQueue({ isCancelled = () => false, filter = null,
 }
 
 runAllCourseButton.addEventListener('click', async () => {
+  if (isCourseItemsRefreshing) return;
   const courseId = activeCourse?.course_id || activeCourse?.id;
   const recid = activeCourse?.recid;
   if (!courseId || !recid) return;
@@ -2534,7 +2641,7 @@ function zeroProgressError(rawResult) {
   return error;
 }
 
-async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalLessons) {
+async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalLessons, targetPercent = 100) {
   const lessonid = Number(lesson.lessonid || lesson.id || '');
   const duration = Math.floor(Number(lesson.duration || 0));
   if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
@@ -2550,7 +2657,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     const result = await postLessonHeartbeatStep(itemId, { lessonid, recid, skipGlobalQueue: true });
     
     // Verify upstream completion before showing success (no false green)
-    if (Number(result?.percent) >= 100 || result?.is_read === 'Y' || result?.view_success === 'Y' || result?.item_complete === 'Y') {
+    if (Number(result?.percent) >= targetPercent || result?.is_read === 'Y' || result?.view_success === 'Y' || result?.item_complete === 'Y') {
       return result;
     }
     throw zeroProgressError(result);
@@ -2560,7 +2667,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   let percent = Number.isFinite(Number(lesson.percent)) && lesson.percent != null
     ? Number(lesson.percent)
     : Math.min(100, Math.floor((credited / duration) * 100));
-  if (percent >= 100) return { percent: 100, view_time: credited, lessonid };
+  if (percent >= targetPercent) return { percent: Math.min(100, percent), view_time: credited, lessonid };
 
   let lastResponse = null;
   let stalledBeats = 0;
@@ -2594,13 +2701,13 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   // Attempt 1 — direct full-duration shot. Also primes the server's
   // previous-position cap at `duration` so pacing below credits at the
   // full 1x rate from the first step. If upstream accepts it outright
-  // (percent>=100), we are done in one beat.
+  // (percent>=targetPercent), we are done in one beat.
   applyResponse(
     await postLessonHeartbeatStep(itemId, { lessonid, recid, position: duration, duration, ended: true }),
     duration
   );
 
-  for (let beat = 1; beat < maxBeats && percent < 100; beat++) {
+  for (let beat = 1; beat < maxBeats && percent < targetPercent; beat++) {
     if (stalledBeats > 20) break;
     // Random 20-30s step per beat with exact remainder clamping.
     // rawStep is 20..30 inclusive; actualStep clamps to remaining so
@@ -2621,7 +2728,7 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     );
   }
 
-  if (percent < 100) throw zeroProgressError(lastResponse);
+  if (percent < targetPercent) throw zeroProgressError(lastResponse);
   return lastResponse;
 }
 
@@ -2736,10 +2843,13 @@ async function processLessonSequence(btn, course, itemData, lessons, pendingText
         ? `คลิป ${idx}/${lessons.length} (${Number(lesson.percent) || 0}%)...`
         : pendingText;
       // Strict per sub-lesson: completeOneLesson only resolves when
-      // upstream reports percent>=100; intermediate sub-lessons return
+      // upstream reports percent>=targetPercent; intermediate sub-lessons return
       // item_complete='N' upstream until ALL clips finish, so percent
       // (never view_time>0) is the success signal for every clip.
-      await completeOneLesson(btn, itemId, recid, lesson, idx, lessons.length);
+      // Get video target percent from selector (60 or 100)
+      const videoTargetSelect = document.getElementById('video-target-percent');
+      const targetPercent = videoTargetSelect ? parseInt(videoTargetSelect.value, 10) : 100;
+      await completeOneLesson(btn, itemId, recid, lesson, idx, lessons.length, targetPercent);
       if (i < entries.length - 1) await delay(1000);
     }
   };
@@ -2914,16 +3024,16 @@ async function fetchItemLessons(itemId, recid) {
   return lessons;
 }
 
-async function renderCourseItems(data, courseId, course) {
+async function renderCourseItems(data, courseId, course, cachedLessons = null, isCurrent = () => true) {
   const units = itemEntries(data);
   const courseContext = course || currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+  const lessonCache = new Map(Object.entries(cachedLessons && typeof cachedLessons === 'object' ? cachedLessons : {}));
   if (!units.length) {
-    showItemsState('ยังไม่มีเนื้อหาในรายวิชานี้');
-    return;
+    if (isCurrent()) showItemsState('ยังไม่มีเนื้อหาในรายวิชานี้');
+    return Object.fromEntries(lessonCache);
   }
 
   const recid = String(courseContext?.recid || '');
-  const lessonCache = new Map();
 
   const fetchTasks = [];
   units.forEach((unit) => {
@@ -2932,7 +3042,7 @@ async function renderCourseItems(data, courseId, course) {
       if (item && typeof item === 'object') {
         const itemId = item.itemid || item.item_id;
         const quizType = String(item.item_type || '').toUpperCase() === 'Q';
-        if (!quizType && itemId && courseId) {
+        if (!quizType && itemId && courseId && !lessonCache.has(String(itemId))) {
           fetchTasks.push(() => fetchItemLessons(itemId, recid)
             .then((lessons) => lessonCache.set(String(itemId), lessons))
             .catch(() => lessonCache.set(String(itemId), null)));
@@ -2944,6 +3054,7 @@ async function renderCourseItems(data, courseId, course) {
     await Promise.all(fetchTasks.slice(i, i + 3).map((fetchTask) => fetchTask()));
     if (i + 3 < fetchTasks.length) await delay(50);
   }
+  if (!isCurrent()) return null;
 
   // isVideoLink is defined globally (top of file) - no local shadow needed
 
@@ -3131,6 +3242,7 @@ async function renderCourseItems(data, courseId, course) {
     list.append(card);
   }
   courseItemsContent.replaceChildren(list);
+  return Object.fromEntries(lessonCache);
 }
 
 function showItemsState(message, { error = false, retry = false, course } = {}) {
@@ -3151,40 +3263,184 @@ function showItemsState(message, { error = false, retry = false, course } = {}) 
 }
 
 async function loadCourseItems(courseId, recid) {
-  showItemsState('กำลังโหลดเนื้อหารายวิชา…');
   if (!courseId || !recid) {
+    courseItemsContent.inert = false;
+    courseItemsContent.removeAttribute('aria-busy');
+    setCourseItemsRefreshStatus('');
     showItemsState('ไม่พบข้อมูลรายวิชาสำหรับโหลดเนื้อหา');
     return;
   }
   const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+  const requestedUsername = username;
+  const requestedToken = token;
+  const requestStartedOnCourseScreen = String(activeCourse?.course_id || activeCourse?.id) === String(courseId);
+  const cached = batchRunning || allCoursesAbortRequested || !requestStartedOnCourseScreen
+    ? null
+    : getCachedCourseItems(requestedUsername, courseId, recid);
+  isCourseItemsRefreshing = Boolean(cached);
+  const isCurrent = () => username === requestedUsername
+    && token === requestedToken
+    && (!requestStartedOnCourseScreen
+      || String(activeCourse?.course_id || activeCourse?.id) === String(courseId));
+
+  courseItemsContent.inert = Boolean(cached);
+  courseItemsContent.setAttribute('aria-busy', 'true');
+  if (cached) {
+    try {
+      await renderCourseItems(cached.data, courseId, course, cached.lessons, isCurrent);
+      if (!isCurrent()) return true;
+      setCourseItemsRefreshStatus('กำลังอัปเดตเนื้อหาวิชาล่าสุด… ปุ่มทำงานจะพร้อมเมื่ออัปเดตเสร็จ');
+    } catch {
+      clearCachedCourseItems();
+      isCourseItemsRefreshing = false;
+      courseItemsContent.inert = false;
+    }
+  }
+  if (!cached) {
+    setCourseItemsRefreshStatus('');
+    showItemsState('กำลังโหลดเนื้อหารายวิชา…');
+  }
+
   try {
     const query = new URLSearchParams({ recid });
     const response = await fetch(`/api/courses/${encodeURIComponent(courseId)}/items?${query}`, {
       headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
     });
     const data = await response.json();
+    if (!isCurrent()) return true;
     if (!response.ok) throw new Error(data.error || 'โหลดเนื้อหารายวิชาไม่สำเร็จ');
-    await renderCourseItems(data, courseId, course);
+    const lessons = await renderCourseItems(data, courseId, course, null, isCurrent);
+    if (!isCurrent()) return true;
+    if (lessons === null) return true;
+    saveCachedCourseItems(requestedUsername, courseId, recid, data, lessons);
+    isCourseItemsRefreshing = false;
+    courseItemsContent.inert = false;
+    courseItemsContent.removeAttribute('aria-busy');
+    setCourseItemsRefreshStatus('');
     return true;
   } catch (error) {
+    if (!isCurrent()) return true;
     const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
+    if (cached) {
+      isCourseItemsRefreshing = true;
+      courseItemsContent.inert = true;
+      courseItemsContent.setAttribute('aria-busy', 'false');
+      setCourseItemsRefreshStatus('อัปเดตเนื้อหาไม่สำเร็จ · ปุ่มทำงานถูกพักไว้', true, courseId, recid);
+      return true;
+    }
+    isCourseItemsRefreshing = false;
+    courseItemsContent.inert = false;
+    courseItemsContent.removeAttribute('aria-busy');
     showItemsState(error.message || 'โหลดเนื้อหารายวิชาไม่สำเร็จ', { error: true, retry: Boolean(course), course });
     return false;
   }
 }
 
-async function loadCourses() {
-  showState('กำลังโหลดรายวิชา…');
+function getCachedCourseItems(accountUsername, courseId, recid) {
   try {
-    const params = new URLSearchParams({ username, token });
+    const cache = JSON.parse(sessionStorage.getItem(COURSE_ITEMS_CACHE_KEY) || 'null');
+    if (cache && cache.username !== accountUsername) {
+      clearCachedCourseItems();
+      return null;
+    }
+    const entry = cache?.username === accountUsername ? cache.items?.[`${courseId}:${recid}`] : null;
+    if (entry?.data && typeof entry.data === 'object' && entry.lessons && typeof entry.lessons === 'object') return entry;
+  } catch {}
+  return null;
+}
+
+function saveCachedCourseItems(accountUsername, courseId, recid, data, lessons) {
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(COURSE_ITEMS_CACHE_KEY) || 'null');
+    const items = previous?.username === accountUsername ? { ...previous.items } : {};
+    const key = `${courseId}:${recid}`;
+    delete items[key];
+    items[key] = { data, lessons };
+    while (Object.keys(items).length > 3) delete items[Object.keys(items)[0]];
+    sessionStorage.setItem(COURSE_ITEMS_CACHE_KEY, JSON.stringify({ username: accountUsername, items }));
+  } catch {}
+}
+
+function clearCachedCourseItems() {
+  try { sessionStorage.removeItem(COURSE_ITEMS_CACHE_KEY); } catch {}
+}
+
+function setCourseItemsRefreshStatus(message, retry = false, courseId, recid) {
+  courseItemsRefreshStatus.replaceChildren(document.createTextNode(message));
+  if (retry) {
+    const button = document.createElement('button');
+    button.className = 'button button-quiet';
+    button.type = 'button';
+    button.textContent = 'ลองอัปเดตอีกครั้ง';
+    button.addEventListener('click', () => loadCourseItems(courseId, recid));
+    courseItemsRefreshStatus.append(button);
+  }
+  courseItemsRefreshStatus.hidden = !message;
+}
+
+async function loadCourses() {
+  const requestedUsername = username;
+  const requestedToken = token;
+  const cachedData = getCachedCourses(requestedUsername);
+  const hasCachedCourses = cachedData !== null;
+
+  if (hasCachedCourses) {
+    activeLearnerFullName = cachedData?.student?.full_name || null;
+    renderCourses(cachedData);
+    renderLearnerGreeting(activeLearnerFullName, requestedUsername);
+    setCoursesRefreshStatus('กำลังอัปเดตรายวิชาล่าสุด…');
+  } else {
+    setCoursesRefreshStatus('');
+    showState('กำลังโหลดรายวิชา…');
+  }
+
+  try {
+    const params = new URLSearchParams({ username: requestedUsername, token: requestedToken });
     const response = await fetch(`/api/courses?${params}`);
     const data = await response.json();
+    if (username !== requestedUsername || token !== requestedToken) return;
     if (!response.ok) throw new Error(data.error || 'โหลดรายวิชาไม่สำเร็จ');
     renderCourses(data);
     activeLearnerFullName = data?.student?.full_name || null;
+    renderLearnerGreeting(activeLearnerFullName, requestedUsername);
+    try {
+      sessionStorage.setItem(COURSES_CACHE_KEY, JSON.stringify({ username: requestedUsername, data }));
+    } catch {}
+    setCoursesRefreshStatus('');
   } catch (error) {
-    showState(error.message || 'เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง', { error: true, retry: true });
+    if (username !== requestedUsername || token !== requestedToken) return;
+    if (hasCachedCourses) {
+      setCoursesRefreshStatus('อัปเดตไม่สำเร็จ · กำลังแสดงรายการที่บันทึกไว้', true);
+    } else {
+      showState(error.message || 'เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง', { error: true, retry: true });
+    }
   }
+}
+
+function getCachedCourses(accountUsername) {
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(COURSES_CACHE_KEY) || 'null');
+    if (cached?.username === accountUsername && cached.data && typeof cached.data === 'object') return cached.data;
+  } catch {}
+  clearCachedCourses();
+  return null;
+}
+
+function clearCachedCourses() {
+  try { sessionStorage.removeItem(COURSES_CACHE_KEY); } catch {}
+}
+
+function setCoursesRefreshStatus(message, retry = false) {
+  coursesRefreshStatus.replaceChildren(document.createTextNode(message));
+  if (retry) {
+    const button = document.createElement('button');
+    button.className = 'button button-quiet';
+    button.type = 'button';
+    button.textContent = 'ลองอัปเดตอีกครั้ง';
+    button.addEventListener('click', loadCourses);
+    coursesRefreshStatus.append(button);
+  }
+  coursesRefreshStatus.hidden = !message;
 }
 
 // === Recovery Queue for transient errors ===
@@ -3514,6 +3770,19 @@ skipCurrentCourseButton.addEventListener('click', () => {
     requestSkipCurrentCourse();
   }
 });
+
+// Event listeners for course selection controls
+document.getElementById('select-all-courses').addEventListener('click', selectAllCourses);
+document.getElementById('clear-selection').addEventListener('click', clearCourseSelection);
+document.getElementById('run-selected-courses').addEventListener('click', runSelectedCourses);
+
+// Video target selector
+const videoTargetPercentSelect = document.getElementById('video-target-percent');
+if (videoTargetPercentSelect) {
+  videoTargetPercentSelect.addEventListener('change', (e) => {
+    console.log('[Video Target] Changed to:', e.target.value + '%');
+  });
+}
 
 // Memory leak prevention - cleanup on completion/abort
 function cleanupParallelExecution() {

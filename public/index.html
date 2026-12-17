@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f3f6fb">
     <title>e-ed · รายวิชาของฉัน</title>
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="/style.css?v=20261216-v3">
+    <link rel="stylesheet" href="/style.css?v=20261217-v9">
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -43,6 +43,13 @@
           <div><p class="eyebrow"><span class="eyebrow-line"></span> YOUR LEARNING</p><h1 id="courses-title">รายวิชาของฉัน</h1><p class="intro">วิชาที่พร้อมให้คุณเริ่มเรียนในเทอมนี้</p></div>
           <div class="courses-heading-actions">
             <div id="learner-greeting" class="learner-greeting" aria-label="สวัสดี คุณ"></div>
+            <div id="video-target-selector" class="video-target-selector" hidden>
+              <label for="video-target-percent" class="video-target-label">วิดีโอหมายถึง:</label>
+              <select id="video-target-percent" class="video-target-select">
+                <option value="60" selected>ผ่านเกณฑ์ขั้นต่ำ (60%)</option>
+                <option value="100">ดูจบครบเต็ม (100%)</option>
+              </select>
+            </div>
             <button id="run-all-courses-btn" class="button button-quiet" type="button">รันทุกวิชาตามลำดับ</button>
             <button id="run-parallel-courses-btn" class="button button-quiet" type="button">ทำทุกวิชาพร้อมกัน</button>
             <button id="skip-current-course-btn" class="button button-quiet" type="button" hidden>ข้ามวิชานี้</button>
@@ -51,8 +58,23 @@
           </div>
         </div>
         <div class="term-banner"><span class="term-symbol" aria-hidden="true">✳</span><div><span class="term-label">กำลังแสดงรายวิชา</span><strong>ภาคเรียนที่ 2 <span>·</span> ปีการศึกษา 2569</strong></div></div>
+        <div id="courses-refresh-status" class="courses-refresh-status" role="status" aria-live="polite" hidden></div>
         <div id="all-courses-batch-status" class="all-courses-batch-status" role="status" aria-live="polite" hidden></div>
         <div id="courses-content" class="courses-content" aria-live="polite"></div>
+        
+        <!-- Course Selection Controls -->
+        <div id="course-selection-controls" class="course-controls" hidden>
+          <div class="course-controls-text">
+            <span>เลือกวิชาที่จะทำ:</span>
+            <span id="selected-courses-count">0</span>
+            <span>วิชา</span>
+          </div>
+          <div class="course-controls-buttons">
+            <button id="select-all-courses" class="course-controls-button">เลือกทั้งหมด</button>
+            <button id="clear-selection" class="course-controls-button">ล้างที่เลือก</button>
+            <button id="run-selected-courses" class="course-controls-button">รันวิชาที่เลือก</button>
+          </div>
+        </div>
       </section>
 
       <section id="course-screen" class="screen course-screen" aria-labelledby="course-title" hidden>
@@ -73,6 +95,7 @@
           <div id="course-progress-stats" class="progress-stats" aria-live="polite"></div>
         </section>
         <div id="course-batch-status" class="course-batch-status" role="status" aria-live="polite" hidden></div>
+        <div id="course-items-refresh-status" class="courses-refresh-status" role="status" aria-live="polite" hidden></div>
         <div id="course-items-content" class="course-items-content" aria-live="polite"></div>
       </section>
     </main>
