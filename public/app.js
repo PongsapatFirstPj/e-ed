@@ -3033,15 +3033,22 @@ function lessonEntries(data) {
 }
 
 async function fetchItemLessons(itemId, recid) {
-  const query = new URLSearchParams({ recid });
-  const response = await fetch(`/api/item/${encodeURIComponent(itemId)}/lessons?${query}`, {
-    headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || `โหลดรายการบทเรียนไม่สำเร็จ (${response.status})`);
-  const lessons = lessonEntries(data);
-  if (!lessons) throw new Error('รูปแบบรายการบทเรียนไม่ถูกต้อง');
-  return lessons;
+  // Acquire rate limit slot
+  await acquireLessonsFetchSlot();
+  
+  try {
+    const query = new URLSearchParams({ recid });
+    const response = await fetchWithRetry(`/api/item/${encodeURIComponent(itemId)}/lessons?${query}`, {
+      headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
+    });
+    const data = await response.json();
+    const lessons = lessonEntries(data);
+    if (!lessons) throw new Error('รูปแบบรายการบทเรียนไม่ถูกต้อง');
+    return lessons;
+  } finally {
+    // Release rate limit slot
+    releaseLessonsFetchSlot();
+  }
 }
 
 async function renderCourseItems(data, courseId, course, cachedLessons = null, isCurrent = () => true) {
@@ -3326,11 +3333,18 @@ async function loadCourseItems(courseId, recid) {
   }
 
   try {
+    // Acquire rate limit slot
+    await acquireLessonsFetchSlot();
+    
     const query = new URLSearchParams({ recid });
     const response = await fetch(`/api/courses/${encodeURIComponent(courseId)}/items?${query}`, {
       headers: { Authorization: `Bearer ${token}`, 'X-EED-Token': token }
     });
     const data = await response.json();
+    
+    // Release rate limit slot
+    releaseLessonsFetchSlot();
+    
     if (!isCurrent()) return true;
     if (!response.ok) throw new Error(data.error || 'โหลดเนื้อหารายวิชาไม่สำเร็จ');
     const lessons = await renderCourseItems(data, courseId, course, null, isCurrent);
@@ -3343,6 +3357,9 @@ async function loadCourseItems(courseId, recid) {
     setCourseItemsRefreshStatus('');
     return true;
   } catch (error) {
+    // Release rate limit slot on error
+    releaseLessonsFetchSlot();
+    
     if (!isCurrent()) return true;
     const course = currentCourses.find((item) => String(item.course_id || item.id) === String(courseId));
     if (cached) {
@@ -3570,6 +3587,92 @@ const videoPool = {
 }
 
 // === Global Quiz Rate Gate (Prevent HTTP 403) ===
+
+// === Rate Limiting for /api/lessons and /api/courses/*/items Fetches ===
+const lessonsFetchConcurrency = {
+  active: 0,
+  maxConcurrent: 2,
+  queue: [],
+  isPaused: false,
+  last429Time: 0,
+  cooldownMs: 3000,
+  retryAttempts: 0,
+  maxRetries: 3,
+  backoffMultiplier: 2
+};
+
+async function fetchWithRetry(url, options, maxRetries = null) {
+  const retryCount = maxRetries ?? lessonsFetchConcurrency.retryAttempts;
+  const baseDelay = 1000;
+  const maxDelay = 10000;
+
+  for (let attempt = 0; attempt <= retryCount; attempt++) {
+    try {
+      const response = await fetch(url, options);
+      
+      // Handle 429 Too Many Requests
+      if (response.status === 429) {
+        const retryAfter = response.headers.get('Retry-After');
+        const delayMs = retryAfter 
+          ? Math.min(parseInt(retryAfter) * 1000, maxDelay)
+          : Math.min(baseDelay * Math.pow(2, attempt), maxDelay);
+        
+        console.warn(`[429] Rate limited for ${url}. Retrying in ${Math.round(delayMs)}ms (attempt ${attempt + 1}/${retryCount + 1})`);
+        
+        // Update global 429 tracking
+        lessonsFetchConcurrency.last429Time = Date.now();
+        lessonsFetchConcurrency.retryAttempts = attempt;
+        
+        await delay(delayMs);
+        continue;
+      }
+      
+      // Reset retry attempts on success
+      lessonsFetchConcurrency.retryAttempts = 0;
+      
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+      
+      return response;
+    } catch (error) {
+      // Don't retry non-429 errors
+      if (error.status !== 429) {
+        throw error;
+      }
+      
+      if (attempt >= retryCount) {
+        throw error;
+      }
+      
+      const delayMs = Math.min(baseDelay * Math.pow(2, attempt), maxDelay);
+      await delay(delayMs);
+    }
+  }
+}
+
+async function acquireLessonsFetchSlot() {
+  // Check if we're in cooldown from a recent 429
+  const cooldownEnd = lessonsFetchConcurrency.last429Time + lessonsFetchConcurrency.cooldownMs;
+  if (Date.now() < cooldownEnd) {
+    const remainingMs = cooldownEnd - Date.now();
+    console.warn(`[RateLimit] Cooldown active, waiting ${Math.round(remainingMs)}ms before next fetch`);
+    await delay(remainingMs);
+  }
+  
+  // Wait for a slot to become available
+  while (lessonsFetchConcurrency.active >= lessonsFetchConcurrency.maxConcurrent) {
+    await delay(100);
+  }
+  
+  // Mark as active
+  lessonsFetchConcurrency.active++;
+}
+
+function releaseLessonsFetchSlot() {
+  lessonsFetchConcurrency.active--;
+}
 
 // === Parallel Course Execution ===
 async function runParallelCourses(targetCourseIds = [], options = {}) {
