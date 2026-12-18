@@ -44,7 +44,7 @@ test('recoveryQueue auto-re-enqueues courses after 45s cooldown', () => {
   assert.match(appSource, /setTimeout.*45000/);
   assert.match(appSource, /recoveryCooldownMs.*45000/);
   assert.match(appSource, /maxRecoveryAttempts.*5/);
-  assert.match(appSource, /recoveryAttempts.*courseId/);
+  assert.match(appSource, /recoveryAttempts\.get.*courseKey/);
 });
 
 test('recoveryQueue releases worker slot on transient errors (502/503/504/403)', () => {
@@ -107,7 +107,7 @@ test('worker pool caps at 6 concurrent courses (sliding window)', () => {
 test('recovery queue tracks attempts and prevents infinite retry', () => {
   assert.match(appSource, /recoveryAttempts.*Map|WeakMap/);
   assert.match(appSource, /recoveryAttempts\.get.*courseKey.*>=.*maxRecoveryAttempts/);
-  assert.match(appSource, /recoveryAttempts\.set.*courseId/);
+  assert.match(appSource, /recoveryAttempts\.set.*courseKey/);
 });
 
 test('parallel execution integrates with existing skip/stop controls', () => {
