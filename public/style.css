@@ -96,6 +96,67 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 4px solid 
 .state-box .button { margin-top: 18px; }
 .state-error { color: var(--danger); }
 footer { min-height: 56px; display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(24px, 7vw, 104px); color: var(--muted); border-top: 3px solid var(--line); font-size: 11px; }
+
+/* View Switcher */
+.view-switcher { display: flex; gap: 8px; padding: 12px 0; margin-bottom: 20px; border-bottom: 2px solid var(--line); }
+.view-switcher-tab { padding: 10px 20px; background: transparent; border: 3px solid transparent; border-radius: 999px; font: 600 14px var(--sans); color: var(--muted); cursor: pointer; transition: all .18s ease; }
+.view-switcher-tab:hover { color: var(--green); background: var(--sage); }
+.view-switcher-tab[aria-selected="true"] { color: var(--green); background: var(--sage); border-color: var(--green); }
+
+/* Activity Screen */
+.activity-screen { padding-top: clamp(32px, 4vh, 48px); }
+.activity-heading h1 { font-size: clamp(32px, 3.5vw, 42px); }
+.activity-summary { margin-bottom: 28px; }
+.activity-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.activity-kpi-card { padding: 20px 24px; background: var(--surface); border: 3px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08); }
+.activity-kpi-label { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.activity-kpi-value { margin: 0; color: var(--green); font: 700 32px/1 var(--sans); }
+.activity-courses { margin-bottom: 28px; }
+.activity-course-card { padding: 20px 24px; margin-bottom: 16px; background: var(--surface); border: 3px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.08); }
+.activity-course-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.activity-course-code { font: 700 20px var(--sans); color: var(--ink); }
+.activity-course-status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.activity-course-status.active { background: var(--sage); color: var(--green); }
+.activity-course-status.queued { background: #FEF3C7; color: #D97706; }
+.activity-course-status.error { background: #FEE2E2; color: #DC2626; }
+.activity-course-status.success { background: #D1FAE5; color: #059669; }
+.activity-course-status.retrying { background: #DBEAFE; color: #2563EB; }
+.activity-course-content { display: flex; gap: 20px; align-items: flex-start; }
+.activity-course-lesson { flex: 1; }
+.activity-course-lesson-title { font: 600 16px var(--sans); color: var(--ink); margin-bottom: 8px; }
+.activity-course-lesson-type { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--line); color: var(--muted); }
+.activity-course-progress { margin-top: 8px; }
+.activity-course-progress-bar { height: 8px; background: var(--sage); border-radius: 999px; overflow: hidden; }
+.activity-course-progress-fill { height: 100%; background: var(--green); border-radius: 999px; transition: width 0.3s ease; }
+.activity-course-progress-text { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.activity-log { margin-top: 28px; }
+.activity-log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--line); }
+.activity-log-header h2 { margin: 0; font: 600 18px var(--sans); }
+.activity-log-controls { display: flex; gap: 12px; align-items: center; }
+.activity-log-filters { display: flex; gap: 8px; }
+.activity-filter-button { padding: 6px 14px; background: transparent; border: 2px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all .18s ease; }
+.activity-filter-button:hover { border-color: var(--green); color: var(--green); }
+.activity-filter-button.active { background: var(--green); border-color: var(--green); color: #fff; }
+.activity-log-clear { padding: 6px 14px; background: transparent; border: 2px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--danger); cursor: pointer; transition: all .18s ease; }
+.activity-log-clear:hover { background: #FEE2E2; border-color: #FCA5A5; }
+.activity-log-feed { max-height: 400px; overflow-y: auto; border: 3px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.activity-log-entry { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.activity-log-entry:last-child { border-bottom: none; }
+.activity-log-entry.success { background: #F0FDF4; }
+.activity-log-entry.warning { background: #FFFBEB; }
+.activity-log-entry.error { background: #FEF2F2; }
+.activity-log-time { flex: 0 0 70px; font: 600 12px var(--sans); color: var(--muted); }
+.activity-log-message { flex: 1; font: 500 14px var(--sans); color: var(--ink); }
+.activity-log-placeholder { display: flex; justify-content: center; align-items: center; padding: 60px 0; color: var(--muted); font-size: 14px; }
+
+/* Mini Status Bar */
+.activity-mini-status { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 24px; background: var(--surface); border-top: 3px solid var(--green); box-shadow: 0 -4px 20px rgba(79, 70, 229, 0.15); display: flex; justify-content: space-between; align-items: center; z-index: 1000; }
+.activity-mini-status-content { display: flex; align-items: center; gap: 16px; }
+.activity-mini-status-text { font: 600 14px var(--sans); color: var(--ink); }
+.activity-mini-status-badge { padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--sage); color: var(--green); }
+.activity-mini-status-button { padding: 8px 20px; background: var(--green); border: 3px solid var(--line); border-radius: 999px; font: 600 14px var(--sans); color: #fff; cursor: pointer; transition: all .18s ease; }
+.activity-mini-status-button:hover { background: var(--green-hover); transform: translateY(-1px); }
+
 [hidden] { display: none !important; }
 
 @media (max-width: 760px) {

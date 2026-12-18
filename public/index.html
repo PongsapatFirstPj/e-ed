@@ -19,6 +19,12 @@
     </header>
 
     <main>
+      <!-- View Switcher Tabs -->
+      <nav class="view-switcher" role="tablist" aria-label="มุมมองการทำงาน">
+        <button id="courses-tab" class="view-switcher-tab" role="tab" aria-selected="true" aria-controls="courses-screen" type="button">รายวิชาของฉัน</button>
+        <button id="activity-tab" class="view-switcher-tab" role="tab" aria-selected="false" aria-controls="activity-screen" type="button">สถานะการทำงานสด</button>
+      </nav>
+
       <section id="login-screen" class="screen login-screen" aria-labelledby="login-title">
         <div class="login-copy">
           <p class="eyebrow"><span class="eyebrow-line"></span> LEARNING PORTAL</p>
@@ -76,6 +82,59 @@
         </div>
         
         <div id="courses-content" class="courses-content" aria-live="polite"></div>
+      </section>
+
+      <!-- Live Activity Monitor Screen -->
+      <section id="activity-screen" class="screen activity-screen" aria-labelledby="activity-title" hidden>
+        <div class="activity-heading">
+          <div><p class="eyebrow"><span class="eyebrow-line"></span> LIVE MONITOR</p><h1 id="activity-title">สถานะการทำงานสด</h1><p class="intro">ติดตามความก้าวหน้าของวิชาและกิจกรรมใน real-time</p></div>
+        </div>
+
+        <!-- Summary KPI Row -->
+        <div id="activity-summary" class="activity-summary" aria-live="polite">
+          <div class="activity-kpi-row">
+            <div class="activity-kpi-card">
+              <div class="activity-kpi-label">วิชาที่กำลังทำ</div>
+              <div id="activity-kpi-active" class="activity-kpi-value">0</div>
+            </div>
+            <div class="activity-kpi-card">
+              <div class="activity-kpi-label">บทเรียนที่เสร็จแล้ว</div>
+              <div id="activity-kpi-completed" class="activity-kpi-value">0</div>
+            </div>
+            <div class="activity-kpi-card">
+              <div class="activity-kpi-label">รอคิว / กำลังทำ</div>
+              <div id="activity-kpi-pending" class="activity-kpi-value">0</div>
+            </div>
+            <div class="activity-kpi-card">
+              <div class="activity-kpi-label">Retry / Error</div>
+              <div id="activity-kpi-errors" class="activity-kpi-value">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Courses & Current Lesson Cards -->
+        <div id="activity-courses" class="activity-courses" aria-live="polite">
+          <!-- Course activity cards will be rendered here -->
+        </div>
+
+        <!-- Live Event Log Feed -->
+        <div id="activity-log" class="activity-log" aria-live="polite">
+          <div class="activity-log-header">
+            <h2>Log Event</h2>
+            <div class="activity-log-controls">
+              <div class="activity-log-filters">
+                <button class="activity-filter-button active" data-filter="all">ทั้งหมด</button>
+                <button class="activity-filter-button" data-filter="success">สำเร็จ</button>
+                <button class="activity-filter-button" data-filter="warning">เตือน/429</button>
+                <button class="activity-filter-button" data-filter="error">ผิดพลาด</button>
+              </div>
+              <button id="activity-log-clear" class="activity-log-clear">ล้าง Log</button>
+            </div>
+          </div>
+          <div id="activity-log-feed" class="activity-log-feed">
+            <div class="activity-log-placeholder">ยังไม่มีกิจกรรมในการทำงานสด</div>
+          </div>
+        </div>
       </section>
 
       <section id="course-screen" class="screen course-screen" aria-labelledby="course-title" hidden>

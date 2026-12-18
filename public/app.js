@@ -1769,6 +1769,315 @@ runAllCourseButton.addEventListener('click', async () => {
   }
 });
 
+// === Live Activity Monitor ===
+const liveActivityMonitor = {
+  // State
+  activeCourses: new Map(), // courseId -> course activity data
+  logEntries: [],
+  maxLogEntries: 200,
+  currentTab: 'courses',
+  autoScrollLog: true,
+
+  // Initialize activity monitor
+  init() {
+    // Create tab switching handlers
+    const coursesTab = document.querySelector('#courses-tab');
+    const activityTab = document.querySelector('#activity-tab');
+    const coursesScreen = document.querySelector('#courses-screen');
+    const activityScreen = document.querySelector('#activity-screen');
+    const miniStatus = document.querySelector('#activity-mini-status');
+
+    if (coursesTab && activityTab && coursesScreen && activityScreen) {
+      coursesTab.addEventListener('click', () => this.switchTab('courses'));
+      activityTab.addEventListener('click', () => this.switchTab('activity'));
+    }
+
+    // Create mini status bar if it doesn't exist
+    if (!miniStatus) {
+      const miniStatusEl = document.createElement('div');
+      miniStatusEl.id = 'activity-mini-status';
+      miniStatusEl.innerHTML = `
+        <div class="activity-mini-status-content">
+          <span class="activity-mini-status-text" id="mini-status-text">กำลังทำวิชา...</span>
+          <span class="activity-mini-status-badge" id="mini-status-badge">0 วิชา</span>
+        </div>
+        <button class="activity-mini-status-button" id="mini-status-view-btn">ดูรายละเอียดสด</button>
+      `;
+      document.body.appendChild(miniStatusEl);
+
+      document.querySelector('#mini-status-view-btn').addEventListener('click', () => {
+        this.switchTab('activity');
+      });
+    }
+
+    // Initialize log filters
+    this.initLogFilters();
+
+    // Initialize log clear button
+    document.querySelector('#activity-log-clear')?.addEventListener('click', () => {
+      this.clearLog();
+    });
+
+    console.log('[LiveActivity] Initialized');
+  },
+
+  // Switch between tabs
+  switchTab(tabName) {
+    const coursesTab = document.querySelector('#courses-tab');
+    const activityTab = document.querySelector('#activity-tab');
+    const coursesScreen = document.querySelector('#courses-screen');
+    const activityScreen = document.querySelector('#activity-screen');
+
+    if (!coursesTab || !activityTab || !coursesScreen || !activityScreen) return;
+
+    this.currentTab = tabName;
+
+    if (tabName === 'courses') {
+      coursesTab.setAttribute('aria-selected', 'true');
+      activityTab.setAttribute('aria-selected', 'false');
+      coursesScreen.hidden = false;
+      activityScreen.hidden = true;
+      this.updateMiniStatus();
+    } else {
+      coursesTab.setAttribute('aria-selected', 'false');
+      activityTab.setAttribute('aria-selected', 'true');
+      coursesScreen.hidden = true;
+      activityScreen.hidden = false;
+      this.renderActivityMonitor();
+    }
+  },
+
+  // Log activity event
+  logActivity(level, courseId, lessonTitle, message) {
+    const entry = {
+      id: Date.now() + Math.random(),
+      timestamp: new Date(),
+      level,
+      courseId,
+      lessonTitle,
+      message
+    };
+
+    this.logEntries.push(entry);
+
+    // Keep only the latest 200 entries
+    if (this.logEntries.length > this.maxLogEntries) {
+      this.logEntries = this.logEntries.slice(-this.maxLogEntries);
+    }
+
+    // Render the new log entry
+    this.renderLogEntry(entry);
+    this.updateKPIs();
+
+    // Auto-scroll to bottom
+    if (this.autoScrollLog) {
+      const logFeed = document.querySelector('#activity-log-feed');
+      if (logFeed) {
+        logFeed.scrollTop = logFeed.scrollHeight;
+      }
+    }
+  },
+
+  // Render a single log entry
+  renderLogEntry(entry) {
+    const logFeed = document.querySelector('#activity-log-feed');
+    if (!logFeed) return;
+
+    // Remove placeholder if it exists
+    const placeholder = logFeed.querySelector('.activity-log-placeholder');
+    if (placeholder) {
+      placeholder.remove();
+    }
+
+    const timeStr = entry.timestamp.toTimeString().split(' ')[0];
+    const levelClass = entry.level.toLowerCase();
+
+    const entryEl = document.createElement('div');
+    entryEl.className = `activity-log-entry ${levelClass}`;
+    entryEl.innerHTML = `
+      <div class="activity-log-time">${timeStr}</div>
+      <div class="activity-log-message">${entry.message}</div>
+    `;
+
+    logFeed.appendChild(entryEl);
+  },
+
+  // Update KPI cards
+  updateKPIs() {
+    const activeCount = this.activeCourses.size;
+    const completedLessons = Array.from(this.activeCourses.values())
+      .reduce((sum, course) => sum + (course.completedLessons || 0), 0);
+    const pendingCount = Array.from(this.activeCourses.values())
+      .filter(course => ['กำลังทำ', 'รอคิว', 'กำลังรอ Retry'].includes(course.status))
+      .length;
+    const errorCount = Array.from(this.activeCourses.values())
+      .reduce((sum, course) => sum + (course.errorCount || 0), 0);
+
+    const kpiActive = document.getElementById('activity-kpi-active');
+    const kpiCompleted = document.getElementById('activity-kpi-completed');
+    const kpiPending = document.getElementById('activity-kpi-pending');
+    const kpiErrors = document.getElementById('activity-kpi-errors');
+
+    if (kpiActive) kpiActive.textContent = activeCount;
+    if (kpiCompleted) kpiCompleted.textContent = completedLessons;
+    if (kpiPending) kpiPending.textContent = pendingCount;
+    if (kpiErrors) kpiErrors.textContent = errorCount;
+
+    this.updateMiniStatus();
+  },
+
+  // Update mini status bar
+  updateMiniStatus() {
+    const activeCount = this.activeCourses.size;
+    const miniStatusText = document.getElementById('mini-status-text');
+    const miniStatusBadge = document.getElementById('mini-status-badge');
+
+    if (miniStatusText && miniStatusBadge) {
+      miniStatusText.textContent = activeCount > 0 ? 'กำลังทำวิชา...' : 'ไม่มีกิจกรรมในปัจจุบัน';
+      miniStatusBadge.textContent = `${activeCount} วิชา`;
+    }
+  },
+
+  // Update course activity
+  updateCourseActivity(courseId, patch) {
+    if (!this.activeCourses.has(courseId)) {
+      this.activeCourses.set(courseId, {
+        courseId,
+        status: 'รอคิว',
+        currentLesson: null,
+        progress: 0,
+        itemType: null,
+        completedLessons: 0,
+        errorCount: 0,
+        lastUpdated: new Date()
+      });
+    }
+
+    const course = this.activeCourses.get(courseId);
+    Object.assign(course, patch);
+    course.lastUpdated = new Date();
+
+    this.updateKPIs();
+
+    // Re-render activity monitor if it's visible
+    if (this.currentTab === 'activity') {
+      this.renderActivityMonitor();
+    }
+  },
+
+  // Get course status
+  getCourseStatus(courseId) {
+    return this.activeCourses.get(courseId) || null;
+  },
+
+  // Get log entries
+  getLogEntries() {
+    return this.logEntries;
+  },
+
+  // Initialize log filters
+  initLogFilters() {
+    const filterButtons = document.querySelectorAll('.activity-filter-button');
+    filterButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        filterButtons.forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+        this.renderLogFeed(button.dataset.filter);
+      });
+    });
+  },
+
+  // Render log feed with filter
+  renderLogFeed(filter = 'all') {
+    const logFeed = document.querySelector('#activity-log-feed');
+    if (!logFeed) return;
+
+    logFeed.innerHTML = '';
+
+    const filteredEntries = filter === 'all'
+      ? this.logEntries
+      : this.logEntries.filter(entry => entry.level === filter);
+
+    if (filteredEntries.length === 0) {
+      logFeed.innerHTML = '<div class="activity-log-placeholder">ไม่มีกิจกรรมที่ตรงกับการกรอง</div>';
+      return;
+    }
+
+    filteredEntries.forEach(entry => {
+      this.renderLogEntry(entry);
+    });
+  },
+
+  // Clear log
+  clearLog() {
+    this.logEntries = [];
+    const logFeed = document.querySelector('#activity-log-feed');
+    if (logFeed) {
+      logFeed.innerHTML = '<div class="activity-log-placeholder">Log ถูกล้างแล้ว</div>';
+    }
+    this.updateKPIs();
+  },
+
+  // Render activity monitor
+  renderActivityMonitor() {
+    const coursesContainer = document.getElementById('activity-courses');
+    if (!coursesContainer) return;
+
+    coursesContainer.innerHTML = '';
+
+    if (this.activeCourses.size === 0) {
+      coursesContainer.innerHTML = '<div class="activity-log-placeholder">ไม่มีวิชาที่กำลังทำหรือรอคิว</div>';
+      return;
+    }
+
+    this.activeCourses.forEach(course => {
+      const courseEl = document.createElement('div');
+      courseEl.className = 'activity-course-card';
+
+      const statusClass = {
+        'กำลังทำ': 'active',
+        'รอคิว': 'queued',
+        'เสร็จสิ้น': 'success',
+        'ข้าม/ผิดพลาด': 'error',
+        'กำลังรอ Retry': 'retrying'
+      }[course.status] || '';
+
+      const progressPercent = Math.min(course.progress || 0, 100);
+
+      courseEl.innerHTML = `
+        <div class="activity-course-header">
+          <div class="activity-course-code">${course.courseId || 'Unknown Course'}</div>
+          <span class="activity-course-status ${statusClass}">${course.status}</span>
+        </div>
+        <div class="activity-course-content">
+          <div class="activity-course-lesson">
+            <div class="activity-course-lesson-title">${course.currentLesson || 'ไม่มีข้อมูล'}</div>
+            ${course.itemType ? `<span class="activity-course-lesson-type">${course.itemType}</span>` : ''}
+            <div class="activity-course-progress">
+              <div class="activity-course-progress-bar">
+                <div class="activity-course-progress-fill" style="width: ${progressPercent}%"></div>
+              </div>
+              <div class="activity-course-progress-text">${progressPercent}% · เป้าหมาย ${course.targetPercent || 60}%</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      coursesContainer.appendChild(courseEl);
+    });
+
+    // Render log feed
+    this.renderLogFeed('all');
+  }
+};
+
+// Initialize activity monitor on load
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => liveActivityMonitor.init());
+} else {
+  liveActivityMonitor.init();
+}
+
 async function runAllCoursesInParallel() {
   const cards = [...coursesContent.querySelectorAll('.course-card')];
   if (!cards.length) {
@@ -2689,6 +2998,16 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   if (!lessonid || !Number.isFinite(duration) || duration < 0) throw new Error('ข้อมูลบทเรียนไม่ครบ');
   const label = () => (totalLessons > 1 ? `คลิป ${lessonIndex}/${totalLessons}` : 'คลิป');
 
+  // Try to find the courseId for activity monitoring
+  let courseId = 'Unknown';
+  try {
+    if (btn && typeof btn.closest === 'function') {
+      courseId = btn.closest('.unit-item')?.dataset?.courseId || 'Unknown';
+    }
+  } catch (e) {
+    courseId = 'Unknown';
+  }
+
   // Document: 3-5s dwell + one real beat bypassing GlobalStepQueue
   if (duration === 0) {
     // Wait 3-5s for document reading (not video pacing)
@@ -2700,8 +3019,10 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     
     // Verify upstream completion before showing success (no false green)
     if (Number(result?.percent) >= targetPercent || result?.is_read === 'Y' || result?.view_success === 'Y' || result?.item_complete === 'Y') {
+      liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `เอกสารเสร็จสิ้น (100%)`);
       return result;
     }
+    liveActivityMonitor.logActivity('error', courseId, `บทเรียน ${lessonIndex}`, `เอกสารไม่ผ่านเกณฑ์ - Zero progress`);
     throw zeroProgressError(result);
   }
 
@@ -2709,7 +3030,10 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
   let percent = Number.isFinite(Number(lesson.percent)) && lesson.percent != null
     ? Number(lesson.percent)
     : Math.min(100, Math.floor((credited / duration) * 100));
-  if (percent >= targetPercent) return { percent: Math.min(100, percent), view_time: credited, lessonid };
+  if (percent >= targetPercent) {
+    liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `วิดีโอเสร็จสิ้น (${percent}%)`);
+    return { percent: Math.min(100, percent), view_time: credited, lessonid };
+  }
 
   let lastResponse = null;
   let stalledBeats = 0;
@@ -2738,6 +3062,12 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
       ? Number(response.percent)
       : Math.min(100, Math.floor((credited / duration) * 100));
     btn.textContent = `${label()} (${percent}%)...`;
+    
+    // Live activity monitor: video heartbeat progress
+    liveActivityMonitor.logActivity('info', courseId, `บทเรียน ${lessonIndex}`, `วิดีโอ ${label()}: ${percent}% / เป้าหมาย ${targetPercent}%`);
+    liveActivityMonitor.updateCourseActivity(courseId, {
+      progress: percent
+    });
   };
 
   // Attempt 1 — direct full-duration shot. Also primes the server's
@@ -3632,6 +3962,10 @@ async function fetchWithRetry(url, options, maxRetries = null) {
   const baseDelay = 1000;
   const maxDelay = 10000;
 
+  // Extract courseId from URL if possible
+  const courseIdMatch = url.match(/course[_\-]?id[=\/]?(\d+)/i);
+  const courseId = courseIdMatch ? courseIdMatch[1] : 'Unknown';
+
   for (let attempt = 0; attempt <= retryCount; attempt++) {
     try {
       const response = await fetch(url, options);
@@ -3644,6 +3978,9 @@ async function fetchWithRetry(url, options, maxRetries = null) {
           : Math.min(baseDelay * Math.pow(2, attempt), maxDelay);
         
         console.warn(`[429] Rate limited for ${url}. Retrying in ${Math.round(delayMs)}ms (attempt ${attempt + 1}/${retryCount + 1})`);
+        
+        // Log to activity monitor
+        liveActivityMonitor.logActivity('warning', courseId, 'API Request', `HTTP 429 Too Many Requests - Retry in ${Math.round(delayMs)}ms (attempt ${attempt + 1}/${retryCount + 1})`);
         
         // Update global 429 tracking
         lessonsFetchConcurrency.last429Time = Date.now();
@@ -3665,10 +4002,12 @@ async function fetchWithRetry(url, options, maxRetries = null) {
     } catch (error) {
       // Don't retry non-429 errors
       if (error.status !== 429) {
+        liveActivityMonitor.logActivity('error', courseId, 'API Request', `Error: ${error.message || error}`);
         throw error;
       }
       
       if (attempt >= retryCount) {
+        liveActivityMonitor.logActivity('error', courseId, 'API Request', `HTTP 429 - Max retries exceeded`);
         throw error;
       }
       
@@ -3765,7 +4104,22 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
     try {
       const courseId = Number(course.course_id || course.id);
       const recid = String(course.recid || '');
+      const courseName = course.title || course.name || `Course ${courseId}`;
       
+      // Update activity monitor - course starting
+      liveActivityMonitor.updateCourseActivity(courseId, {
+        status: 'กำลังทำ',
+        courseName: courseName,
+        currentLesson: 'กำลังเริ่มต้น...',
+        progress: 0,
+        itemType: null,
+        completedLessons: 0,
+        errorCount: 0,
+        targetPercent: targetPercent
+      });
+      
+      liveActivityMonitor.logActivity('info', courseId, courseName, 'เริ่มทำวิชา');
+
       // Register course if needed
       if (!recid) {
         await registerCourseForUser(course, course.open_id || course.openid);
@@ -3793,9 +4147,29 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
           continue;
         }
 
+        const lessonTitle = itemRow.querySelector('.item-title')?.textContent?.trim() || 'บทเรียน';
+        const itemType = isVideoItem(itemRow) ? 'Video' : (itemRow.querySelector('.item-type')?.textContent?.trim() || 'Document');
+        
+        // Update activity monitor - lesson starting
+        liveActivityMonitor.updateCourseActivity(courseId, {
+          currentLesson: lessonTitle,
+          itemType: itemType,
+          progress: 0
+        });
+        
+        liveActivityMonitor.logActivity('info', courseId, lessonTitle, `เริ่ม${itemType === 'Video' ? 'ดูวิดีโอ' : 'ทำแบบทดสอบ/อ่านเนื้อหา'}`);
+
         try {
           await itemRow.executeAction();
           completedItems++;
+          
+          // Update activity monitor - lesson completed
+          liveActivityMonitor.updateCourseActivity(courseId, {
+            completedLessons: completedItems,
+            progress: Math.round((completedItems / courseItems.length) * 100)
+          });
+          
+          liveActivityMonitor.logActivity('success', courseId, lessonTitle, `${itemType} เสร็จสิ้น (${completedItems}/${courseItems.length})`);
           
           // Small delay between items
           await delay(1000);
@@ -3806,6 +4180,11 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
           const transientError = 'Transient network error (502/503/504/403)';
           if ([502, 503, 504, 403].includes(error.status)) {
             console.log(`[Parallel] Transient error detected, adding to recovery queue`);
+            liveActivityMonitor.updateCourseActivity(courseId, {
+              status: 'กำลังรอ Retry',
+              errorCount: (liveActivityMonitor.activeCourses.get(courseId)?.errorCount || 0) + 1
+            });
+            liveActivityMonitor.logActivity('warning', courseId, lessonTitle, `HTTP ${error.status} - เพิ่มเข้าคิว Recovery`);
             addToRecoveryQueue(course, error);
             releaseWorkerSlot();
             return;
@@ -3814,12 +4193,28 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
           // onError: handleError pattern for error handling
           if (error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
             console.log(`[Parallel] Network error detected, adding to recovery queue`);
+            liveActivityMonitor.updateCourseActivity(courseId, {
+              status: 'กำลังรอ Retry',
+              errorCount: (liveActivityMonitor.activeCourses.get(courseId)?.errorCount || 0) + 1
+            });
+            liveActivityMonitor.logActivity('warning', courseId, lessonTitle, `Network error - เพิ่มเข้าคิว Recovery`);
             addToRecoveryQueue(course, error);
             releaseWorkerSlot();
             return;
           }
+          
+          // Other errors
+          liveActivityMonitor.logActivity('error', courseId, lessonTitle, `Error: ${error.message}`);
         }
       }
+
+      // Course completed
+      liveActivityMonitor.updateCourseActivity(courseId, {
+        status: 'เสร็จสิ้น',
+        progress: 100
+      });
+      
+      liveActivityMonitor.logActivity('success', courseId, courseName, `วิชาเสร็จสิ้น (${completedItems}/${courseItems.length} บทเรียน)`);
 
       return { 
         courseId, 
@@ -3834,6 +4229,11 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
       
       // Handle transient errors
       if ([502, 503, 504, 403].includes(error.status)) {
+        liveActivityMonitor.updateCourseActivity(courseId, {
+          status: 'กำลังรอ Retry',
+          errorCount: (liveActivityMonitor.activeCourses.get(courseId)?.errorCount || 0) + 1
+        });
+        liveActivityMonitor.logActivity('warning', courseId, courseName, `HTTP ${error.status} - เพิ่มเข้าคิว Recovery`);
         addToRecoveryQueue(course, error);
         releaseWorkerSlot();
         return;
@@ -3841,10 +4241,21 @@ async function runParallelCourses(targetCourseIds = [], options = {}) {
       
       // Handle network drops and timeouts
       if (error.message?.includes('timeout') || error.message?.includes('fetch failed')) {
+        liveActivityMonitor.updateCourseActivity(courseId, {
+          status: 'กำลังรอ Retry',
+          errorCount: (liveActivityMonitor.activeCourses.get(courseId)?.errorCount || 0) + 1
+        });
+        liveActivityMonitor.logActivity('warning', courseId, courseName, `Network error - เพิ่มเข้าคิว Recovery`);
         addToRecoveryQueue(course, error);
         releaseWorkerSlot();
         return;
       }
+      
+      // Other errors
+      liveActivityMonitor.updateCourseActivity(courseId, {
+        status: 'ข้าม/ผิดพลาด'
+      });
+      liveActivityMonitor.logActivity('error', courseId, courseName, `Error: ${error.message}`);
       
       throw error;
     }
