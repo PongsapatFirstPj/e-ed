@@ -3008,6 +3008,11 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     courseId = 'Unknown';
   }
 
+  // Safe logging - check if liveActivityMonitor exists
+  if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor && liveActivityMonitor.logActivity) {
+    liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `เอกสารเสร็จสิ้น (100%)`);
+  }
+
   // Document: 3-5s dwell + one real beat bypassing GlobalStepQueue
   if (duration === 0) {
     // Wait 3-5s for document reading (not video pacing)
@@ -3019,10 +3024,14 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     
     // Verify upstream completion before showing success (no false green)
     if (Number(result?.percent) >= targetPercent || result?.is_read === 'Y' || result?.view_success === 'Y' || result?.item_complete === 'Y') {
-      liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `เอกสารเสร็จสิ้น (100%)`);
+      if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor && liveActivityMonitor.logActivity) {
+        liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `เอกสารเสร็จสิ้น (100%)`);
+      }
       return result;
     }
-    liveActivityMonitor.logActivity('error', courseId, `บทเรียน ${lessonIndex}`, `เอกสารไม่ผ่านเกณฑ์ - Zero progress`);
+    if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor && liveActivityMonitor.logActivity) {
+      liveActivityMonitor.logActivity('error', courseId, `บทเรียน ${lessonIndex}`, `เอกสารไม่ผ่านเกณฑ์ - Zero progress`);
+    }
     throw zeroProgressError(result);
   }
 
@@ -3031,7 +3040,9 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     ? Number(lesson.percent)
     : Math.min(100, Math.floor((credited / duration) * 100));
   if (percent >= targetPercent) {
-    liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `วิดีโอเสร็จสิ้น (${percent}%)`);
+    if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor && liveActivityMonitor.logActivity) {
+      liveActivityMonitor.logActivity('success', courseId, `บทเรียน ${lessonIndex}`, `วิดีโอเสร็จสิ้น (${percent}%)`);
+    }
     return { percent: Math.min(100, percent), view_time: credited, lessonid };
   }
 
@@ -3064,10 +3075,14 @@ async function completeOneLesson(btn, itemId, recid, lesson, lessonIndex, totalL
     btn.textContent = `${label()} (${percent}%)...`;
     
     // Live activity monitor: video heartbeat progress
-    liveActivityMonitor.logActivity('info', courseId, `บทเรียน ${lessonIndex}`, `วิดีโอ ${label()}: ${percent}% / เป้าหมาย ${targetPercent}%`);
-    liveActivityMonitor.updateCourseActivity(courseId, {
-      progress: percent
-    });
+    if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor && liveActivityMonitor.logActivity) {
+      liveActivityMonitor.logActivity('info', courseId, `บทเรียน ${lessonIndex}`, `วิดีโอ ${label()}: ${percent}% / เป้าหมาย ${targetPercent}%`);
+    }
+    if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor && liveActivityMonitor.updateCourseActivity) {
+      liveActivityMonitor.updateCourseActivity(courseId, {
+        progress: percent
+      });
+    }
   };
 
   // Attempt 1 — direct full-duration shot. Also primes the server's

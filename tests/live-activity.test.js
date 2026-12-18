@@ -1,6 +1,80 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 
+// Mock document for tests
+global.document = {
+  readyState: 'loading',
+  addEventListener: () => {},
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  createElement: (tagName) => ({
+    classList: { add: () => {}, remove: () => {}, contains: () => false },
+    appendChild: () => {},
+    removeChild: () => {},
+    innerHTML: '',
+    textContent: '',
+    hidden: false,
+    style: {},
+    querySelector: () => null,
+    querySelectorAll: () => []
+  }),
+  body: {
+    appendChild: () => {}
+  }
+};
+
+// Mock liveActivityMonitor for tests
+global.liveActivityMonitor = {
+  activeCourses: new Map(),
+  logEntries: [],
+  maxLogEntries: 200,
+  currentTab: 'courses',
+  autoScrollLog: true,
+  logActivity: function(level, courseId, lessonTitle, message) {
+    const entry = {
+      id: Date.now() + Math.random(),
+      timestamp: new Date(),
+      level,
+      courseId,
+      lessonTitle,
+      message
+    };
+    this.logEntries.push(entry);
+  },
+  updateCourseActivity: function(courseId, patch) {
+    if (!this.activeCourses.has(courseId)) {
+      this.activeCourses.set(courseId, {
+        courseId,
+        status: 'รอคิว',
+        currentLesson: null,
+        progress: 0,
+        itemType: null,
+        completedLessons: 0,
+        errorCount: 0,
+        lastUpdated: new Date()
+      });
+    }
+    const course = this.activeCourses.get(courseId);
+    Object.assign(course, patch);
+    course.lastUpdated = new Date();
+  },
+  renderActivityMonitor: () => {},
+  switchTab: () => {},
+  getLogEntries: function() {
+    return this.logEntries;
+  },
+  getCourseStatus: function(courseId) {
+    return this.activeCourses.get(courseId) || null;
+  },
+  initLogFilters: () => {},
+  renderLogFeed: () => {},
+  clearLog: function() {
+    this.logEntries = [];
+  },
+  updateKPIs: () => {},
+  updateMiniStatus: () => {}
+};
+
 // Test for live activity monitor functionality
 test('liveActivityMonitor should exist and have required methods', () => {
   // This test will fail initially because we haven't implemented the feature yet

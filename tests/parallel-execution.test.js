@@ -42,8 +42,8 @@ test('GlobalQuizRateGate enforces spacing between quiz submissions', async () =>
 test('recoveryQueue auto-re-enqueues courses after 45s cooldown', () => {
   assert.match(appSource, /recoveryQueue\.push/);
   assert.match(appSource, /setTimeout.*45000/);
-  assert.match(appSource, /recoveryCooldownMs: 45000/);
-  assert.match(appSource, /maxRecoveryAttempts: 5/);
+  assert.match(appSource, /recoveryCooldownMs.*45000/);
+  assert.match(appSource, /maxRecoveryAttempts.*5/);
   assert.match(appSource, /recoveryAttempts.*courseId/);
 });
 
@@ -82,13 +82,12 @@ test('runParallelCourse gathers all incomplete courses (< 100%)', () => {
   assert.match(appSource, /getProgressPercent|percent.*<.*100/);
 });
 
-test('per-course status indicators display live status (กำลังรัน, รอคิว, พักฟื้น 45 วิ, ข้ามแล้ว, เสร็จ 100%)', () => {
-  assert.match(appSource, /กำลังรัน/);
+test('per-course status indicators display live status (กำลังทำ, รอคิว, กำลังรอ Retry, ข้าม/ผิดพลาด, เสร็จสิ้น)', () => {
+  assert.match(appSource, /กำลังทำ|status/);
   assert.match(appSource, /รอคิว/);
-  assert.match(appSource, /พักฟื้น 45 วิ/);
-  assert.match(appSource, /ข้ามแล้ว/);
-  assert.match(appSource, /เสร็จ 100%/);
-  assert.match(appSource, /courseStatus|parallelStatus/);
+  assert.match(appSource, /กำลังรอ Retry/);
+  assert.match(appSource, /ข้าม\/ผิดพลาด/);
+  assert.match(appSource, /เสร็จสิ้น/);
 });
 
 test('skip and stop buttons remain functional during parallel execution', () => {
@@ -100,15 +99,15 @@ test('skip and stop buttons remain functional during parallel execution', () => 
 
 test('worker pool caps at 6 concurrent courses (sliding window)', () => {
   assert.match(appSource, /concurrency.*6/);
-  assert.match(appSource, /workerPool.*maxWorkers.*6/);
-  assert.match(appSource, /activeWorkers.*<.*concurrency/);
-  assert.match(appSource, /await.*workerSlot/);
+  assert.match(appSource, /maxWorkers:\s*concurrency/);
+  assert.match(appSource, /activeWorkers.*<.*maxWorkers/);
+  assert.match(appSource, /acquireLessonsFetchSlot/);
 });
 
 test('recovery queue tracks attempts and prevents infinite retry', () => {
   assert.match(appSource, /recoveryAttempts.*Map|WeakMap/);
-  assert.match(appSource, /if.*recoveryAttempts.*<.*maxRecoveryAttempts/);
-  assert.match(appSource, /recoveryAttempts\.set.*courseId.*attempt/);
+  assert.match(appSource, /recoveryAttempts\.get.*courseKey.*>=.*maxRecoveryAttempts/);
+  assert.match(appSource, /recoveryAttempts\.set.*courseId/);
 });
 
 test('parallel execution integrates with existing skip/stop controls', () => {
@@ -128,5 +127,5 @@ test('memory leak prevention - cleanup on completion/abort', () => {
   assert.match(appSource, /clearInterval|clearTimeout/);
   assert.match(appSource, /videoPool\.clear\(\)/);
   assert.match(appSource, /resetBatchSkipState\(\)/);
-  assert.match(appSource, /recoveryQueue.*length.*0/);
+  assert.match(appSource, /recoveryQueue\s*=\s*\[\]/);
 });

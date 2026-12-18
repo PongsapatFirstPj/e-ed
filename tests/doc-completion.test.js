@@ -7,6 +7,12 @@ const path = require('node:path');
 
 const appSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
 
+// Mock liveActivityMonitor for tests
+global.liveActivityMonitor = {
+  logActivity: () => {},
+  updateCourseActivity: () => {}
+};
+
 // --- Extract isVideoItem function from public/app.js ---
 const blockStart = appSource.indexOf('// === Video classification');
 const blockEnd = appSource.indexOf('// Completed items persistence');
