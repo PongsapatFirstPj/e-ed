@@ -2,6 +2,7 @@ node_modules/
 .env
 npm-debug.log*
 .vscode/gemini-mcp/status.json
+.vscode/gemini-mcp/
 data/*
 !data/kv-store.json
 !data/accounts.json
@@ -9,3 +10,29 @@ data/*
 data/e-ed.db-wal
 data/e-ed.db-shm
 litellm_config.yaml
+# Local data and temporary files
+*.log
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+data/local/
+data/cache/
+tmp/
+temp/
+cache/
+*.db-journal
+# MCP and debug artifacts
+.mcp/
+.mcp-state/
+.mcp-logs/
+*.mcp-state
+# OS-specific files
+.DS_Store
+Thumbs.db
+# IDE files
+.idea/
+*.sublime-project
+*.sublime-workspace
+.vscode/

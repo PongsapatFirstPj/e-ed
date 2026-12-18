@@ -126,7 +126,7 @@ test('error handling for network drops and timeouts', () => {
 
 test('memory leak prevention - cleanup on completion/abort', () => {
   assert.match(appSource, /clearInterval|clearTimeout/);
-  assert.match(appSource, /pool\.clear\(\)/);
+  assert.match(appSource, /videoPool\.clear\(\)/);
   assert.match(appSource, /resetBatchSkipState\(\)/);
   assert.match(appSource, /recoveryQueue.*length.*0/);
 });
