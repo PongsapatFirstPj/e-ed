@@ -1082,6 +1082,37 @@ body:has(#login-screen:not([hidden])) #activity-mini-status { display: none; }
   align-items: center;
 }
 .courses-heading-actions .learner-greeting { grid-column: 1 / -1; justify-self: end; }
+
+/* Activity screen stop button */
+.activity-stop-section {
+  margin-top: 20px;
+  text-align: center;
+}
+
+#activity-stop-job-btn {
+  background-color: #dc3545;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+#activity-stop-job-btn:hover {
+  background-color: #c82333;
+}
+
+#activity-stop-job-btn:active {
+  background-color: #bd2130;
+}
+
+#activity-stop-job-btn.hidden {
+  display: none;
+}
+
 @media (max-width: 1050px) {
   .courses-heading { align-items: stretch; flex-direction: column; gap: 14px; }
   .courses-heading-actions { justify-content: start; }

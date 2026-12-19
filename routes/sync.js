@@ -4,8 +4,94 @@ const edClient = require('../services/edClient');
 const db = require('../services/db');
 
 const router = express.Router();
-const lastRequestAt = new Map();
-// Tracks opened upstream quiz sessions (only-item -> getQuiz, with the
+
+// === Job Queue for Course Sync ===
+// In-memory job manager for tracking running course sync jobs
+const jobManager = {
+  jobs: new Map(), // jobId -> job data
+  activeJobs: new Map(), // token -> jobId (track latest active job per session)
+  
+  // Create a new job
+  createJob(token, courses, videoTargetPercent) {
+    const jobId = crypto.randomUUID();
+    const job = {
+      jobId,
+      token,
+      status: 'running',
+      summary: {
+        active: 0,
+        completed: 0,
+        skipped: 0,
+        errors: 0
+      },
+      perCourse: {},
+      logs: [],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      videoTargetPercent
+    };
+    
+    this.jobs.set(jobId, job);
+    this.activeJobs.set(token, jobId);
+    return job;
+  },
+  
+  // Get job by ID
+  getJob(jobId) {
+    return this.jobs.get(jobId) || null;
+  },
+  
+  // Update job status
+  updateJobStatus(jobId, status) {
+    const job = this.jobs.get(jobId);
+    if (job) {
+      job.status = status;
+      job.updatedAt = new Date();
+    }
+  },
+  
+  // Add log entry to job
+  addLog(jobId, level, message, courseId = null, lessonTitle = null) {
+    const job = this.jobs.get(jobId);
+    if (job) {
+      job.logs.push({
+        timestamp: new Date(),
+        level,
+        message,
+        courseId,
+        lessonTitle
+      });
+      // Keep only last 100 log entries
+      if (job.logs.length > 100) {
+        job.logs = job.logs.slice(-100);
+      }
+    }
+  },
+  
+  // Stop job
+  stopJob(jobId) {
+    this.updateJobStatus(jobId, 'stopped');
+  },
+  
+  // Clean up completed jobs older than 24 hours
+  cleanup() {
+    const now = Date.now();
+    const cleanupThreshold = 24 * 60 * 60 * 1000;
+    
+    for (const [jobId, job] of this.jobs.entries()) {
+      if (job.status === 'completed' || job.status === 'stopped' || job.status === 'failed') {
+        if (now - job.createdAt.getTime() > cleanupThreshold) {
+          this.jobs.delete(jobId);
+        }
+      }
+    }
+  }
+};
+
+// Periodic cleanup every 5 minutes
+setInterval(() => jobManager.cleanup(), 5 * 60 * 1000);
+
+// Track opened upstream quiz sessions (only-item -> getQuiz, with the
 // attempt's app-no/app-time pair) per token+item+recid so the batch flow
 // can enforce the review pace between session start and answer submission
 // without restarting the session on every hill-climbing probe.
@@ -13,6 +99,9 @@ const quizSessions = new Map();
 const QUIZ_SESSION_TTL_MS = 10 * 60 * 1000;
 
 const sleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));
+
+// Track last request time per token for rate limiting
+const lastRequestAt = new Map();
 
 function requestInterval(req, res) {
   const raw = req.get('X-Request-Interval-Seconds');
@@ -576,6 +665,82 @@ router.post('/sync/kv/save', async (req, res) => {
   } catch (error) {
     return res.status(502).json({ error: error.message });
   }
+});
+
+// === Job Queue Endpoints ===
+
+// POST /api/sync/jobs/start - Start a new course sync job
+router.post('/sync/jobs/start', async (req, res) => {
+  const { courses, videoTargetPercent } = req.body || {};
+  
+  // Validate videoTargetPercent
+  if (!Number.isFinite(videoTargetPercent) || ![60, 100].includes(videoTargetPercent)) {
+    return res.status(400).json({ error: 'videoTargetPercent must be 60 or 100' });
+  }
+  
+  // Get token from authorization header
+  const auth = req.get('authorization');
+  if (!auth || !auth.startsWith('Basic ')) {
+    return res.status(401).json({ error: 'Authorization required' });
+  }
+  
+  const token = auth.replace('Basic ', '');
+  
+  // Create new job
+  const job = jobManager.createJob(token, courses || [], videoTargetPercent);
+  
+  // Update summary
+  job.summary.active = (courses || []).length;
+  
+  // Return immediately with 202
+  res.status(202).json({
+    jobId: job.jobId,
+    status: 'running',
+    videoTargetPercent: job.videoTargetPercent
+  });
+});
+
+// GET /api/sync/jobs/:jobId - Get job status
+router.get('/sync/jobs/:jobId', async (req, res) => {
+  const { jobId } = req.params;
+  const job = jobManager.getJob(jobId);
+  
+  if (!job) {
+    return res.status(404).json({ error: 'Job not found' });
+  }
+  
+  res.status(200).json({
+    jobId: job.jobId,
+    status: job.status,
+    summary: job.summary,
+    perCourse: job.perCourse,
+    logs: job.logs,
+    createdAt: job.createdAt.toISOString(),
+    updatedAt: job.updatedAt.toISOString(),
+    videoTargetPercent: job.videoTargetPercent
+  });
+});
+
+// POST /api/sync/jobs/:jobId/stop - Stop a running job
+router.post('/sync/jobs/:jobId/stop', async (req, res) => {
+  const { jobId } = req.params;
+  const job = jobManager.getJob(jobId);
+  
+  if (!job) {
+    return res.status(404).json({ error: 'Job not found' });
+  }
+  
+  if (job.status !== 'running') {
+    return res.status(400).json({ error: 'Job is not running' });
+  }
+  
+  // Stop the job
+  jobManager.stopJob(jobId);
+  
+  res.status(200).json({
+    jobId: job.jobId,
+    status: 'stopped'
+  });
 });
 
 module.exports = router;

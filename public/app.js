@@ -2078,6 +2078,285 @@ if (document.readyState === 'loading') {
   liveActivityMonitor.init();
 }
 
+// === Course Sync Job Queue ===
+const JOB_QUEUE_KEY = 'e-ed.activeJobId';
+const JOB_POLL_INTERVAL_MS = 3000; // Poll every 3 seconds
+
+class CourseSyncJobQueue {
+  constructor() {
+    this.activeJobId = null;
+    this.pollInterval = null;
+    this.isPolling = false;
+    this.token = token;
+  }
+
+  // Start a new course sync job
+  async startJob(courses, videoTargetPercent = 100) {
+    try {
+      const response = await fetch('/api/sync/jobs/start', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.token}`,
+          'X-EED-Token': this.token
+        },
+        body: JSON.stringify({
+          courses: courses.map(c => c.course_id || c.id),
+          videoTargetPercent
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'เริ่มงานซิงค์ไม่สำเร็จ');
+      }
+
+      this.activeJobId = data.jobId;
+
+      // Persist to localStorage
+      try {
+        localStorage.setItem(JOB_QUEUE_KEY, data.jobId);
+      } catch {}
+
+      // Start polling
+      this.startPolling();
+
+      return data;
+    } catch (error) {
+      console.error('[JobQueue] Failed to start job:', error);
+      throw error;
+    }
+  }
+
+  // Poll job status
+  async pollJobStatus() {
+    if (!this.activeJobId) return null;
+
+    try {
+      const response = await fetch(`/api/sync/jobs/${encodeURIComponent(this.activeJobId)}`, {
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+          'X-EED-Token': this.token
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'ตรวจสอบสถานะงานไม่สำเร็จ');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('[JobQueue] Failed to poll job:', error);
+      throw error;
+    }
+  }
+
+  // Stop current job
+  async stopJob() {
+    if (!this.activeJobId) return null;
+
+    try {
+      const response = await fetch(`/api/sync/jobs/${encodeURIComponent(this.activeJobId)}/stop`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+          'X-EED-Token': this.token
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'หยุดงานไม่สำเร็จ');
+      }
+
+      this.stopPolling();
+      this.activeJobId = null;
+
+      // Clear localStorage
+      try {
+        localStorage.removeItem(JOB_QUEUE_KEY);
+      } catch {}
+
+      return data;
+    } catch (error) {
+      console.error('[JobQueue] Failed to stop job:', error);
+      throw error;
+    }
+  }
+
+  // Start polling job status
+  startPolling() {
+    if (this.isPolling) return;
+
+    this.isPolling = true;
+
+    // Show stop button
+    const stopBtn = document.getElementById('activity-stop-job-btn');
+    if (stopBtn) {
+      stopBtn.hidden = false;
+    }
+
+    const poll = async () => {
+      try {
+        const job = await this.pollJobStatus();
+
+        if (!job) {
+          this.stopPolling();
+          return;
+        }
+
+        // Update live activity monitor with job status
+        if (typeof liveActivityMonitor !== 'undefined' && liveActivityMonitor.updateCourseActivity) {
+          liveActivityMonitor.updateCourseActivity('course-sync', {
+            status: job.status,
+            summary: job.summary,
+            perCourse: job.perCourse,
+            logs: job.logs
+          });
+        }
+
+        // Stop polling if job is completed or stopped
+        if (job.status === 'completed' || job.status === 'stopped' || job.status === 'failed') {
+          this.stopPolling();
+        }
+      } catch (error) {
+        console.error('[JobQueue] Polling error:', error);
+      }
+    };
+
+    // Initial poll
+    poll();
+
+    // Set up interval
+    this.pollInterval = setInterval(poll, JOB_POLL_INTERVAL_MS);
+  }
+
+  // Stop polling
+  stopPolling() {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
+    this.isPolling = false;
+
+    // Hide stop button
+    const stopBtn = document.getElementById('activity-stop-job-btn');
+    if (stopBtn) {
+      stopBtn.hidden = true;
+    }
+  }
+
+  // Get active job ID from localStorage
+  static getActiveJobId() {
+    try {
+      return localStorage.getItem(JOB_QUEUE_KEY) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Resume from saved job ID
+  async resumeJob() {
+    const savedJobId = this.getActiveJobId();
+
+    if (!savedJobId) return null;
+
+    try {
+      const response = await fetch(`/api/sync/jobs/${encodeURIComponent(savedJobId)}`, {
+        headers: {
+          'Authorization': `Bearer ${this.token}`,
+          'X-EED-Token': this.token
+        }
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'โหลดสถานะงานที่บันทึกไว้ไม่สำเร็จ');
+      }
+
+      this.activeJobId = savedJobId;
+
+      // Start polling
+      this.startPolling();
+
+      return data;
+    } catch (error) {
+      console.error('[JobQueue] Failed to resume job:', error);
+      throw error;
+    }
+  }
+
+  // Cleanup
+  destroy() {
+    this.stopPolling();
+    this.activeJobId = null;
+
+    // Clear localStorage
+    try {
+      localStorage.removeItem(JOB_QUEUE_KEY);
+    } catch {}
+  }
+}
+
+// Initialize job queue
+const jobQueue = new CourseSyncJobQueue();
+
+// Auto-resume job on page load
+async function autoResumeJob() {
+  const savedJobId = CourseSyncJobQueue.getActiveJobId();
+  
+  if (savedJobId) {
+    try {
+      console.log('[JobQueue] Resuming saved job:', savedJobId);
+      await jobQueue.resumeJob();
+      
+      // Show activity tab
+      const activityTab = document.querySelector('#activity-tab');
+      const activityScreen = document.querySelector('#activity-screen');
+      if (activityTab && activityScreen) {
+        activityTab.click();
+      }
+      
+      // Show stop button
+      const stopBtn = document.getElementById('activity-stop-job-btn');
+      if (stopBtn) {
+        stopBtn.hidden = false;
+      }
+      
+      console.log('[JobQueue] Successfully resumed job:', savedJobId);
+    } catch (error) {
+      console.error('[JobQueue] Failed to resume job:', error);
+      // Clear localStorage if resume fails
+      try {
+        localStorage.removeItem(JOB_QUEUE_KEY);
+      } catch {}
+    }
+  }
+}
+
+// Auto-resume on page load
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', autoResumeJob);
+} else {
+  autoResumeJob();
+}
+
+// Stop job button
+document.getElementById('activity-stop-job-btn')?.addEventListener('click', async () => {
+  try {
+    await jobQueue.stopJob();
+    window.alert('หยุดการทำงานแล้ว');
+  } catch (error) {
+    window.alert(error.message || 'หยุดการทำงานไม่สำเร็จ');
+  }
+});
+
+// === Parallel Course Execution (using Job Queue) ===
 async function runAllCoursesInParallel() {
   const cards = [...coursesContent.querySelectorAll('.course-card')];
   if (!cards.length) {
@@ -2086,32 +2365,77 @@ async function runAllCoursesInParallel() {
     return;
   }
 
-  // Phase 1: Collect all incomplete courses
-  const incompleteCourses = [];
-  const alreadyComplete = [];
-  for (const card of cards) {
-    if (allCoursesAbortRequested) break;
-    const progressText = card.progressValue?.textContent || '';
-    const percent = Number(card.courseData?.percent);
-    // Filter: only add courses with progress < 100 to incomplete courses
-    if (percent >= 100 || /(?:^|\D)100(?:\.0+)?%/.test(progressText)) {
-      alreadyComplete.push(card);
-    } else {
-      incompleteCourses.push(card);
-    }
-  }
+  // Get selected courses or all incomplete courses
+  const coursesToRun = getSelectedCourses();
 
-  if (alreadyComplete.length > 0) {
-    const note = `ข้ามวิชาทั้งหมด ${alreadyComplete.length} วิชา (เสร็จแล้ว)`;
-    allCoursesBatchStatus.textContent = note;
-    console.info(note);
-  }
-
-  if (incompleteCourses.length === 0) {
-    allCoursesBatchStatus.textContent = 'ทุกวิชาเสร็จแล้ว';
-    allCoursesBatchStatus.hidden = false;
+  if (coursesToRun.length === 0) {
+    window.alert('ไม่มีวิชาที่จะรัน โปรดเลือกวิชาอย่างน้อย 1 วิชา');
     return;
   }
+
+  // Get video target percent from selector
+  const videoTargetSelect = document.getElementById('video-target-percent');
+  const targetPercent = videoTargetSelect ? parseInt(videoTargetSelect.value, 10) : 100;
+
+  // Show activity screen
+  coursesScreen.hidden = true;
+  courseScreen.hidden = true;
+  coursesHeadingActions.insertBefore(stopAllCoursesButton, document.querySelector('#logout-button'));
+  coursesScreen.insertBefore(allCoursesBatchStatus, coursesContent);
+
+  // Start job queue
+  try {
+    await jobQueue.startJob(coursesToRun, targetPercent);
+
+    // Update UI
+    stopAllCoursesButton.disabled = false;
+    stopAllCoursesButton.hidden = false;
+    stopAllCourseButton.hidden = true;
+    allCoursesBatchStatus.hidden = false;
+    allCoursesBatchStatus.classList.add('global-batch-banner');
+    stopAllCoursesButton.classList.add('global-batch-stop');
+
+    allCoursesBatchStatus.textContent = 'กำลังทำงานวิชา...';
+
+    // Show activity tab
+    const activityTab = document.querySelector('#activity-tab');
+    const activityScreen = document.querySelector('#activity-screen');
+    if (activityTab && activityScreen) {
+      activityTab.click();
+    }
+  } catch (error) {
+    allCoursesBatchStatus.textContent = error.message || 'เริ่มงานซิงค์ไม่สำเร็จ';
+    allCoursesBatchStatus.classList.remove('global-batch-banner');
+    return;
+  }
+
+  // Wait for job to complete
+  await new Promise((resolve) => {
+    const checkComplete = () => {
+      if (!jobQueue.isPolling) {
+        resolve();
+        return;
+      }
+      setTimeout(checkComplete, 1000);
+    };
+    checkComplete();
+  });
+
+  // Cleanup
+  jobQueue.destroy();
+  stopAllCoursesButton.disabled = false;
+  stopAllCoursesButton.hidden = true;
+  stopAllCourseButton.hidden = true;
+  allCoursesBatchStatus.hidden = true;
+  allCoursesBatchStatus.classList.remove('global-batch-banner');
+  stopAllCoursesButton.classList.remove('global-batch-stop');
+
+  // Reload courses
+  await loadCourses();
+}
+
+// === Old Parallel Course Execution (commented out - for reference) ===
+// async function runAllCoursesInParallelOld() {
 
   // Defer English / >60-item courses to the end (relative order preserved within each group)
   const { standardCourses, deferredCourses, orderedCourses: orderedIncompleteCourses } =
@@ -4345,14 +4669,13 @@ runParallelCoursesButton.addEventListener('click', async () => {
   }
 });
 
-// Stop button for parallel execution
-stopAllCoursesButton.addEventListener('click', () => {
-  if (batchRunning) {
-    allCoursesAbortRequested = true;
-    batchRunning = false;
-    runParallelCoursesButton.disabled = false;
-    runParallelCoursesButton.textContent = 'ทำทุกวิชาพร้อมกัน';
-    window.alert('หยุดการทำงานพร้อมกันแล้ว');
+// Stop button for parallel execution (using Job Queue)
+stopAllCoursesButton.addEventListener('click', async () => {
+  try {
+    await jobQueue.stopJob();
+    window.alert('หยุดการทำงานแล้ว');
+  } catch (error) {
+    window.alert(error.message || 'หยุดการทำงานไม่สำเร็จ');
   }
 });
 

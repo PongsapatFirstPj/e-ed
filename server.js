@@ -46,6 +46,17 @@ app.use('/api', authRoutes);
 app.use('/api', accountsRoutes);
 app.use('/api', courseRoutes);
 app.use('/api', syncRoutes);
+
+// Health check endpoint - no auth required for UptimeRobot
+app.get('/health', (req, res) => {
+  res.json({
+    ok: true,
+    uptime: process.uptime(),
+    activeJobs: 0, // Will be updated by job manager
+    timestamp: new Date().toISOString()
+  });
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 const port = Number(process.env.PORT) || 3000;
